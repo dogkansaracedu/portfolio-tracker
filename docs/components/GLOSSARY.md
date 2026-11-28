@@ -591,12 +591,14 @@ holding it sits in. Any return figure shown next to one is a *display-time
 estimate*, never a booked amount.
 
 The exception is **automatic booking**, which the user switches on per
-position (it needs a rate). Then the app books one `interest` transaction a day
-on that asset and platform: net of an optional withholding rate, on the
-holding's balance at the end of the previous day (not the position's quantity),
-so it compounds. Those rows are ordinary transactions from then on — they raise
-the balance and count in P&L. At most one open auto-booking position per asset
-and platform. Rules in [Component 16](16-interest.md#automatic-daily-booking). Distinguish from a [campaign](#campaign): a
+position (it needs a rate). Then the app books interest **once a month,
+calculated daily**: each day's interest is worked out on the holding's balance
+at the end of the previous day (not the position's quantity) plus the month's
+not-yet-booked interest, net of an optional withholding rate, and each completed
+month becomes one `interest` transaction dated its last day — so it compounds.
+Those rows are ordinary transactions from then on — they raise the balance and
+count in P&L. At most one open auto-booking position per asset and platform.
+Rules in [Component 16](16-interest.md#automatic-monthly-booking). Distinguish from a [campaign](#campaign): a
 campaign is a global claim about an offer that exists; a position is the user's
 private note that they took it.
 

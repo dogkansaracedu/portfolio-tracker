@@ -2,7 +2,7 @@
 
 > Layer: behavioral (tech-agnostic). Implementation → [technical/16-interest.md](technical/16-interest.md)
 >
-> **Status: built** (v0.7.0; automatic daily booking added later). The
+> **Status: built** (v0.7.0; automatic monthly booking added later). The
 > contract below describes the shipped behavior.
 
 ## Purpose
@@ -15,7 +15,8 @@ cannot: *which of my assets are locked up earning something*, and *which of
 those need a decision this week*.
 
 It is a **notebook, not a ledger** — with one opt-in exception: a position can
-**book its interest automatically every day** (see below). A position with
+**book its interest automatically once a month, calculated daily** (see
+below). A position with
 automatic booking off changes no balance, transaction, or profit figure.
 
 ## Depends on
@@ -112,45 +113,63 @@ is a recorded extension, not built — until then a compounding position's
 estimate simply understates slightly. This is about the **estimate** only: the
 automatic booking below does compound, because it books on the balance.
 
-### Automatic daily booking
+### Automatic monthly booking
 
-A position can book its interest every day on its own, like staking, whether or
-not the app is opened. It applies only when the position has a rate above zero,
-is open, and the day falls inside its start and end dates.
+A position can book its interest on its own, like staking, whether or not the
+app is opened: **once a month, calculated daily**. It applies only when the
+position has a rate above zero, is open, and only to days inside its start and
+end dates.
 
-- **One row per day.** For each day D (the app's home day), the row dated D is
-  the interest earned on the **holding balance** of that asset on that platform
-  at the end of D−1, computed from the transactions. It is the balance, not the
-  position's quantity (the quantity stays a note). Each booked row raises the
-  balance, so the interest **compounds**.
-- **The arithmetic.** gross = balance × rate ÷ 100 ÷ 365, rounded to 2 decimals
-  for a currency asset and 8 for anything else; withholding = gross ×
-  withholding rate at the same precision; **net = gross − withholding** is what
-  is booked. A balance of zero or less, or a net that rounds to zero, books
-  nothing — the day still counts as done.
-- **The row** is a normal `interest` transaction on that asset and platform,
-  amount = net, no fee. Its price is 1 for a currency asset (in its own
-  currency); otherwise the asset's current cached price in its native currency.
-  If a non-currency asset has no usable price, that position waits for the next
-  run without losing the day. Its note reads exactly
-  `Günlük faiz %34 (brüt 454.83, stopaj 79.60)` — rate without trailing zeros,
-  then gross and withholding — the same text the hand-entered rows already use.
-- **Catch-up and idempotency.** Each run books every missing day from the day
-  after the last booked day (or the start date) up to today, oldest first. A
-  day is never booked twice: a day that already has an `interest` row whose note
-  starts with `Günlük faiz` on that asset and platform (for example a
-  hand-entered one) is skipped and counted as done.
+- **Calculated daily.** For each day D (the app's home day) the interest is
+  earned on the **holding balance** of that asset on that platform at the end of
+  D−1, computed from the transactions, **plus the interest already accrued
+  earlier in the same month that is not booked yet**. It is the balance, not the
+  position's quantity (the quantity stays a note). So the interest compounds
+  daily inside the month, and across months once each month is booked.
+- **The daily arithmetic.** gross = base × rate ÷ 100 ÷ 365, rounded to 2
+  decimals for a currency asset and 8 for anything else; withholding = gross ×
+  withholding rate at the same precision; net = gross − withholding. A base of
+  zero or less, or a net that rounds to zero, accrues nothing that day.
+- **Booked monthly.** Each completed calendar month (home time) becomes **one**
+  normal `interest` transaction on that asset and platform: amount = the sum of
+  that month's daily nets, no fee, dated the **last day of the month**. The
+  current, unfinished month books nothing — even on its last day; it is booked
+  in the first run of the next month. A first month that starts mid-month
+  covers only its days from the start date. When the position's end date falls
+  mid-month, its final stretch is booked once the end date has passed, dated the
+  end date. A month whose daily nets are all zero books no row but still counts
+  as done.
+- **The row's price** is 1 for a currency asset (in its own currency);
+  otherwise the asset's current cached price in its native currency. If a
+  non-currency asset has no usable price, that position waits for the next run
+  without losing anything.
+- **The note** reads exactly `Günlük faiz %34, 2026-12 (brüt 14065.20, stopaj
+  2461.41)` — rate without trailing zeros, the month, then the month's gross and
+  withholding (the sums of the daily rounded figures). It starts like the older
+  hand-entered daily rows (`Günlük faiz %34 (brüt 454.83, stopaj 79.60)`), which
+  keep their format.
+- **Catch-up and idempotency.** Each run books every completed month from the
+  day after the last booked day (or the start date), oldest first, one row per
+  month. Nothing is booked twice. A day that already has an `interest` row whose
+  note starts with `Günlük faiz` on that asset and platform (for example a
+  hand-entered daily row) is skipped: no interest is calculated for it, and that
+  row's amount is already in the balance. If the month's last day is such a
+  day, the month's row is dated the latest day of that month without one.
 - **The balance** is updated after booking exactly as for any other
   transaction.
 - **One per holding.** At most one open auto-booking position per asset and
   platform — two would book the same balance twice. The form refuses a second
   one and says why.
-- **When.** Daily at 00:10 home time, before that day's end-of-day snapshot. One
-  position failing never stops the others.
+- **When.** The check runs daily at 00:10 home time (cheap, and it catches up a
+  missed run); a run with no completed month to book does nothing. One position
+  failing never stops the others.
 
-Worked examples (TRY, 34%, 17.5% withholding, balance 488,272.03 → gross
-454.83, withholding 79.60, net 375.23; USD, 3%, no withholding, 10,000 → 0.82 a
-day) run as tests.
+Worked examples run as tests: the daily figure (TRY, 34%, 17.5% withholding,
+base 488,272.03 → gross 454.83, withholding 79.60, net 375.23); a full 30-day
+month on TRY 100,000 at 34% with 17.5% withholding and no other flows books
+one row of 2,331.35 (gross 2,825.89, withholding 494.54) — the same as
+100,000 × ((1 + 0.34 × 0.825 ÷ 365)^30 − 1); USD 10,000 at 3% without
+withholding books 24.60 for a 30-day month (0.82 a day).
 
 ### Where it appears
 
@@ -168,7 +187,7 @@ Four surfaces, each with one job:
 2. **Asset detail page — the home.** A full section listing that asset's open
    positions (quantity, platform, rate, start → end, status, estimate, note,
    and for an auto-booking position a small "Auto" cue plus the last booked
-   day), with add / edit / close / delete, plus a toggle that reveals its closed
+   day — a month's last day), with add / edit / close / delete, plus a toggle that reveals its closed
    history. The add/edit form carries the automatic-booking switch; the
    withholding field appears only while it is on. This is also the **manual add** entry point. When the latest
    campaign research has live rows for this asset's ticker, one line says so and
@@ -215,10 +234,12 @@ closing the position never removes rows it already booked.
 ## Out of scope (recorded extensions)
 
 - **Booking a lump-sum reward at maturity** (a fixed-term product that pays
-  once at the end) — not built. Automatic booking covers daily-paying products
-  only.
-- Re-booking past days when a transaction is back-dated after the day was
-  booked, or when the rate is edited: booked rows stay as they are.
+  once at the end) — not built. Automatic booking covers products that accrue
+  daily.
+- Re-booking a month when a transaction is back-dated into it after it was
+  booked, or when the rate is edited: booked rows stay as they are. (A rate edit
+  applies to every month not booked yet, including the days already passed in
+  the current month.)
 - Reminders outside the app (email/push).
 - Auto-detecting positions from exchange APIs or statements — everything here is
   hand-entered.

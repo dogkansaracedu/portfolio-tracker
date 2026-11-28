@@ -334,7 +334,7 @@ export interface Campaign {
 // user_id, real FKs into the user's own catalog, and a client write path.
 //
 // Informational unless `auto_book` is on: then the server books one `interest`
-// transaction a day on the asset+platform holding. Otherwise a row creates no
+// transaction a month (calculated daily) on the asset+platform holding. Otherwise a row creates no
 // transaction and changes no holding, balance or P&L figure. Status (flexible/active/ends soon/expired) is derived
 // from `expires_at` at read time and deliberately not stored.
 
@@ -363,14 +363,16 @@ export interface InterestPosition {
   /** Soft archive: closed positions leave every default list and stop warning. */
   is_closed: boolean;
   created_at: string;
-  /** Book one `interest` transaction per home day on this asset+platform's
-   *  holding balance (server-side, `book-daily-interest`). Needs a rate. At
-   *  most one open auto-booking position per asset+platform. */
+  /** Book one `interest` transaction per completed month (calculated daily,
+   *  compounding) on this asset+platform's holding balance (server-side,
+   *  `book-daily-interest`). Needs a rate. At most one open auto-booking
+   *  position per asset+platform. */
   auto_book: boolean;
   /** Fraction 0–1 withheld from each day's gross interest (0.175 = 17.5%).
    *  Null = 0. */
   withholding_rate: number | null;
-  /** YYYY-MM-DD: last day the auto-booking processed. Server-written only. */
+  /** YYYY-MM-DD: last day the auto-booking processed — a month's last day
+   *  (or the end date). Server-written only. */
   last_booked_on: string | null;
 }
 

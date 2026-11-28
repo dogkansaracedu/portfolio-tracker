@@ -2,7 +2,7 @@
 
 > Layer: React/Vite/Supabase implementation. Contract → [../16-interest.md](../16-interest.md)
 >
-> **Status: built and shipped** (v0.7.0; automatic daily booking added later).
+> **Status: built and shipped** (v0.7.0; automatic monthly booking added later).
 > Every path below is a real pointer.
 
 ## Stack
@@ -10,10 +10,12 @@
 - **Supabase Postgres** — one per-user table (`interest_positions`) with the
   standard four `auth.uid() = user_id` RLS policies. Positions are hand-entered
   from the client.
-- **Automatic daily booking** — pg_cron job `daily-interest-booking` (21:10 UTC
-  = 00:10 Europe/Istanbul) → Edge Function `book-daily-interest` (cron token
-  only) → pure planner `supabase/functions/_shared/interest-accrual.ts` →
-  service-role-only RPC `book_daily_interest` (atomic write).
+- **Automatic booking (once a month, calculated daily)** — pg_cron job
+  `daily-interest-booking` (21:10 UTC = 00:10 Europe/Istanbul, daily so a missed
+  run catches up) → Edge Function `book-daily-interest` (cron token only) →
+  pure planner `supabase/functions/_shared/interest-accrual.ts` →
+  service-role-only RPC `book_daily_interest` (atomic write). The "daily" in
+  the job, function and RPC names predates the monthly rule; they were kept.
 - Frontend: a React context provider (repo convention — shared server data never
   fetch-on-mount per call site), shadcn/ui `Dialog` / `AlertDialog` / `Select` /
   `Card` / `Tooltip`, BigNumber.js for the estimates.
@@ -36,14 +38,15 @@
 | `src/components/asset-detail/AssetInterestSection.tsx` | The management home: this asset's open positions as cards (+ a "Show N closed" toggle), add / edit / close / reopen / delete, the campaign cross-link line, the shared dialog, and an `AlertDialog` delete confirmation. |
 | `src/components/dashboard/InterestAlerts.tsx` | The two warning banners (expired = red, ends-soon = amber), max `INTEREST_ALERT_NAMED_LIMIT` (3) named positions each plus "and N more", each line linking to `/assets/:assetId`. Dismissal is one `sessionStorage` flag covering both banners. |
 
-Automatic daily booking (added after v0.7.0):
+Automatic booking (added after v0.7.0; daily rows at first, one row per month
+since):
 
 | Path | Role |
 |---|---|
 | `supabase/migrations/20261129120000_interest_auto_book.sql` | Columns `auto_book` / `withholding_rate` / `last_booked_on`, CHECKs (`withholding_rate` in 0–1; `auto_book` needs `apr > 0`), partial unique index `interest_positions_one_auto_book (user_id, asset_id, platform_id) WHERE auto_book AND NOT is_closed`, the `book_daily_interest` RPC, and the `daily-interest-booking` cron. |
-| `supabase/functions/_shared/interest-accrual.ts` | **The pure planner** (no deps, runs under Deno and Vitest — one file, imported by both, like `_shared/widget.ts`). `computeDailyInterest`, `planDailyInterest`, `formatDailyInterestNote` + `DAILY_INTEREST_NOTE_PREFIX` (the shared note constant), `isDailyInterestRow`, `nativeCurrency` (mirror of `assetNativeCurrency`), `BALANCE_ADD_TYPES` / `BALANCE_SUBTRACT_TYPES` (mirror of the `balance.ts` rule). Exact decimal math on `BigInt` (half away from zero, = BigNumber `ROUND_HALF_UP`) so a value like 79.59525 rounds the same everywhere. |
-| `src/lib/interest-accrual.test.ts` | Vitest: the brief's worked examples (454.83/79.60/375.23, 312.67/54.72/257.95, USD 0.82), three-day compounding, base 0, hand-entered-row skip, end/start bounds, no-price skip, eligibility, the note format, and **parity tests** that fail if the mirrored type sets or native-currency rule drift from `src/`. |
-| `supabase/functions/book-daily-interest/index.ts` | Cron-only (`X-Cron-Token`, 401 otherwise — a user JWT is refused). Loads open `auto_book` positions + `price_cache` once; per position reads the whole asset+platform ledger through `_shared/fetch-all-pages.ts` (`order(date)` + `id` tiebreak, 1000 a page — the API caps responses, and a truncated read would book on a wrong balance), plans, then calls the RPC. Per-position try/catch; returns `{ date, positions, rows_booked, results[] }` with `status: booked / up_to_date / skipped / error` and the per-day outcomes. |
+| `supabase/functions/_shared/interest-accrual.ts` | **The pure planner** (no deps, runs under Deno and Vitest — one file, imported by both, like `_shared/widget.ts`). `computeDailyInterest` (one day), `planDailyInterest` (the monthly plan), `monthEnd`, `formatMonthlyInterestNote` + `DAILY_INTEREST_NOTE_PREFIX` (the shared note prefix), `isDailyInterestRow`, `nativeCurrency` (mirror of `assetNativeCurrency`), `BALANCE_ADD_TYPES` / `BALANCE_SUBTRACT_TYPES` (mirror of the `balance.ts` rule). Exact decimal math on `BigInt` (half away from zero, = BigNumber `ROUND_HALF_UP`) so a value like 79.59525 rounds the same everywhere. |
+| `src/lib/interest-accrual.test.ts` | Vitest: the daily worked examples (454.83/79.60/375.23, 312.67/54.72/257.95, USD 0.82); a full 30-day month on TRY 100,000 at 34% / 17.5% = 2,331.35 (gross 2,825.89, withholding 494.54, equal to the closed form); a mid-month deposit; a one-day first month; two missed months; a mid-month run (nothing); hand-entered days skipped; a hand row on the month's last day; base 0; end date mid-month; no price; eligibility; the note format; and **parity tests** that fail if the mirrored type sets or native-currency rule drift from `src/`. |
+| `supabase/functions/book-daily-interest/index.ts` | Cron-only (`X-Cron-Token`, 401 otherwise — a user JWT is refused). Loads open `auto_book` positions + `price_cache` once; per position reads the whole asset+platform ledger through `_shared/fetch-all-pages.ts` (`order(date)` + `id` tiebreak, 1000 a page — the API caps responses, and a truncated read would book on a wrong balance), plans, then calls the RPC. Per-position try/catch; returns `{ date, positions, rows_booked, results[] }` with `status: booked / up_to_date / skipped / error` and, for a booking, each month's period, sums and row date. |
 | `src/components/ui/switch.tsx` | shadcn-style `Switch` on `@base-ui/react/switch` (new primitive). |
 
 Edits to **existing** files:
@@ -162,14 +165,24 @@ included); advances `last_booked_on`.
   know different things: a campaign card knows platform/rate/term but not the
   asset; the asset-detail section knows only the asset.
 
-- **Automatic booking** (`planDailyInterest`): days run from
-  `max(started_at, last_booked_on + 1)` to `min(today, expires_at)`; `today`
-  is the home day (`Intl.DateTimeFormat("en-CA", { timeZone: HOME_TIMEZONE })`,
-  same as `take-snapshots`). For each day D: a day with an existing
-  `isDailyInterestRow` is `already_booked`; otherwise base = signed sum of every
-  ledger row whose UTC date is `< D` plus the rows planned so far (that is the
-  compounding); `computeDailyInterest` → `booked` or `nothing_due`. The new
-  `last_booked_on` is the last day processed, rows or not. A non-currency asset
+- **Automatic booking** (`planDailyInterest`): from
+  `max(started_at, last_booked_on + 1)`, `bookablePeriods` yields one period
+  per calendar month — bookable only once the month's last day is before
+  `today` (the home day, `Intl.DateTimeFormat("en-CA", { timeZone:
+  HOME_TIMEZONE })`, same as `take-snapshots`), or, for a month holding
+  `expires_at`, once `expires_at` is before `today` (period ends at
+  `expires_at`). For each day D of a period: a day with an existing
+  `isDailyInterestRow` is `already_booked` (no interest; its amount is already
+  in the ledger); otherwise base = signed sum of every ledger row whose UTC date
+  is `< D` **plus the net accrued earlier in this period** (virtual
+  compounding); `computeDailyInterest` → `accrued` or `nothing_due`. The
+  period's gross / withholding / net are the sums of the daily rounded figures;
+  a positive net becomes one row dated the period's last day — or, when that day
+  already has a daily-interest row, the latest day of the period without one
+  (the deployed RPC refuses a second `Günlük faiz` row on a day). The row joins
+  the ledger so the next month compounds on it. `lastBookedOn` = the last
+  period's last day, rows or not. Note:
+  `Günlük faiz %{rate}, {YYYY-MM} (brüt {gross}, stopaj {withholding})`. A non-currency asset
   with no fresh (`STALE_PRICE_MS`) positive `price_cache` value in its native
   currency (`price_usd` for USD, `price_try` for TRY, looked up by
   `price_id ?? ticker`) returns `no_price` and nothing advances. Row dates are
@@ -239,10 +252,15 @@ included); advances `last_booked_on`.
 
 - **Quantity vs balance** — still never reconciled; automatic booking uses
   the balance and ignores the quantity.
-- **No retroactive correction** — a transaction back-dated before an already
-  booked day, or a rate edit, does not re-book past days.
-- **One price per run** — a catch-up over several days prices every row at the
-  current cached price, not that day's.
+- **No retroactive correction** — a transaction back-dated into an already
+  booked month, or a rate edit, does not re-book it. A rate edit does apply to
+  the whole current month (it is calculated when the month is booked).
+- **One price per run** — a catch-up over several months prices every row at
+  the current cached price, not that month-end's.
+- **RPC contract unchanged** — the monthly rule fits the deployed
+  `book_daily_interest` (rows dated ≤ the new `last_booked_on`, note prefix
+  `Günlük faiz`, one such row per day). The migration's comments still describe
+  daily rows; the migration is applied and was not edited.
 - **No DB-level uniqueness per day** — the 484 hand-entered rows were not
   checked for duplicates, so no unique index on (asset, platform, day); the
   planner skip + RPC check + optimistic `last_booked_on` lock cover it.

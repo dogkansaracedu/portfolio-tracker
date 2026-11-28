@@ -124,7 +124,7 @@
   `ADD_TYPES − SUBTRACT_TYPES` over a holding's transactions (read with
   `fetchAllPages`, since one holding can pass the 1,000-row API cap) and upserts `holdings`.
   The same rule is restated in SQL by the `book_daily_interest` RPC (Component 16's
-  server-side daily interest booking, which also writes `interest` rows) and in its
+  server-side automatic interest booking — monthly rows, calculated daily — which also writes `interest` rows) and in its
   planner's `BALANCE_ADD_TYPES` / `BALANCE_SUBTRACT_TYPES` (parity-tested). Note: the
   older `bulk_insert_transactions` RPC's copy predates `tax` and does not subtract it.
 - `src/lib/cash.ts` — cash-leg pairing: `resolveFiatAsset`, `computeCashAmount`

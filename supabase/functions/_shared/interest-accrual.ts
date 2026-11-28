@@ -1,16 +1,21 @@
 /**
- * Daily interest auto-booking (Component 16) — the pure planner. No Deno, no
+ * Interest auto-booking (Component 16) — the pure planner. No Deno, no
  * network, no dependencies: the `book-daily-interest` edge function runs it,
  * and Vitest covers it from `src/lib/interest-accrual.test.ts` (the same
  * one-file-two-runtimes pattern as `widget.ts` and `campaigns.ts`).
  *
- * For each home day D the row dated D is the interest earned on the holding
- * balance of that (asset, platform) at the end of D−1, computed from the
- * transactions. Every booked row raises the balance, so interest compounds.
+ * Booked ONCE A MONTH, CALCULATED DAILY. For each home day D the interest is
+ * earned on base(D) = the holding balance of that (asset, platform) at the end
+ * of D−1 from transactions, plus the net already accrued earlier in the same
+ * month and not booked yet (virtual compounding). Per day:
  *
  *   gross       = round(base × rate% / 365)          2 dp currency, 8 dp other
  *   withholding = round(gross × withholding_rate)    same precision
- *   net         = gross − withholding                → the `interest` row
+ *   net         = gross − withholding
+ *
+ * Each completed calendar month becomes one `interest` row: amount = the sum
+ * of that month's daily nets, dated the month's last day. Once booked, the row
+ * is part of the balance, so compounding carries across months.
  *
  * Money math is exact decimal (BigInt), never floats: the half-up rounding of
  * a value like 79.59525 must not depend on binary representation.
@@ -20,18 +25,22 @@
 
 /**
  * Every auto-booked row's note starts with this, and so do the hand-entered
- * rows that came before the feature. The planner treats a day that already has
- * an `interest` row with this prefix on the same asset+platform as booked.
+ * daily rows that came before the feature (`Günlük faiz %34 (brüt 454.83,
+ * stopaj 79.60)`). The planner treats a day that already has an `interest` row
+ * with this prefix on the same asset+platform as booked, and the
+ * `book_daily_interest` RPC validates the prefix and refuses a second row on
+ * such a day.
  */
 export const DAILY_INTEREST_NOTE_PREFIX = "Günlük faiz"
 
-/** `Günlük faiz %34 (brüt 454.83, stopaj 79.60)` — the exact legacy format. */
-export function formatDailyInterestNote(
+/** `Günlük faiz %34, 2026-12 (brüt 14065.20, stopaj 2461.41)` — one month. */
+export function formatMonthlyInterestNote(
   ratePct: string,
+  month: string,
   gross: string,
   withholding: string,
 ): string {
-  return `${DAILY_INTEREST_NOTE_PREFIX} %${ratePct} (brüt ${gross}, stopaj ${withholding})`
+  return `${DAILY_INTEREST_NOTE_PREFIX} %${ratePct}, ${month} (brüt ${gross}, stopaj ${withholding})`
 }
 
 /** Decimals an amount is rounded to: currency assets 2, everything else 8. */
@@ -268,9 +277,25 @@ export interface InterestRow {
 }
 
 export type DayOutcome =
-  | { day: string; kind: "booked"; base: string; gross: string; withholding: string; net: string }
+  | { day: string; kind: "accrued"; base: string; gross: string; withholding: string; net: string }
   | { day: string; kind: "nothing_due"; base: string }
   | { day: string; kind: "already_booked" }
+
+/** One completed month (or the final stretch up to the end date). */
+export interface MonthOutcome {
+  /** YYYY-MM */
+  month: string
+  /** First and last day covered (a first or final month may be partial). */
+  from: string
+  to: string
+  /** Sums of the daily rounded figures, at the asset's precision. */
+  gross: string
+  withholding: string
+  net: string
+  /** Day the row is dated; null when the month's net is zero (no row). */
+  bookedOn: string | null
+  days: DayOutcome[]
+}
 
 export type AccrualPlan =
   | { kind: "ineligible"; reason: string }
@@ -278,9 +303,9 @@ export type AccrualPlan =
   | { kind: "no_price"; pendingFrom: string; pendingTo: string }
   | {
       kind: "planned"
-      days: DayOutcome[]
+      months: MonthOutcome[]
       rows: InterestRow[]
-      /** The new `last_booked_on`: the last day processed. */
+      /** The new `last_booked_on`: the last day of the last month processed. */
       lastBookedOn: string
     }
 
@@ -313,10 +338,44 @@ function signedAmount(tx: Pick<LedgerTransaction, "type" | "amount">): Dec {
   return ZERO
 }
 
+/** Last calendar day of the month `day` falls in. */
+export function monthEnd(day: string): string {
+  const [y, m] = day.split("-").map(Number)
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)
+}
+
+interface Period {
+  month: string
+  from: string
+  to: string
+}
+
 /**
- * Plan every missing day from max(start, last_booked_on + 1) to
- * min(today, end), in order. Pure: the caller writes `rows` and `lastBookedOn`
- * atomically.
+ * The bookable periods from `from`, oldest first: each completed calendar
+ * month (its last day is before today), the first one starting at `from`. A
+ * position whose end date has passed also books its final stretch up to the
+ * end date. The current, unfinished month is never bookable.
+ */
+function bookablePeriods(from: string, end: string | null, today: string): Period[] {
+  const periods: Period[] = []
+  let start = from
+  while (true) {
+    const lastOfMonth = monthEnd(start)
+    const to = end && end < lastOfMonth ? end : lastOfMonth
+    if (start > to) break
+    // to === end only when the end date falls inside this month.
+    const complete = lastOfMonth < today || (to === end && end < today)
+    if (!complete) break
+    periods.push({ month: start.slice(0, 7), from: start, to })
+    if (to === end) break
+    start = addDaysIso(lastOfMonth, 1)
+  }
+  return periods
+}
+
+/**
+ * Plan every completed month from max(start, last_booked_on + 1). Pure: the
+ * caller writes `rows` and `lastBookedOn` atomically.
  */
 export function planDailyInterest(input: PlanInput): AccrualPlan {
   const { position, asset, today } = input
@@ -336,8 +395,8 @@ export function planDailyInterest(input: PlanInput): AccrualPlan {
   const resumeFrom = position.last_booked_on ? addDaysIso(position.last_booked_on, 1) : null
   const from = resumeFrom && resumeFrom > position.started_at ? resumeFrom : position.started_at
   const end = position.expires_at && DAY_RE.test(position.expires_at) ? position.expires_at : null
-  const to = end && end < today ? end : today
-  if (from > to) return { kind: "up_to_date" }
+  const periods = bookablePeriods(from, end, today)
+  if (periods.length === 0) return { kind: "up_to_date" }
 
   let unitPrice: Dec
   const priceCurrency = nativeCurrency(asset)
@@ -345,13 +404,15 @@ export function planDailyInterest(input: PlanInput): AccrualPlan {
     unitPrice = { coef: 1n, scale: 0 }
   } else {
     const p = parseDecimal(input.nativePrice)
-    if (!p || sign(p) <= 0) return { kind: "no_price", pendingFrom: from, pendingTo: to }
+    if (!p || sign(p) <= 0) {
+      return { kind: "no_price", pendingFrom: periods[0].from, pendingTo: periods[periods.length - 1].to }
+    }
     unitPrice = p
   }
 
   // Ledger as (day, signed amount), plus the days that already carry a
-  // daily-interest row. Planned rows join the ledger as they are made, so the
-  // next day's base includes them (compounding across a catch-up).
+  // daily-interest row. Booked month rows join the ledger as they are made,
+  // so the next month's base includes them.
   const ledger = input.transactions.map((tx) => ({
     day: transactionDay(tx.date),
     amount: signedAmount(tx),
@@ -360,38 +421,73 @@ export function planDailyInterest(input: PlanInput): AccrualPlan {
     input.transactions.filter(isDailyInterestRow).map((tx) => transactionDay(tx.date)),
   )
   const ratePlain = toPlain(rate)
+  const wPlain = toPlain(wRate)
+  const places = asset.is_currency ? CURRENCY_AMOUNT_DECIMALS : OTHER_AMOUNT_DECIMALS
 
-  const days: DayOutcome[] = []
+  const months: MonthOutcome[] = []
   const rows: InterestRow[] = []
-  for (let day = from; day <= to; day = addDaysIso(day, 1)) {
-    if (bookedDays.has(day)) {
-      days.push({ day, kind: "already_booked" })
-      continue
+  for (const period of periods) {
+    const days: DayOutcome[] = []
+    let gross = ZERO
+    let withholding = ZERO
+    let accrued = ZERO // net accrued this month, not booked yet
+    let lastOpenDay: string | null = null // latest day without a daily-interest row
+    for (let day = period.from; day <= period.to; day = addDaysIso(day, 1)) {
+      if (bookedDays.has(day)) {
+        days.push({ day, kind: "already_booked" })
+        continue
+      }
+      lastOpenDay = day
+      const ledgerBase = ledger.reduce((sum, e) => (e.day < day ? add(sum, e.amount) : sum), ZERO)
+      const baseText = toPlain(add(ledgerBase, accrued))
+      const interest = computeDailyInterest({
+        base: baseText,
+        ratePct: ratePlain,
+        withholdingRate: wPlain,
+        isCurrency: asset.is_currency,
+      })
+      if (!interest) {
+        days.push({ day, kind: "nothing_due", base: baseText })
+        continue
+      }
+      gross = add(gross, parseDecimal(interest.gross)!)
+      withholding = add(withholding, parseDecimal(interest.withholding)!)
+      accrued = add(accrued, parseDecimal(interest.net)!)
+      days.push({ day, kind: "accrued", base: baseText, ...interest })
     }
-    const base = ledger.reduce((sum, e) => (e.day < day ? add(sum, e.amount) : sum), ZERO)
-    const baseText = toPlain(base)
-    const interest = computeDailyInterest({
-      base: baseText,
-      ratePct: ratePlain,
-      withholdingRate: toPlain(wRate),
-      isCurrency: asset.is_currency,
-    })
-    if (!interest) {
-      days.push({ day, kind: "nothing_due", base: baseText })
-      continue
+
+    // Dated the period's last day. If that day already holds a daily-interest
+    // row (hand-entered), the RPC's one-row-per-day guard would refuse it, so
+    // the row moves back to the latest day of the month without one.
+    const bookedOn = sign(accrued) > 0 ? (bookedDays.has(period.to) ? lastOpenDay : period.to) : null
+    if (bookedOn) {
+      rows.push({
+        date: storedDate(bookedOn),
+        amount: toFixed(accrued, places),
+        unit_price: toPlain(unitPrice),
+        price_currency: priceCurrency,
+        total_cost: toPlain(mul(accrued, unitPrice)),
+        notes: formatMonthlyInterestNote(
+          ratePlain,
+          period.month,
+          toFixed(gross, places),
+          toFixed(withholding, places),
+        ),
+      })
+      ledger.push({ day: bookedOn, amount: accrued })
+      bookedDays.add(bookedOn)
     }
-    const net = parseDecimal(interest.net)!
-    rows.push({
-      date: storedDate(day),
-      amount: interest.net,
-      unit_price: toPlain(unitPrice),
-      price_currency: priceCurrency,
-      total_cost: toPlain(mul(net, unitPrice)),
-      notes: formatDailyInterestNote(ratePlain, interest.gross, interest.withholding),
+    months.push({
+      month: period.month,
+      from: period.from,
+      to: period.to,
+      gross: toFixed(gross, places),
+      withholding: toFixed(withholding, places),
+      net: toFixed(accrued, places),
+      bookedOn,
+      days,
     })
-    ledger.push({ day, amount: net })
-    days.push({ day, kind: "booked", base: baseText, ...interest })
   }
 
-  return { kind: "planned", days, rows, lastBookedOn: to }
+  return { kind: "planned", months, rows, lastBookedOn: periods[periods.length - 1].to }
 }

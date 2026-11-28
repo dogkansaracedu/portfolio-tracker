@@ -26,7 +26,7 @@ import type { Campaign, InterestPosition, Platform } from "@/types/database"
  * "qty × price × apr/100" and the "null, never $0" rule have one implementation.
  *
  * Nothing here imports the P&L engine, `usePnL` or holdings, and nothing here
- * books anything: the optional automatic daily booking runs server-side
+ * books anything: the optional automatic booking (monthly, calculated daily) runs server-side
  * (`book-daily-interest`, planner in `supabase/functions/_shared/
  * interest-accrual.ts`). The estimates below stay display-time projections.
  */
@@ -139,7 +139,7 @@ export function positionTermDays(position: PositionTerm): number | null {
   return Number.isFinite(days) ? days : null
 }
 
-// ─── Automatic daily booking ────────────────────────────────────────
+// ─── Automatic booking ──────────────────────────────────────────────
 
 /**
  * The open auto-booking position that already covers this asset+platform,

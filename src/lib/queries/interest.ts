@@ -12,7 +12,7 @@ import type {
 /**
  * Component 16 — Interest Positions CRUD. Plain per-user rows behind the four
  * `auth.uid() = user_id` RLS policies. The client never writes
- * `last_booked_on`: only the server-side daily booking does.
+ * `last_booked_on`: only the server-side automatic booking does.
  *
  * Numeric columns are written as strings (repo rule) — the callers hand over
  * `BigNumber.toFixed()` output so a quantity keeps its precision through

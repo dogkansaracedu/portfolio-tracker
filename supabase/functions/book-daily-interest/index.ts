@@ -6,21 +6,23 @@ import {
   nativeCurrency,
   planDailyInterest,
   type AccrualPosition,
-  type DayOutcome,
   type LedgerTransaction,
 } from "../_shared/interest-accrual.ts"
 
 /**
- * Daily interest auto-booking (Component 16). Called by the pg_cron job
- * `daily-interest-booking` at 00:10 Europe/Istanbul with the X-Cron-Token.
- * Cron-only: a signed-in user's token is refused, so nobody can trigger a
- * booking for any account from the browser.
+ * Interest auto-booking (Component 16): booked once a month, calculated
+ * daily. Called by the pg_cron job `daily-interest-booking` at 00:10
+ * Europe/Istanbul with the X-Cron-Token — daily, so a missed run is caught up
+ * the next day; a run with no completed month to book is a no-op. Cron-only:
+ * a signed-in user's token is refused, so nobody can trigger a booking for any
+ * account from the browser. (The name predates the monthly rule.)
  *
  * For every open position with auto_book on: load its asset+platform
- * transactions, plan the missing days with the pure planner, and hand the
- * rows to `book_daily_interest` (one atomic call per position: insert rows,
- * recompute the holding, advance last_booked_on). One position failing never
- * stops the others; the response lists a result per position.
+ * transactions, plan the completed months with the pure planner (one row per
+ * month), and hand the rows to `book_daily_interest` (one atomic call per
+ * position: insert rows, recompute the holding, advance last_booked_on to the
+ * month's last day). One position failing never stops the others; the
+ * response lists a result per position.
  */
 
 interface PositionRow extends AccrualPosition {
@@ -49,7 +51,16 @@ type PositionResult = {
   status: "booked" | "up_to_date" | "skipped" | "error"
   rows_booked?: number
   last_booked_on?: string | null
-  days?: DayOutcome[]
+  /** Per booked month: the period covered, the sums, and the row's date. */
+  months?: Array<{
+    month: string
+    from: string
+    to: string
+    gross: string
+    withholding: string
+    net: string
+    booked_on: string | null
+  }>
   reason?: string
 }
 
@@ -161,7 +172,15 @@ Deno.serve(async (req) => {
           status: "booked",
           rows_booked: typeof data === "number" ? data : plan.rows.length,
           last_booked_on: plan.lastBookedOn,
-          days: plan.days,
+          months: plan.months.map((m) => ({
+            month: m.month,
+            from: m.from,
+            to: m.to,
+            gross: m.gross,
+            withholding: m.withholding,
+            net: m.net,
+            booked_on: m.bookedOn,
+          })),
         }
       }
     }

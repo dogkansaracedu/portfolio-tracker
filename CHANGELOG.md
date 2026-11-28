@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.28.1] — 2026-11-29
+- **Automatic interest is booked once a month.** It is still calculated day by
+  day with daily withholding, but lands as one transaction on the month's last
+  day instead of one row per day.
+
 ## [0.28.0] — 2026-11-29
 - **Interest counts as gain.** A row's gain is now value minus what was actually
   paid: interest paid into a holding and still held is gain, not cost. Cash that
