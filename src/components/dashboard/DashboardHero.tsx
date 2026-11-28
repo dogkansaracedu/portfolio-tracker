@@ -116,8 +116,8 @@ const WHAT_IF_LABEL_SUFFIX = " (same flows)"
 
 /** The one name for net invested capital — the Value-mode subtitle, the
  *  Performance subtitle, the dashed reference series and its tooltip row all
- *  say this. "Cost basis" stays reserved for the FIFO figures (Portfolio
- *  "Bought", Asset Detail "Cost basis"). */
+ *  say this. "Cost basis" stays reserved for the FIFO figure (Asset Detail's
+ *  "Cost basis" chart line); position cost cells show paid cost. */
 const NET_INVESTED_LABEL = "Net invested"
 
 /** Wording for a window with no real starting base: the delta is measured from

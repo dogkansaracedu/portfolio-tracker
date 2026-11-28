@@ -118,9 +118,12 @@
   is unused by the dashboard (it is still written to the snapshot).
 - `deriveTopMovers(breakdown.by_asset, assets, transactions, txRates)`: aggregates
   `value_usd` per ticker across platforms, **skips `category === "fiat"`**, then
-  pairs with FIFO cost basis (`computeFIFOLots` from `@/lib/pnl/fifo`) →
-  `unrealizedPnlUsd = currentValue − costBasis`, `pct` guarded against zero cost
-  basis (`BN_ZERO`). Sorted by `Math.abs(unrealizedPnlUsd)` desc, `slice(0, 5)`.
+  pairs with FIFO lots (`computeFIFOLots` from `@/lib/pnl/fifo`) →
+  `computeHeldIncome` + `computePositionGain` (`@/lib/pnl/heldIncome`) →
+  `gainUsd = currentValue − paidCost` ([gain](../GLOSSARY.md#gain)) and
+  `returnOnPaidCostPct` (null when paid cost ≤ 0; `TopMovers` hides the %).
+  Sorted by `Math.abs(gainUsd)` desc, `slice(0, 5)`. `TopMover` fields:
+  `gainUsd`, `returnOnPaidCostPct`.
 - `deriveByCurrency(breakdown.by_asset, assets, totalValueUsd)`: maps each
   `by_asset` entry to its asset's native currency via `assetNativeCurrency`
   (`@/lib/constants/assets`) — same ticker→asset join as `deriveTopMovers` — and
@@ -503,8 +506,10 @@ lifetime MWR chip) is built on a dedicated engine module:
   maps intentionally differ: the allocation donut uses a green→teal→cyan ramp so
   the fiat currencies read as one cash block, while the Currencies card uses
   distinct hues. Consolidate into `@/lib/constants` if they grow.
-- **Top movers ≠ 24h movers:** the label says "Top Movers" but the figure is
-  lifetime unrealized P&L (no intraday price history exists). Movers are
+- **Top movers ≠ 24h movers:** the card ("Largest gain or loss", from `GAIN_LABEL`;
+  description "Ranked by size: value − paid cost.") ranks the lifetime
+  [gain](../GLOSSARY.md#gain), the same figure as the Portfolio row (no intraday
+  price history exists). Movers are
   **USD-only** even under the TRY toggle.
 - **Empty/loading gating:** page shows skeletons while `useDashboard().loading ||
   usePnLSummary().loading`; the no-assets state keys off

@@ -6,6 +6,7 @@ import {
   estimatePositionTermUsd,
   estimatePositionAccruedUsd,
   estimatePositionYearlyUsd,
+  findAutoBookConflict,
   isWarningStatus,
   matchPlatformByName,
   openPositions,
@@ -13,6 +14,8 @@ import {
   positionTermDays,
   sortPositions,
   summarizeAssetInterest,
+  withholdingFractionFromPercent,
+  withholdingPercentText,
 } from "@/lib/interest"
 import { DEADLINE_SOON_DAYS } from "@/lib/constants/campaigns"
 import {
@@ -46,6 +49,9 @@ function position(over: Partial<InterestPosition> = {}): InterestPosition {
     note: null,
     is_closed: false,
     created_at: `${TODAY}T00:00:00Z`,
+    auto_book: false,
+    withholding_rate: null,
+    last_booked_on: null,
     ...over,
   }
 }
@@ -460,5 +466,43 @@ describe("buildPositionPrefill", () => {
     )
     expect(prefill.apr).toBeUndefined()
     expect(prefill.aprKind).toBeUndefined()
+  })
+})
+
+describe("automatic booking helpers", () => {
+  it("finds the other open auto-booking position on the same asset+platform", () => {
+    const auto = position({ auto_book: true })
+    const positions = [
+      auto,
+      position({ auto_book: true, platform_id: "pl2" }),
+      position({ auto_book: true, is_closed: true }),
+      position({ auto_book: false }),
+    ]
+    expect(
+      findAutoBookConflict(positions, { assetId: "a1", platformId: "pl1" }),
+    ).toBe(auto)
+    // Editing the auto position itself is not a conflict.
+    expect(
+      findAutoBookConflict(positions, {
+        assetId: "a1",
+        platformId: "pl1",
+        exceptId: auto.id,
+      }),
+    ).toBeNull()
+    expect(
+      findAutoBookConflict(positions, { assetId: "a2", platformId: "pl1" }),
+    ).toBeNull()
+  })
+
+  it("shows withholding as a percent and stores it as a fraction", () => {
+    expect(withholdingPercentText(0.175)).toBe("17.5")
+    expect(withholdingPercentText(null)).toBe("")
+    expect(withholdingFractionFromPercent("17.5")).toBe("0.175")
+    expect(withholdingFractionFromPercent("17,5")).toBe("0.175")
+    expect(withholdingFractionFromPercent("0")).toBe("0")
+    expect(withholdingFractionFromPercent("")).toBeNull()
+    expect(withholdingFractionFromPercent("101")).toBeUndefined()
+    expect(withholdingFractionFromPercent("-1")).toBeUndefined()
+    expect(withholdingFractionFromPercent("abc")).toBeUndefined()
   })
 })

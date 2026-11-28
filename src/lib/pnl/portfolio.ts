@@ -3,6 +3,7 @@ import { computeFIFOLots } from "@/lib/pnl/fifo"
 import { buildRealizedByTx } from "@/lib/pnl/realized"
 import { computeUnrealizedPnL } from "@/lib/pnl/unrealized"
 import { computeIncomeUsd } from "@/lib/pnl/income"
+import { computeHeldIncome } from "@/lib/pnl/heldIncome"
 import { computeCurrentInvestedUsd } from "@/lib/performance"
 import type {
   Transaction,
@@ -141,6 +142,10 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
         (sum, r) => sum.plus(r.realizedPnlUsd),
         BN_ZERO,
       )
+      const fiatHeldIncome = computeHeldIncome(lots, {
+        hasNativeCost: true,
+        fiat: true,
+      })
       holdingPnLs.push({
         assetId: h.asset_id,
         platformId: h.platform_id,
@@ -154,6 +159,8 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
         unrealizedPnlUsd: currentValueUsd.minus(fiatCostBasisUsd),
         realizedPnlUsd: fiatRealizedUsd,
         taxAccrualUsd: BN_ZERO,
+        heldIncomeUsd: fiatHeldIncome.usd,
+        heldIncomeNative: fiatHeldIncome.native,
       })
       continue
     }
@@ -228,6 +235,11 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
       }
     }
 
+    const heldIncome = computeHeldIncome(lots, {
+      hasNativeCost: costBasisNative !== null,
+      fiat: false,
+    })
+
     holdingPnLs.push({
       assetId: h.asset_id,
       platformId: h.platform_id,
@@ -241,6 +253,8 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
       unrealizedPnlUsd: unrealized.unrealizedPnlUsd,
       realizedPnlUsd: totalRealized,
       taxAccrualUsd,
+      heldIncomeUsd: heldIncome.usd,
+      heldIncomeNative: heldIncome.native,
     })
   }
 
@@ -257,6 +271,8 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
       unrealizedPnlUsd: ReturnType<typeof bn>
       realizedPnlUsd: ReturnType<typeof bn>
       taxAccrualUsd: ReturnType<typeof bn>
+      heldIncomeUsd: ReturnType<typeof bn>
+      heldIncomeNative: ReturnType<typeof bn> | null
     }
   >()
 
@@ -268,15 +284,22 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
       existing.unrealizedPnlUsd = existing.unrealizedPnlUsd.plus(hp.unrealizedPnlUsd)
       existing.realizedPnlUsd = existing.realizedPnlUsd.plus(hp.realizedPnlUsd)
       existing.taxAccrualUsd = existing.taxAccrualUsd.plus(hp.taxAccrualUsd)
+      existing.heldIncomeUsd = existing.heldIncomeUsd.plus(hp.heldIncomeUsd)
       if (
         existing.costBasisNative !== null &&
         hp.costBasisNative !== null &&
         existing.nativeCurrency === hp.nativeCurrency
       ) {
         existing.costBasisNative = existing.costBasisNative.plus(hp.costBasisNative)
+        // Held income native follows the cost basis native: same currency.
+        existing.heldIncomeNative =
+          existing.heldIncomeNative !== null && hp.heldIncomeNative !== null
+            ? existing.heldIncomeNative.plus(hp.heldIncomeNative)
+            : null
       } else {
         existing.costBasisNative = null
         existing.nativeCurrency = null
+        existing.heldIncomeNative = null
       }
     } else {
       assetMap.set(hp.assetId, {
@@ -289,6 +312,8 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
         unrealizedPnlUsd: hp.unrealizedPnlUsd,
         realizedPnlUsd: hp.realizedPnlUsd,
         taxAccrualUsd: hp.taxAccrualUsd,
+        heldIncomeUsd: hp.heldIncomeUsd,
+        heldIncomeNative: hp.heldIncomeNative,
       })
     }
   }
@@ -311,6 +336,8 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
       unrealizedPnlPct,
       realizedPnlUsd: data.realizedPnlUsd,
       taxAccrualUsd: data.taxAccrualUsd,
+      heldIncomeUsd: data.heldIncomeUsd,
+      heldIncomeNative: data.heldIncomeNative,
       lots: [],
     })
   }

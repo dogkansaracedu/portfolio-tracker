@@ -51,7 +51,9 @@ import type { Asset, InterestPosition } from "@/types/database"
  * live offers for this ticker.
  *
  * Nothing here writes a transaction or touches a holding — the estimates are
- * display-time projections off the cached price and the recorded rate.
+ * display-time projections off the cached price and the recorded rate. A
+ * position with automatic booking on is booked server-side; the card only
+ * shows the "Auto" cue and the last booked day.
  */
 export function AssetInterestSection({ asset }: { asset: Asset }) {
   const { positions, error, closePosition, deletePosition } =
@@ -277,16 +279,29 @@ function PositionCard({
               {INTEREST_COPY.platformLabel} {platformName}
             </div>
           </div>
-          <span
-            className={cn(
-              "shrink-0 rounded-full border px-1.5 py-px text-[10px] leading-4 font-medium",
-              INTEREST_STATUS_CLASSES[status],
+          <div className="flex shrink-0 gap-1">
+            {position.auto_book && (
+              <span
+                title={INTEREST_COPY.autoBadgeTitle}
+                className={cn(
+                  "rounded-full border px-1.5 py-px text-[10px] leading-4 font-medium",
+                  INTEREST_STATUS_CLASSES.active,
+                )}
+              >
+                {INTEREST_COPY.autoBadge}
+              </span>
             )}
-          >
-            {position.is_closed
-              ? INTEREST_COPY.closedBadge
-              : statusLabel(status)}
-          </span>
+            <span
+              className={cn(
+                "rounded-full border px-1.5 py-px text-[10px] leading-4 font-medium",
+                INTEREST_STATUS_CLASSES[status],
+              )}
+            >
+              {position.is_closed
+                ? INTEREST_COPY.closedBadge
+                : statusLabel(status)}
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
@@ -328,6 +343,14 @@ function PositionCard({
               </span>
             )}
           </div>
+        )}
+
+        {position.auto_book && (
+          <p className="text-xs text-muted-foreground">
+            {position.last_booked_on
+              ? `${INTEREST_COPY.lastBookedPrefix} ${formatInterestDay(position.last_booked_on)}`
+              : INTEREST_COPY.notBookedYet}
+          </p>
         )}
 
         {position.note && (

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/queries/fetchAllPages"
 import { bn, BN_ZERO } from "@/lib/config"
 import { ADD_TYPES, SUBTRACT_TYPES } from "@/lib/constants/transaction-types"
 
@@ -19,16 +20,18 @@ export async function recalculateBalance(
   assetId: string,
   platformId: string,
 ): Promise<string> {
-  const { data: transactions, error } = await supabase
-    .from("transactions")
-    .select("type, amount")
-    .eq("asset_id", assetId)
-    .eq("platform_id", platformId)
-
-  if (error) throw error
+  // Paged: a daily-interest holding passes the 1,000-row API cap on its own,
+  // and a truncated sum would write a wrong balance.
+  const transactions = await fetchAllPages(() =>
+    supabase
+      .from("transactions")
+      .select("type, amount")
+      .eq("asset_id", assetId)
+      .eq("platform_id", platformId),
+  )
 
   let balance = BN_ZERO
-  for (const tx of transactions ?? []) {
+  for (const tx of transactions) {
     if (ADD_TYPES.has(tx.type)) {
       balance = balance.plus(bn(tx.amount))
     } else if (SUBTRACT_TYPES.has(tx.type)) {

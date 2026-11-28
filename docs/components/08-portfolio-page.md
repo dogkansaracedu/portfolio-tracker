@@ -5,7 +5,7 @@
 ## Purpose
 
 The detailed asset view that complements the dashboard's summary. It lists every
-held position in a grouped table with current value, cost basis, return, and
+held position in a grouped table with current value, paid cost, return, and
 [allocation](GLOSSARY.md#allocation), and lets the user switch the return figure
 between **lifetime total** and **today's** change.
 
@@ -23,7 +23,8 @@ between **lifetime total** and **today's** change.
 - [Platform](GLOSSARY.md#platform) — one grouping axis; also the per-platform price/value scope
 - [Snapshot](GLOSSARY.md#snapshot) — source of prices and the daily baseline
 - [Snapshot price / live quantity](GLOSSARY.md#snapshot-price-and-live-quantity) — how Value is computed
-- [Realized and unrealized](GLOSSARY.md#realized-and-unrealized) — the figure shown in Total mode is the unrealized one
+- [Gain](GLOSSARY.md#gain) / [paid cost](GLOSSARY.md#paid-cost) — the figure shown in Total mode, and the per-unit cost
+- [Realized and unrealized](GLOSSARY.md#realized-and-unrealized) — the summary bar's split
 - [Money-weighted](GLOSSARY.md#money-weighted) — the basis for the daily figure
 - [Daily return](GLOSSARY.md#daily-return) — the "Today" figure ([formula](GLOSSARY.md#daily-return-formula))
 - [Allocation](GLOSSARY.md#allocation) — share of total portfolio value
@@ -31,9 +32,10 @@ between **lifetime total** and **today's** change.
 ## Behaviors / rules
 
 **Enrichment.** For each active, currently-held asset, combine its holdings,
-prices, and P&L into: total balance, current unit price, current value, cost
-basis, unrealized return (amount + %), [allocation](GLOSSARY.md#allocation), and a
-daily return (amount + %). Only assets with a positive total balance appear as
+prices, and P&L into: total balance, current unit price, current value,
+[paid cost](GLOSSARY.md#paid-cost), [gain](GLOSSARY.md#gain) (amount +
+[return on paid cost](GLOSSARY.md#return-on-paid-cost) %),
+[allocation](GLOSSARY.md#allocation), and a daily return (amount + %). Only assets with a positive total balance appear as
 rows.
 
 **Value = [snapshot price × live quantity](GLOSSARY.md#snapshot-price-and-live-quantity).**
@@ -73,9 +75,13 @@ platform group-by, where the relationship doesn't compose.
 **both group headers and asset rows** between two modes. It does **not** touch any
 other column, and it does **not** affect the summary bar.
 
-- **Total** (default): lifetime
-  [unrealized](GLOSSARY.md#realized-and-unrealized) return = current value − cost
-  basis, shown as amount + %. Labeled "Unrealized" — it is not the portfolio's
+- **Total** (default): the position's [gain](GLOSSARY.md#gain) = current value
+  − [paid cost](GLOSSARY.md#paid-cost) (= unrealized +
+  [held income](GLOSSARY.md#held-income)), shown as amount + return on paid
+  cost %. Interest paid into the holding (cash interest, USDT earn, staking)
+  therefore counts as gain: USD cash earning 3% a year reads about +3%; TRY cash
+  reads its FX loss net of the interest. When paid cost ≤ 0 (a holding made only
+  of interest) the % is absent. Labeled "Gain" — it is not the portfolio's
   [Total P&L](GLOSSARY.md#total-pl), which the summary bar carries.
 - **Daily** ("Today"): the [money-weighted](GLOSSARY.md#money-weighted) change
   since the previous [snapshot](GLOSSARY.md#snapshot), shown as amount + %. Per the
@@ -99,7 +105,7 @@ row** is shown **after tax** as the headline figure: `net = gross − tax`, wher
 is the at-source accrual on the position's positive native gain (see Component 6
 rule 7). The **gross** figure and the tax deducted are shown beside it as a
 muted annotation, so nothing is hidden. The percent is recomputed on the net
-amount over the same cost basis. When a taxed position has **no cost base** to
+amount over the same paid cost. When a taxed position has **no cost base** to
 divide by, there is no net percent to show and the percent is **absent** rather
 than falling back to the gross one — a net amount beside a gross percent reads
 as one figure disagreeing with itself. (Same rule as Asset Detail.) **Group headers and the summary bar stay gross
@@ -131,11 +137,15 @@ preserves the invariant that **a group header equals the sum of its visible
 rows** — true for both Total and Daily.
 
 **Platform scoping.** When grouped by platform, each row is one (asset, platform)
-slice: value, cost basis, return, allocation, and the daily baseline + period
-capital are all scoped to that platform.
+slice: value, paid cost (that platform's own held income), gain, allocation, and
+the daily baseline + period capital are all scoped to that platform.
 
 **Summary bar is lifetime, always.** The summary bar shows the lifetime portfolio
-total and is **unaffected by the toggle** (see UI contract).
+total and is **unaffected by the toggle** (see UI contract). Its
+unrealized / realized / income split is the engine's decomposition — three
+non-overlapping parts that sum to Total P&L. It does not use row gains: the
+rows' gains add up to its Unrealized plus the held income, and that held income
+already sits inside its Income line.
 
 **Zero-balance / closed positions.** Positions whose live balance is 0 are not
 rendered as active rows (the page shows current holdings). A position fully sold
@@ -167,12 +177,13 @@ coloring, never gain/loss coloring, and rows without a position show nothing.
 ## Contract (I/O)
 
 **Inputs:** active assets; per-asset/per-platform holdings (live balances);
-current prices + FX rate; per-asset P&L (cost basis, unrealized); the latest two
+current prices + FX rate; per-asset and per-holding P&L (cost basis, held
+income, value); the latest two
 snapshots; the transaction history (to net period-deployed capital); the display
 currency and the amount-obfuscation flag.
 
 **Outputs (rendered):** grouped rows + group subtotals; each row's quantity, unit
-price, value, cost basis, return (mode-dependent), allocation; a lifetime summary
+price, value, paid cost, return (mode-dependent), allocation; a lifetime summary
 bar. UI state: the **group-by axis, sort key and return mode persist across
 navigation and reloads** (they are how the owner reads the table, not a
 transient query); **search text is per-visit** — a remembered filter would hide
@@ -191,10 +202,11 @@ asset count sit in the label column. Both groupings and both return modes.
 Component 12) ·
 Platform (per-platform dots/names, truncating rather than widening the table;
 hidden meaning when grouped by platform) ·
-Quantity (decimals per category) · Bought (cost per unit, asset-native with the
-USD equivalent on a **second line** where applicable) · Price (current unit
-price, same two-line treatment) · Value (bold) · **Return**
-(header reads **"Unrealized"** in Total mode, **"Today"** in Daily mode; amount over %,
+Quantity (decimals per category) · Bought ([paid cost](GLOSSARY.md#paid-cost)
+per unit, asset-native with the USD equivalent on a **second line** where
+applicable — so quantity × Bought, Value and Gain reconcile) · Price (current
+unit price, same two-line treatment) · Value (bold) · **Return**
+(header reads **"Gain"** in Total mode, **"Today"** in Daily mode; amount over %,
 gain/loss colored) · Allocation (% + a tiny bar) · a row action to record a
 transaction. The whole table fits its container at the narrowest width it is
 shown at — the row action and Allocation are never pushed off the edge.
@@ -263,7 +275,9 @@ page's one primary action.
 
 - [ ] The Total | Daily toggle flips the return figure on **both** group headers
       and asset rows; default is **Total**.
-- [ ] In Total mode, the return is lifetime unrealized (value − cost basis), amount + %.
+- [ ] In Total mode, the return is the gain (value − paid cost), amount + return on
+      paid cost %: USD cash $10,000 + $300 interest reads +$300 / +3.00%; a row
+      with paid cost ≤ 0 shows no %. Bought is paid cost per unit.
 - [ ] In Total mode, a taxed position's **row** shows the **after-tax (net)** return
       as the headline, with **gross** and the deducted tax annotated beside it;
       untaxed positions show plain gross figures. **Group headers and the summary

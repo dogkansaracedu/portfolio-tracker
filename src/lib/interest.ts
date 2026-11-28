@@ -25,9 +25,10 @@ import type { Campaign, InterestPosition, Platform } from "@/types/database"
  * throughout and delegate to the campaigns module's `estimateYearlyUsd`, so
  * "qty × price × apr/100" and the "null, never $0" rule have one implementation.
  *
- * Nothing here imports the P&L engine, `usePnL` or holdings: an interest
- * position is a note, never a ledger entry. That boundary is enforced by
- * construction.
+ * Nothing here imports the P&L engine, `usePnL` or holdings, and nothing here
+ * books anything: the optional automatic daily booking runs server-side
+ * (`book-daily-interest`, planner in `supabase/functions/_shared/
+ * interest-accrual.ts`). The estimates below stay display-time projections.
  */
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
@@ -136,6 +137,51 @@ export function positionTermDays(position: PositionTerm): number | null {
   if (!position.expires_at) return null
   const days = daysBetweenIsoDays(position.started_at, position.expires_at)
   return Number.isFinite(days) ? days : null
+}
+
+// ─── Automatic daily booking ────────────────────────────────────────
+
+/**
+ * The open auto-booking position that already covers this asset+platform,
+ * other than `exceptId` (the row being edited). At most one may exist: two
+ * would book interest on the same balance twice.
+ */
+export function findAutoBookConflict(
+  positions: InterestPosition[],
+  candidate: { assetId: string; platformId: string; exceptId?: string | null },
+): InterestPosition | null {
+  return (
+    positions.find(
+      (p) =>
+        p.auto_book &&
+        !p.is_closed &&
+        p.id !== candidate.exceptId &&
+        p.asset_id === candidate.assetId &&
+        p.platform_id === candidate.platformId,
+    ) ?? null
+  )
+}
+
+/** Withholding as the form shows it: a percent string ("17.5"); "" for none. */
+export function withholdingPercentText(rate: number | string | null): string {
+  if (rate === null || rate === "") return ""
+  return bn(rate).times(100).toFixed()
+}
+
+/**
+ * The form's percent text as the stored fraction ("17.5" → "0.175"). Blank =
+ * null (no withholding). `undefined` when it is not a number in 0–100.
+ */
+export function withholdingFractionFromPercent(
+  text: string,
+): string | null | undefined {
+  const trimmed = text.trim().replace(",", ".")
+  if (trimmed === "") return null
+  // bn() maps junk to 0, so check the shape before trusting the value.
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return undefined
+  const pct = bn(trimmed)
+  if (pct.isGreaterThan(100)) return undefined
+  return pct.dividedBy(100).toFixed()
 }
 
 // ─── Selection & ordering ───────────────────────────────────────────

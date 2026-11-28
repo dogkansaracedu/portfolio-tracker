@@ -28,6 +28,7 @@ This component *uses* most P&L vocabulary; it does not define it. See:
 
 - [USD anchor](GLOSSARY.md#usd-anchor) · [Net invested capital](GLOSSARY.md#net-invested-capital) · [Money-weighted](GLOSSARY.md#money-weighted)
 - [FIFO lots and cost basis](GLOSSARY.md#fifo-lots-and-cost-basis) · [Realized and unrealized](GLOSSARY.md#realized-and-unrealized) · [Fiat FX P&L](GLOSSARY.md#fiat-fx-pl)
+- [In-kind income lot](GLOSSARY.md#in-kind-income-lot) · [Held income](GLOSSARY.md#held-income) · [Paid cost](GLOSSARY.md#paid-cost) · [Gain](GLOSSARY.md#gain) · [Return on paid cost](GLOSSARY.md#return-on-paid-cost)
 - [Daily return](GLOSSARY.md#daily-return) · [Time-Weighted Return](GLOSSARY.md#time-weighted-return-twr) · [Snapshot](GLOSSARY.md#snapshot) · [Exchange rate](GLOSSARY.md#exchange-rate)
 - Formulas: [Total P&L](GLOSSARY.md#total-pl) · [Daily return formula](GLOSSARY.md#daily-return-formula) · [Time-Weighted Return formula](GLOSSARY.md#time-weighted-return-formula)
 - Deep rationale (incl. the return-% methodology — TWR vs money-weighted): [P&L Methodology](../pnl-methodology.md)
@@ -207,7 +208,40 @@ total tax accrual. The rate is per-asset config (it changes yearly); assets
 without a rate are unaffected. The accrual is computed per held position, so an
 asset that has been fully sold out (no remaining holding) contributes none.
 
-### 8. Time-weighted return (vs an index)
+### 8. Held income and the position's gain (derived, display-level)
+
+See [held income](GLOSSARY.md#held-income) and [gain](GLOSSARY.md#gain).
+Every lot remembers whether it is an
+[in-kind income lot](GLOSSARY.md#in-kind-income-lot) — pushed by interest or a
+dividend booked on the holding itself with no paying asset. Normal and fiat-mode
+FIFO both carry this origin; it changes nothing about how lots are consumed.
+From it, per holding (asset, platform) and summed per asset:
+
+```
+held income = Σ still-held in-kind income lots × their unit cost   (USD; native where native cost exists)
+paid cost   = cost basis − held income
+gain        = current value − paid cost        (= unrealized + held income)
+return on paid cost = gain ÷ paid cost × 100   (absent when paid cost ≤ 0)
+```
+
+This is what a position row presents (Components 7, 8, 12). It is **not** an
+engine total: lots, FIFO, realized, the income total, net invested, the
+reconciliation invariant `total = unrealized + realized + income`, XIRR, the
+at-source accrual, foreign-income figures and snapshots are all unchanged. A
+consumed income lot (sold, withdrawn, transferred) drops out, exactly as
+realized P&L takes it. A cash dividend paid by another asset is not in-kind
+income of the cash holding it lands on. Known limitations: the origin does not
+travel through a platform-to-platform transfer (the destination lot is
+ordinary principal); and in fiat mode, when an income receipt repays borrowed
+units (rule 5), only the remainder becomes an income lot.
+
+**Worked example.** Deposit ₺100,000 at 40 ₺/$ ($2,500); ₺10,000 interest
+received at 45 ($222.22); today 50 → value $2,200. Unrealized = 2,200 −
+2,722.22 = −$522.22; held income $222.22; paid cost $2,500; gain **−$300.00**,
+**−12.00%** — the FX loss net of the interest earned. USD cash: deposit
+$10,000, $300 interest, flat → gain **+$300, +3.00%**.
+
+### 9. Time-weighted return (vs an index)
 
 See [Time-Weighted Return](GLOSSARY.md#time-weighted-return-twr). Alongside the
 money-weighted total (rule 3), the engine produces a **time-weighted return**
@@ -241,7 +275,10 @@ any cash added or removed along the way.
 
 **Outputs**
 - **Per asset:** cost basis (USD + native when single-currency), current value,
-  unrealized P&L (USD + %), realized P&L, remaining lots.
+  unrealized P&L (USD + %), realized P&L, remaining lots, and
+  [held income](GLOSSARY.md#held-income) (USD + native when single-currency);
+  the same per (asset, platform) holding. Paid cost, gain and return on paid
+  cost are derived from these (rule 8).
 - **Portfolio totals:** total cost basis, total current value, total unrealized,
   total realized (full history), income, **net invested capital**, and the
   canonical **Total P&L dollars** (USD, TRY). The % companion is computed
@@ -287,6 +324,11 @@ any cash added or removed along the way.
 - [ ] The accrual covers the held position's positive native gain (unrealized plus
       the realized gains booked on it); an asset with no remaining holding accrues
       nothing.
+- [ ] Held income counts only still-held in-kind income lots: USD cash $10,000
+      + $300 interest reads gain +$300 / +3.00%; the TRY example reads
+      −$300.00 / −12.00%; a later withdrawal consuming part of the interest
+      lot leaves only the remainder; a cash dividend naming its payer is not
+      held income; paid cost ≤ 0 shows no %; engine totals are unchanged.
 - [ ] **Time-weighted return** chains per-period returns with the period's
       external cash flow removed, rebased to 0% at the window start: chaining +20%
       then −10% reads **+8%**, a flow on flat prices reads **0%**, and a window

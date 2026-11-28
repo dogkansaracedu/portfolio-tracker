@@ -434,6 +434,13 @@ verify_jwt = true
 [functions.widget-data]
 verify_jwt = true
 
+# Daily interest auto-booking (Component 16). Cron-only: authorized by
+# X-Cron-Token (the daily-interest-booking pg_cron job), writes through the
+# service role and the service_role-only book_daily_interest RPC. A user token
+# is refused, and the caller cannot inject data — rows come from the planner.
+[functions.book-daily-interest]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

@@ -3,6 +3,7 @@ import { bn, BN_ZERO, homeDayIso } from "@/lib/config"
 import { assetNativeCurrency, isStablecoin } from "@/lib/constants/assets"
 import { computeCurrentInvestedUsd } from "@/lib/performance"
 import { computeDailyReturn, dailyReturnPct } from "@/lib/pnl/daily"
+import { computePositionGain } from "@/lib/pnl/heldIncome"
 import type {
   Asset,
   ExchangeRate,
@@ -224,6 +225,15 @@ export function enrichAsset(
   const currentValueTry = bnTotalBalance.times(currentPriceTry)
 
   const pnl = pnlMap.get(asset.id)
+  // The row shows gain over paid cost (GLOSSARY.md#gain): the engine's cost
+  // basis net of the in-kind income still held, so interest paid into the
+  // holding reads as gain on the row.
+  const costBasisUsd = bn(pnl?.costBasisUsd)
+  const gain = computePositionGain(
+    costBasisUsd,
+    bn(pnl?.currentValueUsd),
+    bn(pnl?.heldIncomeUsd),
+  )
 
   const daily = dailyReturnLookups.available
     ? computeDailyReturn({
@@ -249,12 +259,17 @@ export function enrichAsset(
     currentPriceTry: currentPriceTry.toNumber(),
     currentValueUsd: currentValueUsd.toNumber(),
     currentValueTry: currentValueTry.toNumber(),
-    costBasisUsd: bn(pnl?.costBasisUsd).toNumber(),
-    costBasisNative:
-      pnl?.costBasisNative != null ? pnl.costBasisNative.toNumber() : null,
+    costBasisUsd: costBasisUsd.toNumber(),
     nativeCurrency: pnl?.nativeCurrency ?? null,
-    unrealizedPnlUsd: bn(pnl?.unrealizedPnlUsd).toNumber(),
-    unrealizedPnlPct: bn(pnl?.unrealizedPnlPct).toNumber(),
+    paidCostUsd: gain.paidCostUsd.toNumber(),
+    paidCostNative:
+      pnl?.costBasisNative != null
+        ? pnl.costBasisNative
+            .minus(pnl.heldIncomeNative ?? 0)
+            .toNumber()
+        : null,
+    gainUsd: gain.gainUsd.toNumber(),
+    returnOnPaidCostPct: gain.returnOnPaidCostPct?.toNumber() ?? null,
     taxAccrualUsd: bn(pnl?.taxAccrualUsd).toNumber(),
     allocationPct: totalValue.isZero()
       ? 0
@@ -341,7 +356,7 @@ export function sortAssets(
       sorted.sort((a, b) => b.currentValueUsd - a.currentValueUsd)
       break
     case "pnl":
-      sorted.sort((a, b) => b.unrealizedPnlUsd - a.unrealizedPnlUsd)
+      sorted.sort((a, b) => b.gainUsd - a.gainUsd)
       break
     case "name":
       sorted.sort((a, b) => a.name.localeCompare(b.name))
@@ -378,9 +393,11 @@ function scopeAssetToPlatform(
     ? hp.currentValueUsd
     : bn(holding.balance).times(bn(asset.currentPriceUsd))
   const platformCostBasisBn = hp ? hp.costBasisUsd : BN_ZERO
-  const platformUnrealizedBn = hp
-    ? hp.unrealizedPnlUsd
-    : platformValueUsdBn.minus(platformCostBasisBn)
+  const platformGain = computePositionGain(
+    platformCostBasisBn,
+    platformValueUsdBn,
+    hp ? hp.heldIncomeUsd : BN_ZERO,
+  )
   const platformValueTryBn = platformValueUsdBn.times(
     bn(snapshotLookups.fallbackUsdTry),
   )
@@ -408,10 +425,14 @@ function scopeAssetToPlatform(
     currentValueUsd: platformValueUsdBn.toNumber(),
     currentValueTry: platformValueTryBn.toNumber(),
     costBasisUsd: platformCostBasisBn.toNumber(),
-    unrealizedPnlUsd: platformUnrealizedBn.toNumber(),
-    unrealizedPnlPct: platformCostBasisBn.gt(0)
-      ? platformUnrealizedBn.div(platformCostBasisBn).times(100).toNumber()
-      : 0,
+    paidCostUsd: platformGain.paidCostUsd.toNumber(),
+    paidCostNative:
+      hp?.costBasisNative != null
+        ? hp.costBasisNative.minus(hp.heldIncomeNative ?? 0).toNumber()
+        : null,
+    nativeCurrency: hp ? hp.nativeCurrency : asset.nativeCurrency,
+    gainUsd: platformGain.gainUsd.toNumber(),
+    returnOnPaidCostPct: platformGain.returnOnPaidCostPct?.toNumber() ?? null,
     taxAccrualUsd: hp ? hp.taxAccrualUsd.toNumber() : 0,
     allocationPct: 0,
     dailyReturnUsd: platformDaily ? platformDaily.dailyReturnUsd.toNumber() : 0,
@@ -438,7 +459,7 @@ function rollupGroup(opts: {
   const { key, label, color, assets, dailyAvailable } = opts
   let totalValueUsdBn = BN_ZERO
   let totalValueTryBn = BN_ZERO
-  let totalPnlUsdBn = BN_ZERO
+  let totalGainUsdBn = BN_ZERO
   let dailyReturnUsdBn = BN_ZERO
   let dailyDenomUsdBn = BN_ZERO
   for (const a of assets) {
@@ -448,7 +469,7 @@ function rollupGroup(opts: {
     for (const row of a.children ? [a, ...a.children] : [a]) {
       totalValueUsdBn = totalValueUsdBn.plus(bn(row.currentValueUsd))
       totalValueTryBn = totalValueTryBn.plus(bn(row.currentValueTry))
-      totalPnlUsdBn = totalPnlUsdBn.plus(bn(row.unrealizedPnlUsd))
+      totalGainUsdBn = totalGainUsdBn.plus(bn(row.gainUsd))
       dailyReturnUsdBn = dailyReturnUsdBn.plus(bn(row.dailyReturnUsd))
       dailyDenomUsdBn = dailyDenomUsdBn.plus(bn(row.dailyDenomUsd))
     }
@@ -463,7 +484,7 @@ function rollupGroup(opts: {
     assets,
     totalValueUsd: totalValueUsdBn.toNumber(),
     totalValueTry: totalValueTryBn.toNumber(),
-    totalPnlUsd: totalPnlUsdBn.toNumber(),
+    totalGainUsd: totalGainUsdBn.toNumber(),
     dailyReturnUsd: dailyAvailable ? dailyReturnUsdBn.toNumber() : 0,
     dailyReturnPct: groupDailyPct !== null ? groupDailyPct.toNumber() : null,
   }

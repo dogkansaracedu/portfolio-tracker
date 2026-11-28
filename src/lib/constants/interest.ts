@@ -129,7 +129,7 @@ export const INTEREST_COPY = {
   // Asset detail section
   sectionTitle: "Earning",
   sectionDescription:
-    "What you have committed on a platform to earn a return. Notes only — nothing here touches your balance or P&L.",
+    "What you have committed on a platform to earn a return. Notes only, unless a position books its interest automatically.",
   addPosition: "Add position",
   emptyText: "Nothing of this asset is earning right now.",
   showClosedPrefix: "Show",
@@ -140,7 +140,12 @@ export const INTEREST_COPY = {
   close: "Close",
   reopen: "Reopen",
   delete: "Delete",
-  deleteConfirm: "Delete this position? The note is gone for good.",
+  deleteConfirm:
+    "Delete this position? The note is gone for good. Interest it already booked stays in your transactions.",
+  autoBadge: "Auto",
+  autoBadgeTitle: "Books its interest automatically every day",
+  lastBookedPrefix: "Last booked",
+  notBookedYet: "Not booked yet",
   quantityLabel: "Committed",
   platformLabel: "on",
   termFlexible: "Flexible — no end date",
@@ -186,7 +191,7 @@ export const INTEREST_COPY = {
   dialogAddTitle: "Add interest position",
   dialogEditTitle: "Edit interest position",
   dialogDescription:
-    "A note that this much of an asset is committed somewhere to earn a return. It never creates a transaction and never changes a balance.",
+    "A note that this much of an asset is committed somewhere to earn a return. It changes nothing unless you switch on automatic booking.",
   fieldAsset: "Asset",
   fieldAssetPlaceholder: "Select an asset",
   fieldPlatform: "Platform",
@@ -202,6 +207,12 @@ export const INTEREST_COPY = {
   fieldExpiresAt: "End date",
   fieldExpiresAtHint: "Leave blank for a flexible program that never expires.",
   fieldNote: "Note",
+  fieldAutoBook: "Book interest automatically every day",
+  fieldAutoBookHint:
+    "Each day adds an interest transaction at this rate on what you hold of this asset on this platform. The quantity above stays a note.",
+  fieldWithholding: "Withholding (%)",
+  fieldWithholdingHint:
+    "Tax withheld at source from each day's interest, e.g. 17.5. Leave blank for none.",
   cancel: "Cancel",
   save: "Save",
   saving: "Saving…",
@@ -210,4 +221,8 @@ export const INTEREST_COPY = {
   errorQuantityRequired: "Enter a quantity greater than zero",
   errorAprInvalid: "Rate must be a number",
   errorEndBeforeStart: "The end date can't be before the start date",
+  errorAutoBookNeedsRate: "Automatic booking needs a rate above zero",
+  errorWithholdingInvalid: "Withholding must be a number from 0 to 100",
+  errorAutoBookDuplicate:
+    "Another open position on this asset and platform already books interest automatically. Turn it off there first.",
 } as const

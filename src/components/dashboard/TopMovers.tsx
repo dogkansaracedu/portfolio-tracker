@@ -11,6 +11,7 @@ import {
   obfuscate,
 } from "@/lib/prices"
 import { useDisplayCurrency } from "@/contexts/DisplayContext"
+import { GAIN_LABEL, PAID_COST_LABEL } from "@/lib/constants/returns"
 import type { TopMover } from "@/hooks/useDashboard"
 import { AssetIcon } from "@/components/common/AssetIcon"
 import { Link } from "react-router"
@@ -26,27 +27,27 @@ export default function TopMovers({ topMovers }: TopMoversProps) {
   return (
     <Card className="flex flex-col">
       <CardHeader>
-        <CardTitle>Largest unrealized P&amp;L</CardTitle>
+        <CardTitle>Largest {GAIN_LABEL.toLowerCase()} or loss</CardTitle>
         <CardDescription>
-          Ranked by absolute lifetime gain or loss.
+          Ranked by size: value − {PAID_COST_LABEL.toLowerCase()}.
         </CardDescription>
       </CardHeader>
       <CardContent>
         {topMovers.length === 0 ? (
           <p className="text-muted-foreground">
-            No unrealized P&amp;L to display yet.
+            No positions to rank yet.
           </p>
         ) : (
           <div className="space-y-1">
             {topMovers.map((mover) => {
-              const isPositive = mover.unrealizedPnlUsd >= 0
+              const isPositive = mover.gainUsd >= 0
               const colorClass = isPositive
                 ? "text-emerald-600 dark:text-emerald-400"
                 : "text-red-500 dark:text-red-400"
 
               // Since we only have USD PnL, show in USD for simplicity.
               const pnlDisplay = formatSignedCurrency(
-                mover.unrealizedPnlUsd,
+                mover.gainUsd,
                 "USD",
               )
 
@@ -67,9 +68,11 @@ export default function TopMovers({ topMovers }: TopMoversProps) {
                     <p className={`text-sm font-medium ${colorClass}`}>
                       {o(pnlDisplay)}
                     </p>
-                    <p className={`text-xs ${colorClass}`}>
-                      {formatSignedPercent(mover.unrealizedPnlPct)}
-                    </p>
+                    {mover.returnOnPaidCostPct !== null && (
+                      <p className={`text-xs ${colorClass}`}>
+                        {formatSignedPercent(mover.returnOnPaidCostPct)}
+                      </p>
+                    )}
                   </div>
                 </Link>
               )

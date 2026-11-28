@@ -93,10 +93,14 @@ trail and append-only comparison history. The tax year follows the portfolio's
 home timezone, so it flips at the right local midnight.
 
 **Top movers.** The handful of assets (excluding fiat/cash) with the largest
-absolute [USD-anchored](GLOSSARY.md#usd-anchor) unrealized gain/loss. Each shows
-ticker/icon, the gain/loss amount, and its percent. Current value is the snapshot's
-per-asset value (aggregated across platforms); cost basis is the asset's
-FIFO cost basis. Sorted by absolute gain/loss, capped to the top few.
+absolute [USD-anchored](GLOSSARY.md#usd-anchor) [gain](GLOSSARY.md#gain) — the
+same figure the Portfolio row shows, so staking or interest received in kind
+counts. Each shows ticker/icon, the gain amount, and its
+[return on paid cost](GLOSSARY.md#return-on-paid-cost) % (absent when paid cost
+≤ 0). Current value is the snapshot's per-asset value (aggregated across
+platforms); [paid cost](GLOSSARY.md#paid-cost) is the asset's FIFO cost basis
+minus its [held income](GLOSSARY.md#held-income). Titled "Largest gain or
+loss". Sorted by absolute gain, capped to the top few.
 
 **Hero — vs-market (Performance) or value over a range.** A large card with two
 view modes and a selectable time range. **The vs-market (Performance) view is the
@@ -172,8 +176,8 @@ default.**
 - **One name for net invested.** The Value-mode subtitle, the Performance
   subtitle, the dashed reference series and its tooltip row all call it
   **"Net invested"**. "Cost basis" is a different glossary term and stays
-  reserved for the FIFO figures (the Portfolio table's Bought column, Asset
-  Detail's Cost basis).
+  reserved for the FIFO figure (Asset Detail's Cost basis chart line); position
+  cost cells show paid cost.
 - **Both chart lines are named where they are read.** The index line is a solid
   line in its own neutral (not a hairline — the card's whole point is the
   comparison), and each line's colour is carried as a dot on the subtitle chip
@@ -308,8 +312,9 @@ display state.
   the threshold, the percent reached, and a progress bar (default → amber at ≥ 80 %
   → red once crossed); cautious "review filing requirement" copy, a one-shot
   notification on the first crossing of the tax year, and a reconciliation link.
-- **Top movers:** compact rows — asset icon + ticker, gain/loss amount, gain/loss
-  percent; gain/loss colored; empty-state copy when none.
+- **Top movers:** compact rows — asset icon + ticker, gain amount, return on paid
+  cost % (omitted when paid cost ≤ 0); gain/loss colored; empty-state copy when
+  none.
 - **Hero:** view-mode switch (Performance | Value), **defaulting to Performance**;
   headline = the portfolio's time-weighted return % in Performance mode, or current
   total value in value mode. In **Performance mode** the chart is a **two-line percent race** — the portfolio's
@@ -358,8 +363,9 @@ display state.
       **amber at ≥ 80 %** and **red once crossed**; PPF / at-source-taxed income is
       excluded, and a one-shot notification fires the first time the threshold is
       crossed in a tax year (once per year per browser).
-- [ ] Top movers lists the largest-absolute unrealized gain/loss assets (fiat
-      excluded), gain/loss colored, amount + percent.
+- [ ] Top movers lists the largest-absolute gain assets (value − paid cost, fiat
+      excluded), gain/loss colored, amount + percent; held in-kind interest
+      counts as gain.
 - [ ] The hero offers time ranges 1D / 1W / 1M / 3M / YTD / 1Y / **2Y** / ALL.
 - [ ] The hero **defaults to the vs-market (Performance) view**.
 - [ ] In the vs-market view the chart shows **two percent lines starting at 0%** at

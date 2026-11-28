@@ -34,3 +34,10 @@ export const DAILY_RETURN_LABEL = "Today"
 
 /** The FIFO cost of the lots still held — GLOSSARY.md#fifo-lots-and-cost-basis. */
 export const COST_BASIS_LABEL = "Cost basis"
+
+/** Cost basis net of held income — GLOSSARY.md#paid-cost. */
+export const PAID_COST_LABEL = "Paid cost"
+
+/** A position's value − paid cost (an amount) — GLOSSARY.md#gain. Its % (the
+ *  return on paid cost, a rate) renders beside it unlabelled. */
+export const GAIN_LABEL = "Gain"

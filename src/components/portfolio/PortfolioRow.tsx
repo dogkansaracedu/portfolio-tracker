@@ -50,6 +50,9 @@ function formatQuantity(balance: number, category: string): string {
  *
  * Net (after-tax) applies only in Total mode — daily return stays gross, since
  * the tax is on the cumulative gain. Untaxed assets read exactly as gross.
+ * Total mode is the position's gain over paid cost (GLOSSARY.md#gain), so
+ * in-kind interest still held counts as gain; the per-unit cost is paid cost
+ * per unit, so quantity × cost, value and gain reconcile by eye.
  * Per-unit cost renders in the asset's OWN currency (TUPRS in ₺, gram gold in
  * ₺) at the purchase-date rate, so a flat-₺ position under a weaker lira reads
  * as the USD loss it is; we hold only USD and TRY columns, so a non-TRY native
@@ -62,8 +65,8 @@ function rowFigures(
   currency: DisplayCurrency,
 ) {
   const isDaily = returnMode === "daily"
-  const returnUsd = isDaily ? asset.dailyReturnUsd : asset.unrealizedPnlUsd
-  const returnPct = isDaily ? asset.dailyReturnPct : asset.unrealizedPnlPct
+  const returnUsd = isDaily ? asset.dailyReturnUsd : asset.gainUsd
+  const returnPct = isDaily ? asset.dailyReturnPct : asset.returnOnPaidCostPct
   const taxed = !isDaily && asset.taxAccrualUsd > 0
   const netUsd = taxed ? returnUsd - asset.taxAccrualUsd : returnUsd
   const showNative = assetNativeCurrency(asset) === "TRY"
@@ -81,19 +84,19 @@ function rowFigures(
     // gross percent read as one figure disagreeing with itself. (Absent, never
     // "—": the hidden-not-zeroed convention. Same rule as Asset Detail.)
     netPct: taxed
-      ? asset.costBasisUsd > 0
-        ? (netUsd / asset.costBasisUsd) * 100
+      ? asset.paidCostUsd > 0
+        ? (netUsd / asset.paidCostUsd) * 100
         : null
       : returnPct,
     taxed,
     costUsdPerUnit:
-      asset.totalBalance > 0 ? asset.costBasisUsd / asset.totalBalance : null,
+      asset.totalBalance > 0 ? asset.paidCostUsd / asset.totalBalance : null,
     costNativePerUnit:
       showNative &&
-      asset.costBasisNative != null &&
+      asset.paidCostNative != null &&
       asset.nativeCurrency === "TRY" &&
       asset.totalBalance > 0
-        ? asset.costBasisNative / asset.totalBalance
+        ? asset.paidCostNative / asset.totalBalance
         : null,
   }
 }

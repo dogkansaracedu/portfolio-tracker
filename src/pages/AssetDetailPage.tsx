@@ -12,9 +12,11 @@ import { AssetIncomeCosts } from "@/components/asset-detail/AssetIncomeCosts"
 import { AssetInterestSection } from "@/components/asset-detail/AssetInterestSection"
 import { AssetHistoryChart } from "@/components/charts/LazyChart"
 import { TransactionList } from "@/components/transactions/TransactionList"
+import { InterestToggle } from "@/components/transactions/InterestToggle"
 import {
   collapseLinkedTransferIns,
   dropCashLegs,
+  hideInterestRows,
 } from "@/components/transactions/transactionRowModel"
 import {
   fetchLinkedChildrenForParents,
@@ -35,9 +37,17 @@ export default function AssetDetailPage() {
   // asset, so the asset filter always fetches both), then drop the trades'
   // auto-generated cash legs — on a fiat holding they are the bulk of the list
   // and carry no context about the trade that produced them.
-  const transactions = useMemo(
-    () => dropCashLegs(collapseLinkedTransferIns(rawTransactions)),
-    [rawTransactions],
+  // Daily interest rows are hidden too, unless the user reveals them (local
+  // state: this page has no filter state of its own, so every visit starts
+  // hidden). Display only — useAssetDetail still reads the full history.
+  const [showInterest, setShowInterest] = useState(false)
+  const { rows: transactions, hiddenCount: hiddenInterestCount } = useMemo(
+    () =>
+      hideInterestRows(
+        dropCashLegs(collapseLinkedTransferIns(rawTransactions)),
+        showInterest,
+      ),
+    [rawTransactions, showInterest],
   )
   const [childMap, setChildMap] = useState<Map<string, TransactionWithDetails>>(
     new Map(),
@@ -119,7 +129,14 @@ export default function AssetDetailPage() {
       <AssetInterestSection asset={detail.asset} />
 
       <div>
-        <h2 className="mb-2 text-lg font-semibold">Transactions</h2>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Transactions</h2>
+          <InterestToggle
+            showInterest={showInterest}
+            hiddenCount={hiddenInterestCount}
+            onChange={setShowInterest}
+          />
+        </div>
         <TransactionList
           transactions={transactions}
           loading={txLoading}

@@ -1,6 +1,7 @@
 import BigNumber from "bignumber.js"
 import { bn, BN_ZERO, BN_HUNDRED, homeDayIso } from "@/lib/config"
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/queries/fetchAllPages"
 import type {
   Snapshot,
   IntradaySnapshot,
@@ -11,15 +12,15 @@ import type {
   ExchangeRate,
 } from "@/types/database"
 
+/** One row per day, so it outgrows the 1,000-row API cap: paged. */
 export async function fetchSnapshots(userId: string): Promise<Snapshot[]> {
-  const { data, error } = await supabase
-    .from("snapshots")
-    .select("*")
-    .eq("user_id", userId)
-    .order("snapshot_date", { ascending: true })
-
-  if (error) throw error
-  return data ?? []
+  return fetchAllPages<Snapshot>(() =>
+    supabase
+      .from("snapshots")
+      .select("*")
+      .eq("user_id", userId)
+      .order("snapshot_date", { ascending: true }),
+  )
 }
 
 const INTRADAY_WINDOW_MS = 24 * 60 * 60 * 1000

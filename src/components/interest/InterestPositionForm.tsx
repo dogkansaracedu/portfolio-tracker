@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useAssetsContext } from "@/contexts/AssetsContext"
 import { useInterestContext } from "@/contexts/InterestContext"
@@ -29,7 +30,12 @@ import {
   INTEREST_COPY,
   type AprKind,
 } from "@/lib/constants/interest"
-import type { PositionPrefill } from "@/lib/interest"
+import {
+  findAutoBookConflict,
+  withholdingFractionFromPercent,
+  withholdingPercentText,
+  type PositionPrefill,
+} from "@/lib/interest"
 import type { InterestPosition } from "@/types/database"
 
 /**
@@ -62,6 +68,9 @@ interface FormState {
   startedAt: string
   expiresAt: string
   note: string
+  autoBook: boolean
+  /** Percent text ("17.5"); stored as a fraction. */
+  withholding: string
 }
 
 const DEFAULT_APR_KIND: AprKind = "fixed"
@@ -77,6 +86,8 @@ function emptyForm(): FormState {
     startedAt: homeDayIso(),
     expiresAt: "",
     note: "",
+    autoBook: false,
+    withholding: "",
   }
 }
 
@@ -91,6 +102,8 @@ function formFromPosition(position: InterestPosition): FormState {
     startedAt: position.started_at,
     expiresAt: position.expires_at ?? "",
     note: position.note ?? "",
+    autoBook: position.auto_book,
+    withholding: withholdingPercentText(position.withholding_rate),
   }
 }
 
@@ -118,7 +131,7 @@ export function InterestPositionForm({
 }: Props) {
   const { assets } = useAssetsContext()
   const { platforms } = usePlatformsContext()
-  const { addPosition, updatePosition } = useInterestContext()
+  const { positions, addPosition, updatePosition } = useInterestContext()
 
   const [form, setForm] = useState<FormState>(emptyForm)
   const [submitting, setSubmitting] = useState(false)
@@ -171,6 +184,28 @@ export function InterestPositionForm({
       return setError(INTEREST_COPY.errorEndBeforeStart)
     }
 
+    // Automatic booking: needs a positive rate, a 0–100 withholding, and must
+    // be the only open auto-booking position on this asset+platform.
+    const withholding = form.autoBook
+      ? withholdingFractionFromPercent(form.withholding)
+      : null
+    if (form.autoBook) {
+      if (!apr || !apr.isGreaterThan(0)) {
+        return setError(INTEREST_COPY.errorAutoBookNeedsRate)
+      }
+      if (withholding === undefined) {
+        return setError(INTEREST_COPY.errorWithholdingInvalid)
+      }
+      const conflict = findAutoBookConflict(positions, {
+        assetId: form.assetId,
+        platformId: form.platformId,
+        exceptId: position?.id,
+      })
+      if (conflict && !position?.is_closed) {
+        return setError(INTEREST_COPY.errorAutoBookDuplicate)
+      }
+    }
+
     // Numeric columns take strings so precision survives Postgres `numeric`.
     // `apr_kind` is null iff `apr` is (the same invariant campaigns keeps).
     const payload = {
@@ -183,6 +218,9 @@ export function InterestPositionForm({
       started_at: form.startedAt,
       expires_at: form.expiresAt || null,
       note: form.note.trim() || null,
+      auto_book: form.autoBook,
+      // Switched off: leave the stored withholding alone (the field is hidden).
+      ...(form.autoBook ? { withholding_rate: withholding ?? null } : {}),
     }
 
     setSubmitting(true)
@@ -327,6 +365,40 @@ export function InterestPositionForm({
             <p className="-mt-2 text-xs text-muted-foreground">
               {INTEREST_COPY.fieldAprHint}
             </p>
+
+            {/* The whole row is the label, so the tap target is the row. */}
+            <label className="flex cursor-pointer items-start gap-3 max-sm:min-h-10">
+              <Switch
+                className="mt-0.5"
+                checked={form.autoBook}
+                onCheckedChange={(checked) => set("autoBook", checked)}
+              />
+              <span className="grid gap-0.5">
+                <span className="text-sm font-medium leading-snug">
+                  {INTEREST_COPY.fieldAutoBook}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {INTEREST_COPY.fieldAutoBookHint}
+                </span>
+              </span>
+            </label>
+
+            {form.autoBook && (
+              <div className="grid gap-2">
+                <Label htmlFor="interest-withholding">
+                  {INTEREST_COPY.fieldWithholding}
+                </Label>
+                <Input
+                  id="interest-withholding"
+                  inputMode="decimal"
+                  value={form.withholding}
+                  onChange={(e) => set("withholding", e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {INTEREST_COPY.fieldWithholdingHint}
+                </p>
+              </div>
+            )}
 
             <div className="grid gap-2">
               <Label htmlFor="interest-label">{INTEREST_COPY.fieldLabel}</Label>

@@ -13,7 +13,7 @@ export function useGroupFigures(
 ) {
   const { currency, signedMoney, display } = useDisplayMoney()
   const isDaily = returnMode === "daily"
-  const returnUsd = isDaily ? group.dailyReturnUsd : group.totalPnlUsd
+  const returnUsd = isDaily ? group.dailyReturnUsd : group.totalGainUsd
   const returnPct = isDaily ? group.dailyReturnPct : null
   return {
     value: display(currency === "USD" ? group.totalValueUsd : group.totalValueTry),

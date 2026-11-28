@@ -333,8 +333,9 @@ export interface Campaign {
 // position is the user's private note that they took it — so this table has a
 // user_id, real FKs into the user's own catalog, and a client write path.
 //
-// Informational only: a row here creates no transaction and changes no holding,
-// balance or P&L figure. Status (flexible/active/ends soon/expired) is derived
+// Informational unless `auto_book` is on: then the server books one `interest`
+// transaction a day on the asset+platform holding. Otherwise a row creates no
+// transaction and changes no holding, balance or P&L figure. Status (flexible/active/ends soon/expired) is derived
 // from `expires_at` at read time and deliberately not stored.
 
 export interface InterestPosition {
@@ -362,6 +363,15 @@ export interface InterestPosition {
   /** Soft archive: closed positions leave every default list and stop warning. */
   is_closed: boolean;
   created_at: string;
+  /** Book one `interest` transaction per home day on this asset+platform's
+   *  holding balance (server-side, `book-daily-interest`). Needs a rate. At
+   *  most one open auto-booking position per asset+platform. */
+  auto_book: boolean;
+  /** Fraction 0–1 withheld from each day's gross interest (0.175 = 17.5%).
+   *  Null = 0. */
+  withholding_rate: number | null;
+  /** YYYY-MM-DD: last day the auto-booking processed. Server-written only. */
+  last_booked_on: string | null;
 }
 
 // ─── Snapshot Breakdown Shape ───────────────────────────────────────
@@ -475,20 +485,36 @@ export type ForeignIncomeReconciliationInsert = Omit<
 type InterestPositionNumerics = {
   quantity: number | string;
   apr: number | string | null;
+  withholding_rate?: number | string | null;
 };
 
+/** `last_booked_on` is absent on purpose: only the booking function writes it. */
 export type InterestPositionInsert = Omit<
   InterestPosition,
-  "id" | "quantity" | "apr" | "is_closed" | "created_at"
+  | "id"
+  | "quantity"
+  | "apr"
+  | "is_closed"
+  | "created_at"
+  | "auto_book"
+  | "withholding_rate"
+  | "last_booked_on"
 > &
   InterestPositionNumerics & {
     is_closed?: boolean;
+    auto_book?: boolean;
   };
 
 export type InterestPositionUpdate = Partial<
   Omit<
     InterestPosition,
-    "id" | "user_id" | "quantity" | "apr" | "created_at"
+    | "id"
+    | "user_id"
+    | "quantity"
+    | "apr"
+    | "withholding_rate"
+    | "last_booked_on"
+    | "created_at"
   > &
     InterestPositionNumerics
 >;

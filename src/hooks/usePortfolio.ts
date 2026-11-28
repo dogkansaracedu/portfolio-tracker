@@ -37,15 +37,22 @@ export interface EnrichedAsset {
   currentPriceTry: number
   currentValueUsd: number
   currentValueTry: number
+  /** FIFO cost basis of the lots held (GLOSSARY.md#fifo-lots-and-cost-basis).
+   *  Feeds the history chart's cost line; the row shows paid cost instead. */
   costBasisUsd: number
-  /** Original purchase cost in the asset's own currency (e.g. ₺ for BIST),
-   *  or null when the position spans currencies. Paired with `nativeCurrency`. */
-  costBasisNative: number | null
   nativeCurrency: string | null
-  unrealizedPnlUsd: number
-  unrealizedPnlPct: number
+  /** Paid cost (GLOSSARY.md#paid-cost) = cost basis − held income, USD. */
+  paidCostUsd: number
+  /** Paid cost in the asset's own currency (e.g. ₺ for BIST), or null when
+   *  the position spans currencies. Paired with `nativeCurrency`. */
+  paidCostNative: number | null
+  /** Gain (GLOSSARY.md#gain) = current value − paid cost, USD. */
+  gainUsd: number
+  /** Return on paid cost (GLOSSARY.md#return-on-paid-cost), %; null when paid
+   *  cost ≤ 0 — the % is then absent, never zeroed. */
+  returnOnPaidCostPct: number | null
   /** At-source tax accrued on this position's gain, in USD (0 unless the asset
-   *  has at_source_tax_rate). After-tax P&L = unrealizedPnlUsd − this. */
+   *  has at_source_tax_rate). After-tax gain = gainUsd − this. */
   taxAccrualUsd: number
   allocationPct: number
   /** Money-weighted daily return in USD (current − prev-snapshot − period cash). */
@@ -66,7 +73,8 @@ export interface AssetGroup {
   assets: EnrichedAsset[]
   totalValueUsd: number
   totalValueTry: number
-  totalPnlUsd: number
+  /** Σ of the group's row gains (incl. nested children), USD. */
+  totalGainUsd: number
   dailyReturnUsd: number
   dailyReturnPct: number | null
 }

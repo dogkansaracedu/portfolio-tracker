@@ -82,6 +82,11 @@
   `FILTER_TYPE_DISPLAY` (= `TRANSACTION_TYPE_DISPLAY` + `TRANSFER_PAIR_DISPLAY`), so
   the Transfer chip wears exactly the row badge's neutral slate. `USER_PICKABLE_TYPES`
   stays the editor/sheet's list — the pseudo-type must never be selectable there.
+  After the chips sits the shared `InterestToggle` (`InterestToggle.tsx`, a ghost
+  `Button size="sm"`, labels `SHOW_INTEREST_LABEL` / `HIDE_INTEREST_LABEL`),
+  fed `hiddenInterestCount` from the page; it renders nothing when the Interest
+  chip is active, or when nothing is hidden and the toggle is off. It writes
+  `filters.showInterest`, which is not part of `activeFilterCount`.
 - `TransactionSummary.tsx` — one `figures` array rendered twice: a single
   `sm:hidden` `Card` holding a `grid-cols-[auto_1fr_1fr]` strip (label over value,
   `text-xs`; the count column takes only its content so the two ₺ volumes get the
@@ -116,7 +121,7 @@
   (`isTransferPair`; `deriveTransactionDisplay` — no `amountColor` any more; the realized line's
   colour comes from `gainLossClass` and its `%` from
   `formatSignedPercent(…, DECIMALS.percentage)`; `collapseLinkedTransferIns`,
-  `formatTxDate`, plus the
+  `formatTxDate`, `hideInterestRows`, plus the
   derived-type filter predicates `transferPairParentIds` / `matchesFilterType` /
   `matchesAnyFilterType`),
   `TransactionRowCard.tsx` (mobile card — same pair rendering as the table row).
@@ -137,7 +142,11 @@
   same collapse to its asset-filtered slice). The type filter runs through
   `matchesAnyFilterType(tx, filters.types, pairParentIds)` (derived-type matching, see
   gotchas), with `pairParentIds` memoized from `transferPairParentIds(allTransactions)`
-  over the **global** SoT. Builds
+  over the **global** SoT. Then `hideInterestRows(rows, filters.showInterest,
+  filters.types)` (pure, in `transactionRowModel.ts`, tested) drops `interest`
+  rows unless the `showInterest=1` URL param is set or `interest` is among the
+  chosen types, and returns `hiddenInterestCount` for the toggle. Display only:
+  `useRealizedPnL`, income and balances read the global SoT, untouched. Builds
   the `summary` (count + buy/sell volume) by `normalizeToUsd`-ing each row's total —
   over the same post-filter rows, so the stat cards always agree with the visible list.
 - `useTransactions.ts` — two exports: `useTransactionMutations()` (create/edit/delete
@@ -167,7 +176,8 @@
   linked transfer_ins stay fetchable under a destination-platform filter and are
   collapsed client-side instead), `fetchLinkedChildrenForParents(ids)` →
   `Map<parentId, child>`, `fetchLinkedChild`, and the create/update/delete used by
-  the mutations.
+  the mutations. Both list reads are paged by `fetchAllPages` (1,000-row API cap;
+  see `06-pnl-engine.md`).
 
 ## Notes & gotchas
 

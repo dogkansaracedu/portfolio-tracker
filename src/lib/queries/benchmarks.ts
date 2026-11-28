@@ -1,17 +1,14 @@
 import { supabase } from "@/lib/supabase"
+import { fetchAllPages } from "@/lib/queries/fetchAllPages"
 import type { BenchmarkPrice } from "@/types/database"
 
 /**
- * Fetch the daily-close series for one benchmark ticker, ordered
- * oldest → newest.
+ * Fetch the full daily-close series for one benchmark ticker, ordered
+ * oldest → newest (callers walk it ascending, e.g. `closesAtOrBefore`).
  *
- * We query DESC (most recent first) because Supabase Cloud caps each
- * request at 1000 rows (the `max-rows` PostgREST setting). With an ASC
- * order we'd get 2016 → 2020 — useless for a 2026 chart. DESC gives us
- * the most recent ~1000 trading days (~4 years), which covers every
- * chart range up to "ALL" for portfolios newer than that. After fetch
- * we reverse client-side so callers can keep the ascending-walk
- * contract (`closesAtOrBefore` etc.).
+ * A ticker holds more than the 1,000-row API cap (`max-rows`), so this is
+ * paged by `fetchAllPages`; (ticker, date) is the primary key, so `date` is
+ * the paging order.
  *
  * Empty array (not null) when the ticker is unknown — keeps consumers
  * branchless.
@@ -19,17 +16,15 @@ import type { BenchmarkPrice } from "@/types/database"
 export async function fetchBenchmarkSeries(
   ticker: string,
 ): Promise<BenchmarkPrice[]> {
-  const { data, error } = await supabase
-    .from("benchmark_prices")
-    .select("*")
-    .eq("ticker", ticker)
-    .order("date", { ascending: false })
-
-  if (error) {
+  try {
+    return await fetchAllPages<BenchmarkPrice>(
+      () => supabase.from("benchmark_prices").select("*").eq("ticker", ticker),
+      { unique: ["date"] },
+    )
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
     throw new Error(
-      `Failed to fetch benchmark series for ${ticker}: ${error.message}`,
+      `Failed to fetch benchmark series for ${ticker}: ${message}`,
     )
   }
-
-  return [...(data ?? [])].reverse()
 }

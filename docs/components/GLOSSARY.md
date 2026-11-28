@@ -208,8 +208,9 @@ Buys stack as **lots**; a sell consumes the **oldest lots first** (FIFO) and boo
 realized P&L per consumed lot. **Cost basis** = the USD cost of the remaining lots.
 Transfers move cost basis across platforms without booking P&L.
 
-**"Cost basis" is reserved for this FIFO figure** — the Portfolio table's Bought
-column and Asset Detail's Cost Basis. The dashboard hero's reference series is
+**"Cost basis" is reserved for this FIFO figure** — the Asset Detail history
+chart's Cost basis line and the transfer form's carried cost. Position cost
+cells show [paid cost](#paid-cost) instead. The dashboard hero's reference series is
 [net invested](#net-invested-capital), which is a different quantity and is
 never called cost basis.
 
@@ -226,6 +227,54 @@ used.
 cost basis of holdings still held. Both are **sub-views** of the money-weighted
 total (`unrealized = total − realized`). On screen they are labeled **Unrealized**
 and **Realized**, with no "P&L" suffix, so the pair fits a column header.
+Unrealized is a portfolio-level sub-view (the Portfolio summary bar's split);
+a single position's row shows its [gain](#gain) instead.
+
+### In-kind income lot
+A [lot](#fifo-lots-and-cost-basis) created by an **interest** or **dividend**
+booked on the holding itself, with no paying asset — daily interest on a cash
+balance, USDT earn, staking rewards, a dividend paid in units. Like every lot
+its cost is its value on the day received, so it carries no unrealized gain. A
+**cash dividend paid by another asset** (it names the payer) is *not* in-kind
+income of the cash holding it lands on. The origin does not travel through a
+platform-to-platform transfer: the destination lot is ordinary principal (a
+known limitation).
+
+### Held income
+An amount: Σ over the [in-kind income lots](#in-kind-income-lot) a holding
+**still holds** of `remaining amount × the lot's unit cost` — in USD, and in
+the native currency where a native cost exists (on a cash holding, the units of
+interest still held). Income lots already consumed by a sale, withdrawal or
+transfer (oldest-first, like any lot) drop out, exactly as realized P&L takes
+them. Computed per holding (asset, platform) and summed per asset. A display
+figure: no engine total reads it.
+
+### Paid cost
+An amount: `paid cost = cost basis − held income` — what the owner actually
+paid for the units held, with income received in kind counted at zero cost.
+The cost cells of a position (the Portfolio table's **Bought** per unit, Asset
+Detail's average cost per unit and per-platform **Paid cost**) show this
+figure, so quantity × cost, value and gain reconcile by eye. Not the same as
+[cost basis](#fifo-lots-and-cost-basis), which the engine and the history
+chart keep.
+
+### Gain
+An amount: a position's `gain = current value − paid cost`
+(= [unrealized](#realized-and-unrealized) + [held income](#held-income)). The
+figure a holding row presents as the position's result — Portfolio rows (by
+asset and by platform) and their group subtotals, the Dashboard's largest
+gain/loss card, Asset Detail's position stat and per-platform table. Interest
+paid into a holding therefore shows on its row: USD cash earning 3% net a year
+reads about +3% for the year; TRY cash shows its FX loss net of the interest it
+earned. UI label **Gain**. Its rate is the
+[return on paid cost](#return-on-paid-cost) — a different term, never "Gain".
+
+### Return on paid cost
+A rate: `gain ÷ paid cost × 100`, the % shown beside a [gain](#gain). When paid
+cost ≤ 0 (e.g. a holding made only of interest) there is no meaningful ratio
+and the % is **absent**, never a fabricated number. Not the money-weighted
+[MWR](#money-weighted-return-mwr--xirr): it ignores timing and is a per-row
+reading, not the portfolio headline.
 
 ### Fiat FX P&L
 Fiat / cash holdings (`is_currency = true`) are **not zero-P&L**: they run
@@ -535,11 +584,19 @@ it started and when it ends (**no end date = flexible**), an optional link to th
 (soft-archived once redeemed) — closed positions are history: never listed by
 default, never warned about.
 
-An interest position is **informational only**. It creates no
+By default an interest position is **informational only**. It creates no
 [transaction](#transaction), changes no [holding](#holding) or balance, and is
 absent from every [P&L](#total-pl) figure — the asset is already counted by the
 holding it sits in. Any return figure shown next to one is a *display-time
-estimate*, never a booked amount. Distinguish from a [campaign](#campaign): a
+estimate*, never a booked amount.
+
+The exception is **automatic booking**, which the user switches on per
+position (it needs a rate). Then the app books one `interest` transaction a day
+on that asset and platform: net of an optional withholding rate, on the
+holding's balance at the end of the previous day (not the position's quantity),
+so it compounds. Those rows are ordinary transactions from then on — they raise
+the balance and count in P&L. At most one open auto-booking position per asset
+and platform. Rules in [Component 16](16-interest.md#automatic-daily-booking). Distinguish from a [campaign](#campaign): a
 campaign is a global claim about an offer that exists; a position is the user's
 private note that they took it.
 

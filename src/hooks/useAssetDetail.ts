@@ -19,6 +19,7 @@ import {
 import { computeIncomeUsd } from "@/lib/pnl/income"
 import { computeAssetCostsUsd } from "@/lib/pnl/assetCosts"
 import { computeAssetReturnRates } from "@/lib/pnl/assetReturns"
+import { computePositionGain } from "@/lib/pnl/heldIncome"
 import type { Asset, Transaction } from "@/types/database"
 import type { AssetPnL } from "@/lib/pnl/types"
 import type { HoldingWithDetails } from "@/lib/queries/holdings"
@@ -29,10 +30,13 @@ export interface AssetPlatformSlice {
   platformName: string
   platformColor: string
   balance: number
-  costBasisUsd: number
+  /** Paid cost (GLOSSARY.md#paid-cost) of this platform's lots, USD. */
+  paidCostUsd: number
   currentValueUsd: number
-  unrealizedPnlUsd: number
-  unrealizedPnlPct: number | null
+  /** Gain (GLOSSARY.md#gain) = value − paid cost, USD. */
+  gainUsd: number
+  /** Return on paid cost, %; null when paid cost ≤ 0. */
+  returnOnPaidCostPct: number | null
   taxAccrualUsd: number
 }
 
@@ -231,21 +235,20 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
       const valueUsd = hp
         ? hp.currentValueUsd
         : bn(h.balance).times(bn(enriched?.currentPriceUsd ?? 0))
-      const costBasisUsd = hp ? hp.costBasisUsd : bn(0)
-      const unrealizedUsd = hp
-        ? hp.unrealizedPnlUsd
-        : valueUsd.minus(costBasisUsd)
+      const gain = computePositionGain(
+        hp ? hp.costBasisUsd : bn(0),
+        valueUsd,
+        hp ? hp.heldIncomeUsd : bn(0),
+      )
       slices.push({
         platformId: h.platform_id,
         platformName: h.platforms.name,
         platformColor: h.platforms.color,
         balance: h.balance,
-        costBasisUsd: costBasisUsd.toNumber(),
+        paidCostUsd: gain.paidCostUsd.toNumber(),
         currentValueUsd: valueUsd.toNumber(),
-        unrealizedPnlUsd: unrealizedUsd.toNumber(),
-        unrealizedPnlPct: costBasisUsd.gt(0)
-          ? unrealizedUsd.div(costBasisUsd).times(100).toNumber()
-          : null,
+        gainUsd: gain.gainUsd.toNumber(),
+        returnOnPaidCostPct: gain.returnOnPaidCostPct?.toNumber() ?? null,
         taxAccrualUsd: hp ? hp.taxAccrualUsd.toNumber() : 0,
       })
     }

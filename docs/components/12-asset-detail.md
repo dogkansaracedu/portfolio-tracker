@@ -28,15 +28,15 @@ story with this asset?".
 - [Snapshot](GLOSSARY.md#snapshot) — its per-asset breakdown is the chart's source
 - [Snapshot price / live quantity](GLOSSARY.md#snapshot-price-and-live-quantity) —
   how the current value is computed
-- [Realized and unrealized](GLOSSARY.md#realized-and-unrealized) — the two return
-  figures shown side by side
+- [Gain](GLOSSARY.md#gain) / [paid cost](GLOSSARY.md#paid-cost) — the open
+  position's figure, shown beside [realized](GLOSSARY.md#realized-and-unrealized)
 - [After-tax P&L](GLOSSARY.md#after-tax-pl) — taxed assets headline net, gross
   annotated
 - [Daily return](GLOSSARY.md#daily-return) — the "today" figure
   ([formula](GLOSSARY.md#daily-return-formula))
 - [Allocation](GLOSSARY.md#allocation) — this asset's share of the portfolio
-- [FIFO cost basis](GLOSSARY.md#fifo-lots-and-cost-basis) — basis for avg cost and
-  realized P&L
+- [FIFO cost basis](GLOSSARY.md#fifo-lots-and-cost-basis) — basis for the chart's
+  cost line and realized P&L; avg cost is paid cost per unit
 
 ## Behaviors / rules
 
@@ -59,16 +59,21 @@ source as everywhere else, so the figures here never disagree with the Portfolio
 page.
 
 **Position summary (held assets).** Total quantity (decimals per category),
-current value, average unit cost (native currency with USD in parens where
-applicable), the **Total P&L** (below), unrealized return (amount + %),
-realized return to date (amount + %), the
+current value, average unit cost ([paid cost](GLOSSARY.md#paid-cost) per unit,
+native currency with USD in parens where applicable), the **Total P&L** (below),
+the open position's [gain](GLOSSARY.md#gain) (value − paid cost, amount +
+[return on paid cost](GLOSSARY.md#return-on-paid-cost) %, the % absent when paid
+cost ≤ 0; same figure as the Portfolio row), realized return to date (amount + %), the
 [daily return](GLOSSARY.md#daily-return) (amount + %, same formula and "—"
 guards as the Portfolio page), and [allocation](GLOSSARY.md#allocation).
 Value = snapshot price × live quantity, identical to the Portfolio row.
 
 **Total P&L — the asset-scoped headline.** Amount = current value − net
 invested into the asset (the canonical [Total P&L](GLOSSARY.md#total-pl)
-scoped down): unrealized + realized + income + FX in one figure. Its **%** is
+scoped down): unrealized + realized + income + FX in one figure. The gain stat
+already contains the [held income](GLOSSARY.md#held-income), so the screen
+never presents gain, realized and the income card as parts of this total — the
+income card is a lifetime booked sum, not a third slice. Its **%** is
 the asset's [money-weighted (XIRR)](GLOSSARY.md#money-weighted-return-mwr--xirr)
 return, shown **cumulative at any age** — "what each dollar earned for the
 time it was in", exact regardless of history length — with the **annualized
@@ -90,7 +95,7 @@ actually sold — "on what I exited, I made X%". Omitted when nothing was
 realized.
 
 **After-tax headline — taxed assets only.** For an asset carrying an at-source
-tax rate, the unrealized return headlines **net of the tax accrual**, with the
+tax rate, the gain headlines **net of the tax accrual**, with the
 gross figure and the deducted tax annotated beside it — the same row-level rule
 as the Portfolio page (Component 8). Untaxed assets render plain gross. The
 daily return stays gross (tax is on the cumulative gain, not one day's move).
@@ -107,8 +112,8 @@ states there is no current position and shows the lifetime **Total P&L**
 The chart, income/costs, and transaction history still render in full.
 
 **Per-platform breakdown.** When the position spans platforms (or as a single
-row otherwise), a table lists each platform's quantity, value, cost basis, and
-unrealized return — each slice from that platform's own
+row otherwise), a table lists each platform's quantity, value, paid cost, and
+gain — each slice from that platform's own
 [FIFO](GLOSSARY.md#fifo-lots-and-cost-basis) lots, not the asset-wide average
 smeared across platforms. Slices with zero balance are omitted. The slices sum
 to the position summary's figures.
@@ -170,6 +175,12 @@ subtitle on the trade's own row. **Accepted consequence:** on a fiat holding the
 visible rows no longer sum to the balance shown above them. The complete audit
 trail, cash legs included, remains on the Transactions page.
 
+**Interest rows are hidden by default here too.** The asset's daily interest
+rows are left out of the inline list on every visit; a "Show interest (n)"
+control beside the list's heading reveals them (n = how many are hidden) and
+then reads "Hide interest". The choice is not remembered. Display only: the
+income card, realized P&L and balances above still count every interest row.
+
 **Consistency rules.** Display-currency toggle and amount obfuscation apply
 exactly as on the Portfolio page (percentages stay visible when amounts are
 obfuscated; the history chart's value axis drops its labels and its value and
@@ -188,7 +199,9 @@ figures.
 The page is the management home for this asset's
 [interest positions](GLOSSARY.md#interest-position) — list, add, edit, close,
 delete, plus a cross-link when a live campaign matches the ticker. Defined in
-[Component 16](16-interest.md); it never affects any figure above it.
+[Component 16](16-interest.md). A position changes no figure above it unless
+its automatic daily booking is on; then the interest it books arrives as
+ordinary `interest` transactions and counts like any other.
 
 ## Contract (I/O)
 
@@ -216,15 +229,15 @@ session: selected time range, price-series visibility (neither persisted).
   promoted figure never sits beside a supporting one. Total P&L carries its money-weighted %, and the
   measure's name (**MWR**) sits inline after it on the same line as the muted
   ≈%/yr reading — never a third line — with one app-wide explainer reachable by
-  **hover and tap** (a hover-only hint is invisible on a phone). Unrealized
+  **hover and tap** (a hover-only hint is invisible on a phone). Gain
   shows the net headline + gross/tax annotation when taxed; realized shows
   amount + %. Sold-out: a muted "no current position" line with the lifetime
   Total P&L and realized P&L.
-- **Per-platform table:** platform (color dot + name), quantity, cost basis,
-  value, return — rendered only when there is at least one nonzero slice. On a
+- **Per-platform table:** platform (color dot + name), quantity, paid cost,
+  value, gain — rendered only when there is at least one nonzero slice. On a
   phone the five columns compress until value clips and the return leaves the
   screen, so each platform becomes a stacked block instead: the platform line,
-  then quantity · value · return under it. Cost basis is the one figure that
+  then quantity · value · gain under it. Paid cost is the one figure that
   does not survive the narrowing — it is the supporting number of the five, and
   the position summary above already carries the average unit cost.
 - **Chart:** area for value, step line for cost basis on the same axis, line
@@ -241,7 +254,9 @@ session: selected time range, price-series visibility (neither persisted).
 - **Income & costs:** small labeled cards (income / taxes / fees), only the
   nonzero ones.
 - **Transactions:** the shared transaction table/cards, newest first, with the
-  trades' cash legs filtered out.
+  trades' cash legs filtered out and interest rows hidden behind a "Show
+  interest (n)" control next to the heading (shown only when there is interest
+  to reveal).
 - **States:** loading skeletons; not-found state with a back link; "not enough
   history" hint under 2 chart points.
 
@@ -252,7 +267,10 @@ session: selected time range, price-series visibility (neither persisted).
       instead.
 - [ ] The header price and the position value match the Portfolio row for the
       same asset (same snapshot-price × live-quantity source).
-- [ ] A taxed asset headlines its net unrealized return with gross and tax
+- [ ] The open-position stat is the gain (value − paid cost) with return on paid
+      cost %, matching the Portfolio row; average cost is paid cost per unit;
+      the chart's cost line stays the FIFO cost basis.
+- [ ] A taxed asset headlines its net gain with gross and tax
       annotated; untaxed assets show plain gross; daily return is gross either
       way.
 - [ ] Per-platform rows use each platform's own FIFO slice and sum to the
@@ -277,6 +295,8 @@ session: selected time range, price-series visibility (neither persisted).
 - [ ] No `cash_credit` / `cash_debit` row appears on this screen for any asset;
       drilling into a fiat holding shows only its non-cash-leg activity, while
       the Transactions page still lists every cash leg.
+- [ ] Interest rows are hidden in the inline list until "Show interest (n)" is
+      pressed; the income card is the same either way.
 - [ ] A sold-out asset renders fully (realized headline, chart, income/costs,
       transactions); an unknown asset id shows the not-found state.
 - [ ] Display currency, obfuscation (percentages stay visible), and gain/loss

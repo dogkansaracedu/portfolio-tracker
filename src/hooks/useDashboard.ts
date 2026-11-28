@@ -1,10 +1,11 @@
 import { useMemo } from "react"
-import { bn, BN_ZERO, BN_HUNDRED } from "@/lib/config"
+import { bn, BN_ZERO } from "@/lib/config"
 import { useAssets } from "@/hooks/useAssets"
 import { usePrices } from "@/hooks/usePrices"
 import { useSnapshots } from "@/hooks/useSnapshots"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { computeFIFOLots } from "@/lib/pnl/fifo"
+import { computeHeldIncome, computePositionGain } from "@/lib/pnl/heldIncome"
 import { assetNativeCurrency } from "@/lib/constants/assets"
 import {
   deriveAllocationSlices,
@@ -42,8 +43,10 @@ export interface TopMover {
   name: string
   category: string
   icon_url: string | null
-  unrealizedPnlUsd: number
-  unrealizedPnlPct: number
+  /** Gain (GLOSSARY.md#gain) = value − paid cost, USD. */
+  gainUsd: number
+  /** Return on paid cost, %; null when paid cost ≤ 0. */
+  returnOnPaidCostPct: number | null
   currentValueUsd: number
 }
 
@@ -69,7 +72,8 @@ export interface DashboardData {
  *
  * Per-asset breakdown in the snapshot is per (asset, platform). We aggregate
  * to the asset level, then pair with FIFO cost basis (deterministic from
- * transactions) to derive unrealized P&L. Same source of truth as the
+ * transactions) net of held income to derive the position's gain
+ * (GLOSSARY.md#gain) — the same figure the Portfolio row shows. Same source of truth as the
  * snapshot total — no holdings × prices recomputation on the frontend.
  */
 function deriveTopMovers(
@@ -111,11 +115,15 @@ function deriveTopMovers(
       (sum, lot) => sum.plus(lot.amount.times(lot.unitPriceUsd)),
       BN_ZERO,
     )
-    const cv = bn(currentValueUsd)
-    const unrealizedPnlUsd = cv.minus(costBasisUsd)
-    const unrealizedPnlPct = costBasisUsd.isZero()
-      ? BN_ZERO
-      : unrealizedPnlUsd.div(costBasisUsd).times(BN_HUNDRED)
+    const heldIncome = computeHeldIncome(lots, {
+      hasNativeCost: false,
+      fiat: false,
+    })
+    const gain = computePositionGain(
+      costBasisUsd,
+      bn(currentValueUsd),
+      heldIncome.usd,
+    )
 
     movers.push({
       assetId: asset.id,
@@ -123,13 +131,13 @@ function deriveTopMovers(
       name: asset.name,
       category: asset.category,
       icon_url: asset.icon_url,
-      unrealizedPnlUsd: unrealizedPnlUsd.toNumber(),
-      unrealizedPnlPct: unrealizedPnlPct.toNumber(),
+      gainUsd: gain.gainUsd.toNumber(),
+      returnOnPaidCostPct: gain.returnOnPaidCostPct?.toNumber() ?? null,
       currentValueUsd,
     })
   }
 
-  movers.sort((a, b) => Math.abs(b.unrealizedPnlUsd) - Math.abs(a.unrealizedPnlUsd))
+  movers.sort((a, b) => Math.abs(b.gainUsd) - Math.abs(a.gainUsd))
   return movers.slice(0, 5)
 }
 

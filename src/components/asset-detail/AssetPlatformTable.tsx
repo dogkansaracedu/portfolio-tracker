@@ -14,7 +14,7 @@ import {
   gainLossToneClass,
   obfuscate,
 } from "@/lib/prices"
-import { COST_BASIS_LABEL, UNREALIZED_LABEL } from "@/lib/constants/returns"
+import { GAIN_LABEL, PAID_COST_LABEL } from "@/lib/constants/returns"
 import type { AssetPlatformSlice } from "@/hooks/useAssetDetail"
 
 interface Props {
@@ -55,10 +55,10 @@ export function AssetPlatformTable({ slices, category }: Props) {
                   {o(formatAmount(s.balance, category))}
                 </span>
                 <span className="font-semibold">{money(s.currentValueUsd)}</span>
-                <span className={gainLossToneClass(s.unrealizedPnlUsd)}>
-                  {signedMoney(s.unrealizedPnlUsd)}
-                  {s.unrealizedPnlPct !== null && (
-                    <> ({formatSignedPercent(s.unrealizedPnlPct)})</>
+                <span className={gainLossToneClass(s.gainUsd)}>
+                  {signedMoney(s.gainUsd)}
+                  {s.returnOnPaidCostPct !== null && (
+                    <> ({formatSignedPercent(s.returnOnPaidCostPct)})</>
                   )}
                 </span>
               </div>
@@ -71,9 +71,9 @@ export function AssetPlatformTable({ slices, category }: Props) {
             <TableRow>
               <TableHead>Platform</TableHead>
               <TableHead className="text-right">Quantity</TableHead>
-              <TableHead className="text-right">{COST_BASIS_LABEL}</TableHead>
+              <TableHead className="text-right">{PAID_COST_LABEL}</TableHead>
               <TableHead className="text-right">Value</TableHead>
-              <TableHead className="text-right">{UNREALIZED_LABEL}</TableHead>
+              <TableHead className="text-right">{GAIN_LABEL}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -92,17 +92,17 @@ export function AssetPlatformTable({ slices, category }: Props) {
                   {o(formatAmount(s.balance, category))}
                 </TableCell>
                 <TableCell className="text-right tabular-nums text-muted-foreground">
-                  {money(s.costBasisUsd)}
+                  {money(s.paidCostUsd)}
                 </TableCell>
                 <TableCell className="text-right tabular-nums font-semibold">
                   {money(s.currentValueUsd)}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  <span className={gainLossToneClass(s.unrealizedPnlUsd)}>
-                    {signedMoney(s.unrealizedPnlUsd)}
-                    {s.unrealizedPnlPct !== null && (
+                  <span className={gainLossToneClass(s.gainUsd)}>
+                    {signedMoney(s.gainUsd)}
+                    {s.returnOnPaidCostPct !== null && (
                       <span className="ml-1 text-xs">
-                        ({formatSignedPercent(s.unrealizedPnlPct)})
+                        ({formatSignedPercent(s.returnOnPaidCostPct)})
                       </span>
                     )}
                   </span>

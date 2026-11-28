@@ -18,8 +18,14 @@ import {
 } from "@/lib/queries/transactions"
 
 export default function TransactionsPage() {
-  const { transactions, loading, filters, setFilters, summary } =
-    useTransactionLog()
+  const {
+    transactions,
+    loading,
+    filters,
+    setFilters,
+    summary,
+    hiddenInterestCount,
+  } = useTransactionLog()
   const { currency } = useDisplayCurrency()
   const realizedByTx = useRealizedPnL()
   const { openTransactionModal } = useTransactionModal()
@@ -73,7 +79,11 @@ export default function TransactionsPage() {
       <TransactionSummary summary={summary} />
 
       {/* Filters */}
-      <TransactionFilters filters={filters} onFiltersChange={setFilters} />
+      <TransactionFilters
+        filters={filters}
+        onFiltersChange={setFilters}
+        hiddenInterestCount={hiddenInterestCount}
+      />
 
       {/* Transaction list */}
       <TransactionList

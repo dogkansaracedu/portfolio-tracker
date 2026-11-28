@@ -13,7 +13,7 @@ import { formatSignedPercent, gainLossToneClass } from "@/lib/prices"
 import type { AssetGroup, ReturnMode } from "@/hooks/usePortfolio"
 import {
   DAILY_RETURN_LABEL,
-  UNREALIZED_LABEL,
+  GAIN_LABEL,
 } from "@/lib/constants/returns"
 
 interface PortfolioTableProps {
@@ -54,7 +54,7 @@ export function PortfolioTable({
               <TableHead className="text-right">
                 {returnMode === "daily"
                   ? DAILY_RETURN_LABEL
-                  : UNREALIZED_LABEL}
+                  : GAIN_LABEL}
               </TableHead>
               <TableHead className="text-right">Alloc.</TableHead>
               <TableHead className="w-10" />

@@ -69,6 +69,22 @@ export function dropCashLegs<T extends Pick<TransactionWithDetails, "type">>(
   return rows.filter((tx) => !CASH_LEG_TYPES.has(tx.type))
 }
 
+/** Display-only: drop `interest` rows unless the user asked to see them —
+ *  either via the "Show interest" toggle or by picking the Interest type chip
+ *  (the explicit filter wins). Returns how many rows were hidden so the toggle
+ *  can say so. Never feed the result into P&L, income or balances. */
+export function hideInterestRows<T extends Pick<TransactionWithDetails, "type">>(
+  rows: T[],
+  showInterest: boolean,
+  types?: readonly TransactionFilterType[],
+): { rows: T[]; hiddenCount: number } {
+  if (showInterest || types?.includes(TRANSACTION_TYPES.INTEREST)) {
+    return { rows, hiddenCount: 0 }
+  }
+  const visible = rows.filter((tx) => tx.type !== TRANSACTION_TYPES.INTEREST)
+  return { rows: visible, hiddenCount: rows.length - visible.length }
+}
+
 const QUANTITY_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
   minimumFractionDigits: 0,
   maximumFractionDigits: 8,

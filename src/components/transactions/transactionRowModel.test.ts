@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  hideInterestRows,
   matchesAnyFilterType,
   matchesFilterType,
   transferPairParentIds,
@@ -86,5 +87,39 @@ describe("matchesAnyFilterType", () => {
 
   it("matches nothing when no chip applies", () => {
     expect(matchesAnyFilterType(buy, [TRANSACTION_TYPES.FEE], parentIds)).toBe(false)
+  })
+})
+
+describe("hideInterestRows", () => {
+  const rows = [
+    row("a", TRANSACTION_TYPES.INTEREST),
+    row("b", TRANSACTION_TYPES.DIVIDEND),
+    row("c", TRANSACTION_TYPES.INTEREST),
+    row("d", TRANSACTION_TYPES.BUY),
+  ]
+  const ids = (r: Row[]) => r.map((x) => x.id)
+
+  it("hides interest rows by default and counts them; dividends stay", () => {
+    const { rows: visible, hiddenCount } = hideInterestRows(rows, false)
+    expect(ids(visible)).toEqual(["b", "d"])
+    expect(hiddenCount).toBe(2)
+  })
+
+  it("shows everything when the toggle is on", () => {
+    const { rows: visible, hiddenCount } = hideInterestRows(rows, true)
+    expect(ids(visible)).toEqual(["a", "b", "c", "d"])
+    expect(hiddenCount).toBe(0)
+  })
+
+  it("an explicit Interest type filter wins over the hidden default", () => {
+    const types: TransactionFilterType[] = [TRANSACTION_TYPES.INTEREST]
+    const { rows: visible, hiddenCount } = hideInterestRows(rows, false, types)
+    expect(ids(visible)).toEqual(["a", "b", "c", "d"])
+    expect(hiddenCount).toBe(0)
+  })
+
+  it("other type filters keep interest hidden", () => {
+    const types: TransactionFilterType[] = [TRANSACTION_TYPES.DIVIDEND]
+    expect(hideInterestRows(rows, false, types).hiddenCount).toBe(2)
   })
 })

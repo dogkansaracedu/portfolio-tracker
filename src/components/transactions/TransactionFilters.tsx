@@ -17,12 +17,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
+import { InterestToggle } from "@/components/transactions/InterestToggle"
 import { PlatformDot } from "@/components/common/PlatformDot"
 import { AssetIcon } from "@/components/common/AssetIcon"
 import { CalendarIcon, XIcon } from "lucide-react"
 import {
   FILTERABLE_TYPES,
   FILTER_TYPE_DISPLAY,
+  TRANSACTION_TYPES,
   type TransactionFilterType,
 } from "@/lib/constants/transaction-types"
 import {
@@ -46,6 +48,8 @@ const DATE_PRESETS: { id: DatePreset; label: string }[] = [
 interface Props {
   filters: TransactionLogFilters
   onFiltersChange: (filters: TransactionLogFilters) => void
+  /** Interest rows the current view hides (they are off by default). */
+  hiddenInterestCount: number
 }
 
 function formatDateLabel(dateStr: string): string {
@@ -64,7 +68,11 @@ function toISODate(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
-export function TransactionFilters({ filters, onFiltersChange }: Props) {
+export function TransactionFilters({
+  filters,
+  onFiltersChange,
+  hiddenInterestCount,
+}: Props) {
   const { assets } = useAssets()
   const { platforms } = usePlatforms()
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -324,6 +332,20 @@ export function TransactionFilters({ filters, onFiltersChange }: Props) {
             </button>
           )
         })}
+        {/* Picking the Interest chip already shows interest rows, so the
+            toggle steps aside rather than contradict it. */}
+        {!filters.types?.includes(TRANSACTION_TYPES.INTEREST) && (
+          <InterestToggle
+            showInterest={filters.showInterest ?? false}
+            hiddenCount={hiddenInterestCount}
+            onChange={(showInterest) =>
+              onFiltersChange({
+                ...filters,
+                showInterest: showInterest || undefined,
+              })
+            }
+          />
+        )}
       </div>
     </Disclosure>
   )

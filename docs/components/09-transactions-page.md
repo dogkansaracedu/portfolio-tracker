@@ -93,6 +93,17 @@ and portfolio views exactly.
   are the *child* leg of a linked pair (they already appear as their parent's
   subtitle). Filtering to a specific cash/[fiat asset](GLOSSARY.md#asset) reveals
   them, so the user can audit "where did this cash come from".
+- **Interest rows are hidden by default.** Daily interest (and staking rewards,
+  which are booked as interest) would otherwise bury everything else, so the log
+  leaves them out on every fresh visit. A "Show interest (n)" control in the type
+  filter row — n is how many the current view hides — brings them back (and then
+  reads "Hide interest"); its state lives in the page address with the other
+  filters and is reset by "clear filters". Picking the **Interest** type chip
+  always shows them (the explicit filter wins, and the control steps aside). Only
+  the interest type is affected — dividends stay visible. This is display only:
+  realized P&L, income, balances and the bulk editor still use the full history.
+  It does not count towards the phone "Filters (n)" badge, since it widens the
+  view rather than narrowing it.
 - **Activity summary.** Above the log, a small set of stats describes the
   **currently filtered** set: transaction count, total buy volume, total sell
   volume. Volumes are normalized to a common currency via dated FX so mixed-
@@ -218,6 +229,9 @@ and portfolio views exactly.
       that names them.
 - [ ] Filtering to **Withdrawal** shows no internal transfer pair; the pair appears
       under **Transfer**, and **Deposit** shows only lone incoming transfers.
+- [ ] Interest rows are hidden on a fresh visit; "Show interest (n)" reveals
+      them; choosing the Interest type chip shows them regardless; dividends are
+      never hidden; no P&L, income or balance figure moves either way.
 - [ ] The activity summary reflects the **filtered** set (count, buy volume, sell
       volume), and its volumes are converted when the display currency changes.
 - [ ] No summary figure overflows its card or forces the page to scroll sideways at

@@ -3,6 +3,7 @@ import { corsHeaders } from "../_shared/cors.ts"
 import { splitPrice } from "../_shared/currency.ts"
 import { TROY_OZ_GRAMS } from "../_shared/constants.ts"
 import { fetchTefasHistory } from "../_shared/tefas.ts"
+import { fetchAllPages } from "../_shared/fetch-all-pages.ts"
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -264,17 +265,22 @@ async function handle(
     platformsById.set(p.id, p)
   }
 
-  const { data: txRaw, error: txErr } = await supabase
-    .from("transactions")
-    .select(
-      "id, user_id, asset_id, platform_id, type, date, amount, unit_price, price_currency, total_cost, fee, fee_currency",
+  // Paged past the 1,000-row API cap: a truncated replay writes wrong totals.
+  let txs: TransactionRow[]
+  try {
+    txs = await fetchAllPages<TransactionRow>(() =>
+      supabase
+        .from("transactions")
+        .select(
+          "id, user_id, asset_id, platform_id, type, date, amount, unit_price, price_currency, total_cost, fee, fee_currency",
+        )
+        .eq("user_id", userId)
+        .order("date", { ascending: true }),
     )
-    .eq("user_id", userId)
-    .order("date", { ascending: true })
-  if (txErr) {
-    return jsonError(`load transactions: ${txErr.message}`)
+  } catch (e) {
+    const msg = e && typeof e === "object" && "message" in e ? String(e.message) : String(e)
+    return jsonError(`load transactions: ${msg}`)
   }
-  const txs = (txRaw ?? []) as TransactionRow[]
   if (txs.length === 0) {
     // Return a valid BackfillResult shape so the client doesn't trip on missing
     // fields when there is genuinely nothing to do.

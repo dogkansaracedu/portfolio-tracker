@@ -22,6 +22,19 @@ export interface FIFOOptions {
 }
 
 /**
+ * An in-kind income transaction (GLOSSARY.md#in-kind-income-lot): interest or
+ * a dividend booked on the holding itself. A cash dividend paid by another
+ * asset carries that payer in `related_asset_id` and is not in-kind income of
+ * the holding it lands on.
+ */
+export function isInKindIncomeTx(tx: Transaction): boolean {
+  return (
+    (tx.type === "interest" || tx.type === "dividend") &&
+    tx.related_asset_id == null
+  )
+}
+
+/**
  * FIFO cost basis engine.
  *
  * Takes all transactions for a SINGLE asset, sorted by date ASC,
@@ -168,6 +181,7 @@ export function computeFIFOLots(
             unitPriceOriginal: bn(tx.unit_price),
             priceCurrency: tx.price_currency,
             unitPriceUsd: adjustedUnitPriceUsd,
+            inKindIncome: isInKindIncomeTx(tx),
           })
         }
         break

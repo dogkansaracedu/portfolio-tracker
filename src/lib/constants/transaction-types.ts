@@ -127,6 +127,11 @@ export const FILTERABLE_TYPES: TransactionFilterType[] = [
   TRANSACTION_TYPES.TAX,
 ]
 
+/** The toggle that reveals the (hidden-by-default) interest rows in the
+ *  Transactions log and the Asset Detail list. */
+export const SHOW_INTEREST_LABEL = "Show interest"
+export const HIDE_INTEREST_LABEL = "Hide interest"
+
 /** The one name for recording a transaction — the page button, the row "+",
  *  the asset header and the dialog itself. */
 export const ADD_TRANSACTION_LABEL = "Add Transaction"

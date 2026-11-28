@@ -285,6 +285,34 @@ borrow and repayment books as realized on the inflow (0 on all-USD groups).
   expensive TRY — a genuine loss on the gap). unrealized $0.
 - Reconcile: 0 − 100 + 0 = −100 = 0 − 100. ✓
 
+### Cases 31–36 — Held income and the row's gain (display-level)
+A position row shows its **gain** over **paid cost**, not the engine's
+unrealized figure (GLOSSARY: in-kind income lot, held income, paid cost, gain,
+return on paid cost):
+```
+held income = Σ still-held in-kind income lots × unit cost
+paid cost   = cost basis − held income
+gain        = value − paid cost        (= unrealized + held income)
+return on paid cost = gain ÷ paid cost (absent when paid cost ≤ 0)
+```
+An in-kind income lot comes from an `interest`/`dividend` on the holding itself
+with `related_asset_id` NULL. Engine totals are untouched, so every case still
+reconciles. Run in `cases.test.ts` (C31–C36) and, through the Portfolio view
+model (asset row, platform rows, group subtotal), `src/lib/portfolio/gain.test.ts`.
+
+| Case | Inputs | Unrealized (engine) | Held income | Paid cost | Gain | % |
+|---|---|---|---|---|---|---|
+| **31** USD cash | deposit $10,000; $300 interest; FX flat | $0 | $300 | $10,000 | **+$300** | **+3.00%** |
+| **32** TRY cash | deposit ₺100,000 at 40 ($2,500); ₺10,000 interest at 45 ($222.22); today 50 → value $2,200 | −$522.22 | $222.22 (₺10,000) | $2,500 | **−$300.00** | **−12.00%** |
+| **33** Partial consumption | USD cash: deposit 1,000; interest 100; deposit 500; withdraw 1,050 (eats the 1,000 principal + 50 of the interest lot) | $0 | $50 | $500 | **+$50** | **+10.00%** |
+| **34** Dividend from another asset | USD cash: deposit 1,000; $40 cash dividend with `related_asset_id` = AAPL | $0 | $0 | $1,040 | $0 | 0.00% |
+| **35** Only interest | USD cash: $25 interest, nothing else | $0 | $25 | $0 | **+$25** | **— (absent)** |
+| **36** Non-cash | buy 1 ETH at $2,000; 0.05 ETH staking interest at $2,400 ($120); price $2,500 → value $2,625 | +$505 | $120 | $2,000 | **+$625** | **+31.25%** |
+
+Case 33's income total stays $100 (full history); only the row's held income
+drops. Known limitation: the origin does not survive a platform-to-platform
+transfer — the destination lot is ordinary principal.
+
 ### Case 10 — Reconciliation invariant (master check)
 For **any** mix of the above, the engine must hold:
 ```
@@ -404,6 +432,7 @@ from `solveXirrLog1p`) and lands on −10%.
 | Income | `computeIncomeUsd` | `src/lib/pnl/income.ts` |
 | FIFO cost basis & realized | `computeFIFOLots`, `buildRealizedByTx` | `src/lib/pnl/fifo.ts`, `realized.ts` |
 | Unrealized | `computeUnrealizedPnL` | `src/lib/pnl/unrealized.ts` |
+| Held income → paid cost / gain (row display) | `computeHeldIncome`, `computePositionGain` | `src/lib/pnl/heldIncome.ts` |
 | Canonical total + % | `summarizePnLTotals` | `src/lib/pnl/totals.ts` |
 | Period/daily return + baseline | `computeDailyReturn`, `buildDailyReturnLookups` | `src/lib/pnl/daily.ts`, `src/lib/portfolio/grouping.ts` |
 | Wiring + reconciliation assert | `usePnL` (thin wrapper over `computePortfolioPnL`) | `src/hooks/usePnL.ts` |

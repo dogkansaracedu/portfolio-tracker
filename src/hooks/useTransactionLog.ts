@@ -5,6 +5,7 @@ import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { normalizeToUsd } from "@/lib/pnl/currency"
 import {
   collapseLinkedTransferIns,
+  hideInterestRows,
   matchesAnyFilterType,
   transferPairParentIds,
 } from "@/components/transactions/transactionRowModel"
@@ -17,6 +18,8 @@ export interface TransactionLogFilters {
   assetId?: string
   platformId?: string
   types?: TransactionFilterType[]
+  /** Interest rows are hidden unless this is set (or Interest is a chosen type). */
+  showInterest?: boolean
 }
 
 export interface TransactionLogSummary {
@@ -43,6 +46,7 @@ function filtersFromParams(params: URLSearchParams): TransactionLogFilters {
     assetId: params.get("assetId") ?? undefined,
     platformId: params.get("platformId") ?? undefined,
     types: types.length > 0 ? types : undefined,
+    showInterest: params.get("showInterest") === "1" || undefined,
   }
 }
 
@@ -53,6 +57,7 @@ function filtersToParams(filters: TransactionLogFilters): URLSearchParams {
   if (filters.assetId) params.set("assetId", filters.assetId)
   if (filters.platformId) params.set("platformId", filters.platformId)
   filters.types?.forEach((t) => params.append("types", t))
+  if (filters.showInterest) params.set("showInterest", "1")
   return params
 }
 
@@ -121,7 +126,9 @@ export function useTransactionLog() {
   // same filtered list is folded into the parent's combined "A → B" row. When
   // the parent is filtered out (e.g. the platform filter matches only the
   // destination side), the transfer_in stays as its own row.
-  const transactions = useMemo(() => {
+  // Daily interest rows are then hidden (display only) unless the user turned
+  // them on or picked the Interest chip.
+  const { transactions, hiddenInterestCount } = useMemo(() => {
     let result: TransactionWithDetails[] = rawTransactions
 
     if (filters.types && filters.types.length > 0) {
@@ -130,8 +137,16 @@ export function useTransactionLog() {
       )
     }
 
-    return collapseLinkedTransferIns(result)
-  }, [rawTransactions, filters.types, pairParentIds])
+    const { rows, hiddenCount } = hideInterestRows(
+      result,
+      filters.showInterest ?? false,
+      filters.types,
+    )
+    return {
+      transactions: collapseLinkedTransferIns(rows),
+      hiddenInterestCount: hiddenCount,
+    }
+  }, [rawTransactions, filters.types, filters.showInterest, pairParentIds])
 
   const summary = useMemo<TransactionLogSummary>(() => {
     let totalBuyVolume = 0
@@ -165,6 +180,7 @@ export function useTransactionLog() {
     filters,
     setFilters,
     summary,
+    hiddenInterestCount,
     refetch,
   }
 }

@@ -18,13 +18,14 @@
 
 | File | Role |
 | --- | --- |
-| `types.ts` | `CostLot`, `ConsumedLot`, `RealizedPnLEntry`, `FIFOResult` (incl. `fiatOwedCostUsd`, the fiat-mode borrowed negative basis), `UnrealizedPnLResult`, `AssetPnL`, `PortfolioPnL`. |
-| `fifo.ts` | `computeFIFOLots(txs, rates, opts?)` — oldest-first lot engine (buy/transfer/dividend/interest/cash_credit push, sell/fee consume, transfer_out/cash_debit P&L-neutral; fees capitalized). On settlement-stablecoin holdings cash legs book at the $1 peg. `opts.fiat` switches on **fiat mode** for currency holdings: transfer_out/cash_debit book realized = market − consumed cost, `tax` books −consumed cost, a standalone `fee` books −fee without consuming, and a dry disposal borrows at market (`fiatOwedCostUsd`), repaid by the next push (only the rate gap books, on the inflow tx). Also `computeTransferCostBasis()` for weighted-avg transfer cost (non-currency transfers only — the modal excludes fiat). |
+| `types.ts` | `CostLot` (incl. `inKindIncome`, the lot's origin), `ConsumedLot`, `RealizedPnLEntry`, `FIFOResult` (incl. `fiatOwedCostUsd`, the fiat-mode borrowed negative basis), `UnrealizedPnLResult`, `AssetPnL`, `PortfolioPnL`. `HoldingPnL` and `AssetPnL` carry `heldIncomeUsd` and `heldIncomeNative` (null exactly when `costBasisNative` is null). |
+| `fifo.ts` | `isInKindIncomeTx(tx)` (interest/dividend with `related_asset_id == null`; every pushed lot sets `inKindIncome` from it, in normal and fiat mode alike) + `computeFIFOLots(txs, rates, opts?)` — oldest-first lot engine (buy/transfer/dividend/interest/cash_credit push, sell/fee consume, transfer_out/cash_debit P&L-neutral; fees capitalized). On settlement-stablecoin holdings cash legs book at the $1 peg. `opts.fiat` switches on **fiat mode** for currency holdings: transfer_out/cash_debit book realized = market − consumed cost, `tax` books −consumed cost, a standalone `fee` books −fee without consuming, and a dry disposal borrows at market (`fiatOwedCostUsd`), repaid by the next push (only the rate gap books, on the inflow tx). Also `computeTransferCostBasis()` for weighted-avg transfer cost (non-currency transfers only — the modal excludes fiat). |
 | `currency.ts` | `getExchangeRateForDate` (binary search ≤ date, earliest-rate fallback), `normalizeToUsd`, `unitPriceToUsd`, `fromUsdOnDate` (display inverse), `convertOnDate`. |
+| `heldIncome.ts` | `computeHeldIncome(lots, { hasNativeCost, fiat })` → `{ usd, native }`: Σ remaining `inKindIncome` lots' amount × `unitPriceUsd` ([held income](../GLOSSARY.md#held-income)); native = Σ amount × `unitPriceOriginal` (Σ amount on a fiat holding), null when `!hasNativeCost`. `computePositionGain(costBasisUsd, currentValueUsd, heldIncomeUsd)` → `{ paidCostUsd, gainUsd, returnOnPaidCostPct }` ([paid cost](../GLOSSARY.md#paid-cost), [gain](../GLOSSARY.md#gain), [return on paid cost](../GLOSSARY.md#return-on-paid-cost)); pct null when paid cost ≤ 0. |
 | `unrealized.ts` | `computeUnrealizedPnL(lots, currentPriceUsd, balance)` → cost basis, current value, unrealized USD + %. |
 | `realized.ts` | `buildRealizedByTx(txs, rates, currencyAssetIds?)` → `Map<txId, RealizedPnLEntry>` over full history; groups per `asset_id|platform_id` (same composite key as `usePnL`). Groups whose asset id is in `currencyAssetIds` run fiat mode (bare `Transaction`s don't carry `is_currency`), so fiat outflows get entries — the Transactions page's per-row realized annotations on conversions/withdrawals come from here. |
 | `totals.ts` | `summarizePnLTotals({ totalCurrentValueUsd, totalInvestedUsd })` → **canonical money-weighted Total P&L dollars** = value − net invested. Dollars only — the % companion everywhere is `computeLifetimeMwrCumulativePct` (`lib/mwr.ts`); the peak-based pct and `peakInvestedUsd` input were removed 2026-08-28. |
-| `portfolio.ts` | `computePortfolioPnL({ holdings, prices, transactions, rates, snapshots, currencyAssetIds? })` → the **pure P&L engine**: per-(asset,platform) FIFO (fiat mode for `is_currency` holdings — basis = Σ open lots − `fiatOwedCostUsd`, realized from the group's entries) → asset aggregation → portfolio totals (value, unrealized, realized + income over full history, net invested). `currencyAssetIds` (from the asset catalog) covers sold-out currencies with no holdings row; holdings-derived ids are merged in regardless. Also emits per-asset `taxAccrualUsd` and portfolio `totalTaxAccrualUsd` (the additive after-tax overlay — see gotchas). The single source `usePnL` wraps — no other path re-derives portfolio P&L. |
+| `portfolio.ts` | `computePortfolioPnL({ holdings, prices, transactions, rates, snapshots, currencyAssetIds? })` → the **pure P&L engine**: per-(asset,platform) FIFO (fiat mode for `is_currency` holdings — basis = Σ open lots − `fiatOwedCostUsd`, realized from the group's entries) → asset aggregation (also sums `heldIncomeUsd` / `heldIncomeNative` beside the cost bases, nulls together) → portfolio totals (value, unrealized, realized + income over full history, net invested). `currencyAssetIds` (from the asset catalog) covers sold-out currencies with no holdings row; holdings-derived ids are merged in regardless. Also emits per-asset `taxAccrualUsd` and portfolio `totalTaxAccrualUsd` (the additive after-tax overlay — see gotchas). The single source `usePnL` wraps — no other path re-derives portfolio P&L. |
 | `daily.ts` | `computeDailyReturn(input)` + `dailyReturnPct(returnUsd, denomUsd)` — money-weighted day P&L; returns `null` pct when `denom ≤ 0`. Carries `denomUsd` so group rollups sum and call `dailyReturnPct` once. |
 | `foreign-income.ts` | `computeForeignIncomeTry(...)` + `foreignDeclarableAssetIds(...)` — sums non-TRY, non-withheld dividend + interest in TRY by calendar year (the 22k declaration figure); independent of the FIFO/total path. |
 
@@ -74,8 +75,19 @@ worked numeric cases live in `docs/pnl-test-cases.md` (`npm test`).
 - `fetchTransactionsForPnL(assetId, platformId)` — one holding, date ASC.
 - `fetchTransactionsForAllAssets(userId)` — all txs, ordered asset → platform →
   date (hook does the grouping).
-- `fetchAllExchangeRates()` — whole (small) rate table, date ASC, cached in memory
-  for binary search.
+- `fetchAllExchangeRates()` — whole rate table (one row per day), date ASC, cached
+  in memory for binary search.
+
+**Row limit — page every unbounded read.** The Supabase API returns at most
+1,000 rows per request (`max_rows`, `supabase/config.toml` and hosted) and drops
+the rest without an error; one truncated transaction read once showed a fake
++26k USD gain. All three reads above go through `fetchAllPages`
+(`src/lib/queries/fetchAllPages.ts`, re-exporting
+`supabase/functions/_shared/fetch-all-pages.ts` so edge functions share it): it
+requests `.range()` pages of 1,000, appends the row's unique key (`id`, or the
+primary key such as `date, source` for `exchange_rates`) as the last ascending
+order so pages never overlap or skip, and throws on any page error instead of
+returning a partial list. Any new read that can pass 1,000 rows must use it.
 
 ## Notes & gotchas
 
@@ -97,6 +109,19 @@ worked numeric cases live in `docs/pnl-test-cases.md` (`npm test`).
   cash legs still only ever fire on settlement-stablecoin holdings
   (`SETTLEMENT_STABLECOIN_TICKERS`, `src/lib/constants/assets.ts`) and keep
   the peg convention. Tests: `cases.test.ts` C23, C24–C26, C27–C30.
+- **Lot origin and held income (view-only).** Each lot records whether it was
+  an [in-kind income lot](../GLOSSARY.md#in-kind-income-lot) (`inKindIncome`);
+  `computePortfolioPnL` totals the remaining ones per holding via
+  `computeHeldIncome` and emits it as `heldIncomeUsd` / `heldIncomeNative`. The
+  Portfolio row, Asset Detail and Top movers subtract it from cost basis via
+  `computePositionGain` to show [paid cost](../GLOSSARY.md#paid-cost) and
+  [gain](../GLOSSARY.md#gain). No engine total moves: unrealized, realized,
+  income, net invested, tax accrual and the reconciliation invariant are
+  unchanged, and consumption/realized logic ignores origin. **Limitations:**
+  origin does not travel through a transfer (the destination `transfer_in` lot
+  is ordinary principal); in fiat mode, when an income receipt repays owed
+  (borrowed) units, only the pushed remainder is an in-kind lot. Tests:
+  `cases.test.ts` C31–C36.
 - **FIFO is keyed per (asset, platform)**, then aggregated to asset — lots only
   match within a holding. Pass the **full unfiltered** tx set: matching a sell
   against the oldest open lots needs complete prior history, so running over a

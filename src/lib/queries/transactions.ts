@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase"
 import { TRANSACTION_TYPES } from "@/lib/constants/transaction-types"
+import { fetchAllPages } from "@/lib/queries/fetchAllPages"
 import type {
   Transaction,
   TransactionInsert,
@@ -27,67 +28,67 @@ export async function fetchTransactions(
   userId: string,
   filters?: TransactionFilters,
 ): Promise<TransactionWithDetails[]> {
-  let query = supabase
-    .from("transactions")
-    .select("*, assets!transactions_asset_id_fkey(name, ticker, category, icon_url), platforms(name, color)")
-    .eq("user_id", userId)
-    .order("date", { ascending: false })
-    .order("created_at", { ascending: false })
+  // Paged past the 1,000-row API cap; `build` makes a fresh query per page.
+  const build = () => {
+    let query = supabase
+      .from("transactions")
+      .select("*, assets!transactions_asset_id_fkey(name, ticker, category, icon_url), platforms(name, color)")
+      .eq("user_id", userId)
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: false })
 
-  // Default: hide cash rows from the main list. When the caller is
-  // viewing a specific asset (typically by passing assetId), they
-  // probably want to see all rows touching that asset including the
-  // auto-paired cash rows. The caller can also force include by
-  // setting includeLinkedChildren explicitly.
-  const showLinkedChildren =
-    filters?.includeLinkedChildren ?? Boolean(filters?.assetId)
+    // Default: hide cash rows from the main list. When the caller is
+    // viewing a specific asset (typically by passing assetId), they
+    // probably want to see all rows touching that asset including the
+    // auto-paired cash rows. The caller can also force include by
+    // setting includeLinkedChildren explicitly.
+    const showLinkedChildren =
+      filters?.includeLinkedChildren ?? Boolean(filters?.assetId)
 
-  if (!showLinkedChildren) {
-    // Hide auto-paired cash legs, but keep linked transfer_in rows in the
-    // result: a platform filter on the *destination* platform matches only
-    // the transfer_in side, and dropping it would make the transfer invisible
-    // there. When both sides of a pair land in the same result set, the log
-    // collapses the child into the parent's combined row client-side
-    // (useTransactionLog).
-    query = query.or(
-      `linked_tx_id.is.null,type.eq.${TRANSACTION_TYPES.TRANSFER_IN}`,
-    )
+    if (!showLinkedChildren) {
+      // Hide auto-paired cash legs, but keep linked transfer_in rows in the
+      // result: a platform filter on the *destination* platform matches only
+      // the transfer_in side, and dropping it would make the transfer invisible
+      // there. When both sides of a pair land in the same result set, the log
+      // collapses the child into the parent's combined row client-side
+      // (useTransactionLog).
+      query = query.or(
+        `linked_tx_id.is.null,type.eq.${TRANSACTION_TYPES.TRANSFER_IN}`,
+      )
+    }
+
+    if (filters?.assetId) {
+      query = query.eq("asset_id", filters.assetId)
+    }
+    if (filters?.platformId) {
+      query = query.eq("platform_id", filters.platformId)
+    }
+    if (filters?.type) {
+      query = query.eq("type", filters.type)
+    }
+    if (filters?.dateFrom) {
+      query = query.gte("date", filters.dateFrom)
+    }
+    if (filters?.dateTo) {
+      query = query.lte("date", filters.dateTo)
+    }
+    return query
   }
 
-  if (filters?.assetId) {
-    query = query.eq("asset_id", filters.assetId)
-  }
-  if (filters?.platformId) {
-    query = query.eq("platform_id", filters.platformId)
-  }
-  if (filters?.type) {
-    query = query.eq("type", filters.type)
-  }
-  if (filters?.dateFrom) {
-    query = query.gte("date", filters.dateFrom)
-  }
-  if (filters?.dateTo) {
-    query = query.lte("date", filters.dateTo)
-  }
-
-  const { data, error } = await query
-
-  if (error) throw error
-
-  return (data ?? []) as unknown as TransactionWithDetails[]
+  const data = await fetchAllPages(build)
+  return data as unknown as TransactionWithDetails[]
 }
 
 export async function fetchTransactionsByAsset(
   assetId: string,
 ): Promise<Transaction[]> {
-  const { data, error } = await supabase
-    .from("transactions")
-    .select("*")
-    .eq("asset_id", assetId)
-    .order("date", { ascending: true })
-
-  if (error) throw error
-  return data ?? []
+  return fetchAllPages<Transaction>(() =>
+    supabase
+      .from("transactions")
+      .select("*")
+      .eq("asset_id", assetId)
+      .order("date", { ascending: true }),
+  )
 }
 
 /**
@@ -99,13 +100,15 @@ export async function fetchLinkedChildrenForParents(
   parentIds: string[],
 ): Promise<Map<string, TransactionWithDetails>> {
   if (parentIds.length === 0) return new Map()
-  const { data, error } = await supabase
-    .from("transactions")
-    .select("*, assets!transactions_asset_id_fkey(name, ticker, category, icon_url), platforms(name, color)")
-    .in("linked_tx_id", parentIds)
-  if (error) throw error
+  // One child per parent, so >1,000 parents means >1,000 rows: paged.
+  const data = await fetchAllPages(() =>
+    supabase
+      .from("transactions")
+      .select("*, assets!transactions_asset_id_fkey(name, ticker, category, icon_url), platforms(name, color)")
+      .in("linked_tx_id", parentIds),
+  )
   const out = new Map<string, TransactionWithDetails>()
-  for (const row of (data ?? []) as unknown as TransactionWithDetails[]) {
+  for (const row of data as unknown as TransactionWithDetails[]) {
     if (row.linked_tx_id) out.set(row.linked_tx_id, row)
   }
   return out

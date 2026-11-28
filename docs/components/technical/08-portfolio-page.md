@@ -27,7 +27,7 @@
   between 640 and 1279 the table pushed Value / P&L / Alloc off the edge while
   the cards show every figure — `PortfolioRowCard` carries quantity @ cost/unit
   and allocation for exactly that reason). Swaps the return column header label
-  (`UNREALIZED_LABEL` ↔ `DAILY_RETURN_LABEL`, both from `lib/constants/returns`).
+  (`GAIN_LABEL` ↔ `DAILY_RETURN_LABEL`, both from `lib/constants/returns`).
   Also holds `MobileGroupHeader`, which renders `useGroupFigures` on one line.
 - `src/components/portfolio/PortfolioGroupHeader.tsx` — the group row as **real
   cells**: label (`colSpan={2}`), an empty `colSpan={3}` over
@@ -35,7 +35,7 @@
   an empty `colSpan={2}` over Alloc + the row action. Reads its figures from
   `src/hooks/useGroupFigures.ts` (value / return / "—" rule), which the card
   list shares so the two cannot drift. The hook picks
-  `group.totalPnlUsd` (total) vs `group.dailyReturnUsd` + `dailyReturnPct`
+  `group.totalGainUsd` (total) vs `group.dailyReturnUsd` + `dailyReturnPct`
   (daily). Both modes stay **gross** — the after-tax treatment lives only in
   `PortfolioRow`.
 - `src/components/portfolio/PortfolioRow.tsx` — exports **both** the desktop
@@ -49,17 +49,19 @@
   `tabIndex={-1}` link over the rest so the whole block stays tappable). See
   [technical/16-interest.md](16-interest.md). Both read their figures from the
   file-local `rowFigures(asset, returnMode, dailyReturnAvailable, currency)` —
-  whose `netPct` is the net-over-cost ratio on a taxed row and **null** (no
-  percent rendered) when that row's `costBasisUsd <= 0`; falling back to the
+  whose `netPct` is the net-over-paid-cost ratio on a taxed row and **null** (no
+  percent rendered) when that row's `paidCostUsd <= 0`; falling back to the
   gross `returnPct` there paired a net amount with a gross percent. Mirrors
   `AssetPositionSummary` exactly —
   one derivation for two widths, so the daily-return guard and the tax
   annotation cannot disagree between them. It picks
-  `unrealizedPnlUsd`/`unrealizedPnlPct` (total) vs `dailyReturnUsd`/`dailyReturnPct`
+  `gainUsd`/`returnOnPaidCostPct` (total; [gain](../GLOSSARY.md#gain) over
+  [paid cost](../GLOSSARY.md#paid-cost)) vs `dailyReturnUsd`/`dailyReturnPct`
   (daily). In **Total** mode, taxed rows (`asset.taxAccrualUsd > 0`) show
   `netUsd = returnUsd − taxAccrualUsd` as the headline (percent recomputed over
-  `costBasisUsd`), with a muted `gross … · −… tax` annotation (desktop) / `· gross …`
-  suffix (mobile). Shared `CurrentPrice` + `formatQuantity` helpers; asset cell links
+  `paidCostUsd`), with a muted `gross … · −… tax` annotation (desktop) / `· gross …`
+  suffix (mobile). The Bought per-unit cost is `paidCostUsd / balance` (native:
+  `paidCostNative / balance`). Shared `CurrentPrice` + `formatQuantity` helpers; asset cell links
   to `/assets/:assetId` (Component 12). The desktop row also renders nested fund
   children (chevron + recursive `nested` render — see the funds-nested-under-fiat
   entry below).
@@ -98,15 +100,15 @@
     `pl-6` indentation (and a spacer where a leaf child has no chevron). The mobile
     `PortfolioRowCard` does **not** recurse into children (cards stay flat).
   - `rollupGroup` (same file) iterates `a.children ? [a, ...a.children] : [a]` so
-    nested children are summed into the group's value/`totalPnlUsd`/
+    nested children are summed into the group's value/`totalGainUsd`/
     `totalTaxAccrualUsd`/daily totals — the header stays equal to the sum of every
     visible row. Per child the after-tax figure reuses the row's
-    `unrealizedPnlUsd − taxAccrualUsd` (rendered in `PortfolioRow`, no new math).
+    `gainUsd − taxAccrualUsd` (rendered in `PortfolioRow`, no new math).
 - `src/hooks/usePortfolio.ts` — the engine (below).
 - `src/lib/constants/portfolio.ts` — `RETURN_MODE_LABELS` (`{ total: "Total",
   daily: "Daily" }`), `TOTAL_VALUE_LABEL`, `HELD_ASSETS_LABEL`. The figure
-  labels themselves (`TOTAL_PNL_LABEL`, `UNREALIZED_LABEL`, `REALIZED_LABEL`,
-  `DAILY_RETURN_LABEL`) live in `lib/constants/returns`.
+  labels themselves (`TOTAL_PNL_LABEL`, `UNREALIZED_LABEL` (summary bar), `REALIZED_LABEL`,
+  `DAILY_RETURN_LABEL`, `PAID_COST_LABEL`, `GAIN_LABEL`) live in `lib/constants/returns`.
 - `src/lib/pnl/daily.ts` — pure `computeDailyReturn(input)` + `dailyReturnPct(return,
   denom)` guard; the daily-return math lives in the shared P&L layer, not on the page.
 
@@ -139,7 +141,7 @@
   value from the prev snapshot's per-(ticker, platform) entry, period capital from
   txs filtered to `platform_id` — same `computeDailyReturn` call.
 - Group rollups (`AssetGroup`) sum `dailyReturnUsd` + `dailyDenomUsd` over the
-  group's assets in the **same loop** that sums `totalPnlUsd`, then
+  group's assets in the **same loop** that sums `totalGainUsd`, then
   `dailyReturnPct(Σreturn, Σdenom)` → `dailyReturnPct: number | null`. No tax
   rollup — group and portfolio aggregates stay gross.
 - After-tax wiring (view-model only, no new money math — reuses the engine's
@@ -148,6 +150,17 @@
   `hp.taxAccrualUsd` (per-(asset, platform), **not** the spread asset-level value) so
   platform grouping doesn't double-count. Consumed only by `PortfolioRow` — the
   engine's portfolio-level `totalTaxAccrualUsd` is currently unrendered.
+- Row figures (view-model only): `enrichAsset` calls `computePositionGain(pnl.costBasisUsd,
+  pnl.currentValueUsd, pnl.heldIncomeUsd)` (`src/lib/pnl/heldIncome.ts`) and
+  `EnrichedAsset` carries `paidCostUsd`, `paidCostNative` (`costBasisNative −
+  heldIncomeNative`), `gainUsd`, `returnOnPaidCostPct: number | null`, plus
+  `costBasisUsd` (kept for the Asset Detail history chart's now point);
+  `unrealizedPnlUsd` / `unrealizedPnlPct` / `costBasisNative` are gone.
+  `scopeAssetToPlatform` derives the same from the matched `HoldingPnL` and now
+  scopes `paidCostNative` and `nativeCurrency` to that platform's own lots (the
+  native per-unit cost used to be the asset-wide native cost ÷ the platform
+  balance). `sortAssets("pnl")` sorts by `gainUsd`. The summary bar is
+  unchanged: still the engine's Unrealized / Realized / Income split.
 - Totals: `totalPnlUsd` via `summarizePnLTotals` (shared with the dashboard —
   money-weighted value − net invested). The headline % is `totalMwrPct`:
   lifetime cumulative money-weighted return via

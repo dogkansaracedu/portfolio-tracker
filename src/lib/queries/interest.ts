@@ -1,5 +1,8 @@
 import { supabase } from "@/lib/supabase";
-import { INTEREST_POSITIONS_TABLE } from "@/lib/constants/interest";
+import {
+  INTEREST_COPY,
+  INTEREST_POSITIONS_TABLE,
+} from "@/lib/constants/interest";
 import type {
   InterestPosition,
   InterestPositionInsert,
@@ -8,12 +11,24 @@ import type {
 
 /**
  * Component 16 — Interest Positions CRUD. Plain per-user rows behind the four
- * `auth.uid() = user_id` RLS policies; no edge function and no service role.
+ * `auth.uid() = user_id` RLS policies. The client never writes
+ * `last_booked_on`: only the server-side daily booking does.
  *
  * Numeric columns are written as strings (repo rule) — the callers hand over
  * `BigNumber.toFixed()` output so a quantity keeps its precision through
  * Postgres `numeric`.
  */
+
+/** Unique violation — `interest_positions_one_auto_book`, the backstop for
+ *  "one open auto-booking position per asset+platform". */
+const UNIQUE_VIOLATION = "23505";
+
+function writeError(action: string, error: { code?: string; message: string }): Error {
+  if (error.code === UNIQUE_VIOLATION) {
+    return new Error(INTEREST_COPY.errorAutoBookDuplicate);
+  }
+  return new Error(`Failed to ${action} interest position: ${error.message}`);
+}
 
 export interface FetchInterestOptions {
   /** Include soft-archived rows. The provider passes true so the asset-detail
@@ -50,7 +65,7 @@ export async function createInterestPosition(
     .single();
 
   if (error) {
-    throw new Error(`Failed to create interest position: ${error.message}`);
+    throw writeError("create", error);
   }
   return position;
 }
@@ -67,7 +82,7 @@ export async function updateInterestPosition(
     .single();
 
   if (error) {
-    throw new Error(`Failed to update interest position: ${error.message}`);
+    throw writeError("update", error);
   }
   return position;
 }

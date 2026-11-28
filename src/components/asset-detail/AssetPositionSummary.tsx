@@ -12,12 +12,12 @@ import {
 import { DECIMALS } from "@/lib/config"
 import {
   DAILY_RETURN_LABEL,
+  GAIN_LABEL,
   MWR_HINT,
   MWR_LABEL,
   MWR_PER_YEAR_SUFFIX,
   REALIZED_LABEL,
   TOTAL_PNL_LABEL,
-  UNREALIZED_LABEL,
 } from "@/lib/constants/returns"
 import type { EnrichedAsset } from "@/hooks/usePortfolio"
 
@@ -168,30 +168,33 @@ export function AssetPositionSummary({
   const displayValue =
     currency === "USD" ? enriched.currentValueUsd : enriched.currentValueTry
 
-  // Same row-level rule as the Portfolio page: taxed assets headline the net
-  // (after-accrual) return with gross + tax annotated; daily stays gross.
+  // Same row-level rule as the Portfolio page: the open position reads as its
+  // gain over paid cost (in-kind income still held counts as gain); taxed
+  // assets headline the net (after-accrual) gain with gross + tax annotated;
+  // daily stays gross.
   const taxed = enriched.taxAccrualUsd > 0
   const netUsd = taxed
-    ? enriched.unrealizedPnlUsd - enriched.taxAccrualUsd
-    : enriched.unrealizedPnlUsd
+    ? enriched.gainUsd - enriched.taxAccrualUsd
+    : enriched.gainUsd
   // The percent has to measure the same money as the figure beside it. On a
   // taxed position with no cost base to divide by there is no net ratio, so
   // the percent is absent rather than the gross one — pairing a net amount
   // with a gross percent read as a single figure that disagreed with itself.
   // (Absent, never "—": the hidden-not-zeroed convention.)
   const netPct = taxed
-    ? enriched.costBasisUsd > 0
-      ? (netUsd / enriched.costBasisUsd) * 100
+    ? enriched.paidCostUsd > 0
+      ? (netUsd / enriched.paidCostUsd) * 100
       : null
-    : enriched.unrealizedPnlPct
+    : enriched.returnOnPaidCostPct
 
+  // Paid cost per unit, so quantity × cost, value and gain reconcile.
   const avgCostUsd =
-    enriched.totalBalance > 0 ? enriched.costBasisUsd / enriched.totalBalance : null
+    enriched.totalBalance > 0 ? enriched.paidCostUsd / enriched.totalBalance : null
   const avgCostNative =
-    enriched.costBasisNative != null &&
+    enriched.paidCostNative != null &&
     enriched.nativeCurrency === "TRY" &&
     enriched.totalBalance > 0
-      ? enriched.costBasisNative / enriched.totalBalance
+      ? enriched.paidCostNative / enriched.totalBalance
       : null
 
   return (
@@ -226,7 +229,7 @@ export function AssetPositionSummary({
         )}
       </Stat>
 
-      <Stat label={UNREALIZED_LABEL}>
+      <Stat label={GAIN_LABEL}>
         <span className={gainLossToneClass(netUsd)}>
           {signedMoney(netUsd)}
           {netPct !== null && (
@@ -235,7 +238,7 @@ export function AssetPositionSummary({
         </span>
         {taxed && (
           <p className="mt-0.5 text-xs font-normal text-muted-foreground">
-            gross {signedMoney(enriched.unrealizedPnlUsd)} · −
+            gross {signedMoney(enriched.gainUsd)} · −
             {money(enriched.taxAccrualUsd)} tax
           </p>
         )}

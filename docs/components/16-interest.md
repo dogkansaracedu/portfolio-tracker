@@ -2,8 +2,8 @@
 
 > Layer: behavioral (tech-agnostic). Implementation → [technical/16-interest.md](technical/16-interest.md)
 >
-> **Status: built** (v0.7.0). The contract below describes the shipped
-> behavior.
+> **Status: built** (v0.7.0; automatic daily booking added later). The
+> contract below describes the shipped behavior.
 
 ## Purpose
 
@@ -14,8 +14,9 @@ are equally in scope. The component answers two questions the rest of the app
 cannot: *which of my assets are locked up earning something*, and *which of
 those need a decision this week*.
 
-It is a **notebook, not a ledger**. Nothing it stores changes a balance, a
-transaction, or any profit figure.
+It is a **notebook, not a ledger** — with one opt-in exception: a position can
+**book its interest automatically every day** (see below). A position with
+automatic booking off changes no balance, transaction, or profit figure.
 
 ## Depends on
 
@@ -37,7 +38,10 @@ Surfaces it appears on: Component 7 (dashboard warnings), Component 8
 - [Interest status ladder](GLOSSARY.md#interest-status-ladder) — flexible /
   active / ends soon / expired.
 - [Campaign](GLOSSARY.md#campaign) — the global offer a position may come from.
-- [Holding](GLOSSARY.md#holding) — read-only context; never modified.
+- [Holding](GLOSSARY.md#holding) — read-only context, except that automatic
+  booking adds `interest` transactions to it (and so raises its balance).
+- [Transaction](GLOSSARY.md#transaction) — automatic booking writes ordinary
+  `interest` transactions.
 
 ## Behaviors / rules
 
@@ -62,7 +66,11 @@ Surfaces it appears on: Component 7 (dashboard warnings), Component 8
 - **Closed flag** — a soft archive for a matured or redeemed position. Closed
   positions leave every default list and stop warning, but are kept as history
   and can be shown again on demand. Closing is reversible: a position archived
-  by mistake can be re-opened, since nothing about it was ever booked.
+  by mistake can be re-opened. Interest it already booked automatically stays
+  booked.
+- **Automatic booking** — on/off, off by default. When on, also a
+  **withholding** rate (entered as a percentage, e.g. 17.5; blank = none) and,
+  kept by the app, the **last booked day**.
 
 ### Status ladder
 
@@ -101,7 +109,48 @@ position's quantity. Linear proration over days is the whole model. Real
 products of both kinds exist (the flexible-earn products that pay onto the
 principal do compound); a per-position **compounding mode** with compound math
 is a recorded extension, not built — until then a compounding position's
-estimate simply understates slightly.
+estimate simply understates slightly. This is about the **estimate** only: the
+automatic booking below does compound, because it books on the balance.
+
+### Automatic daily booking
+
+A position can book its interest every day on its own, like staking, whether or
+not the app is opened. It applies only when the position has a rate above zero,
+is open, and the day falls inside its start and end dates.
+
+- **One row per day.** For each day D (the app's home day), the row dated D is
+  the interest earned on the **holding balance** of that asset on that platform
+  at the end of D−1, computed from the transactions. It is the balance, not the
+  position's quantity (the quantity stays a note). Each booked row raises the
+  balance, so the interest **compounds**.
+- **The arithmetic.** gross = balance × rate ÷ 100 ÷ 365, rounded to 2 decimals
+  for a currency asset and 8 for anything else; withholding = gross ×
+  withholding rate at the same precision; **net = gross − withholding** is what
+  is booked. A balance of zero or less, or a net that rounds to zero, books
+  nothing — the day still counts as done.
+- **The row** is a normal `interest` transaction on that asset and platform,
+  amount = net, no fee. Its price is 1 for a currency asset (in its own
+  currency); otherwise the asset's current cached price in its native currency.
+  If a non-currency asset has no usable price, that position waits for the next
+  run without losing the day. Its note reads exactly
+  `Günlük faiz %34 (brüt 454.83, stopaj 79.60)` — rate without trailing zeros,
+  then gross and withholding — the same text the hand-entered rows already use.
+- **Catch-up and idempotency.** Each run books every missing day from the day
+  after the last booked day (or the start date) up to today, oldest first. A
+  day is never booked twice: a day that already has an `interest` row whose note
+  starts with `Günlük faiz` on that asset and platform (for example a
+  hand-entered one) is skipped and counted as done.
+- **The balance** is updated after booking exactly as for any other
+  transaction.
+- **One per holding.** At most one open auto-booking position per asset and
+  platform — two would book the same balance twice. The form refuses a second
+  one and says why.
+- **When.** Daily at 00:10 home time, before that day's end-of-day snapshot. One
+  position failing never stops the others.
+
+Worked examples (TRY, 34%, 17.5% withholding, balance 488,272.03 → gross
+454.83, withholding 79.60, net 375.23; USD, 3%, no withholding, 10,000 → 0.82 a
+day) run as tests.
 
 ### Where it appears
 
@@ -117,9 +166,11 @@ Four surfaces, each with one job:
    coloring — an interest position is neither a gain nor a loss, and the row's
    own return figure owns that meaning. Rows without a position show nothing.
 2. **Asset detail page — the home.** A full section listing that asset's open
-   positions (quantity, platform, rate, start → end, status, estimate, note),
-   with add / edit / close / delete, plus a toggle that reveals its closed
-   history. This is also the **manual add** entry point. When the latest
+   positions (quantity, platform, rate, start → end, status, estimate, note,
+   and for an auto-booking position a small "Auto" cue plus the last booked
+   day), with add / edit / close / delete, plus a toggle that reveals its closed
+   history. The add/edit form carries the automatic-booking switch; the
+   withholding field appears only while it is on. This is also the **manual add** entry point. When the latest
    campaign research has live rows for this asset's ticker, one line says so and
    links to the campaigns page.
 3. **Campaigns page — capture only.** Every campaign card has a "Track" action
@@ -148,25 +199,29 @@ session only**: it is a nudge, not a task list, and it must return on the next
 visit if nothing was done. Closed positions never warn; flexible ones never
 warn (they have no deadline to miss).
 
-### The boundary rule (v1)
+### The boundary rule
 
-**Interest positions create no transactions and touch no holdings, balances, or
-P&L.** Recording a position does not increase the holding, and the asset's
-return figures are identical with and without it. Every currency figure shown
-next to a position is derived at display time from the live price and the
-recorded rate. This is the single invariant the component must never break.
+**A position with automatic booking off creates no transactions and touches no
+holdings, balances, or P&L.** Recording it does not increase the holding, and
+the asset's return figures are identical with and without it. Every currency
+figure shown next to a position (the estimates) is derived at display time from
+the live price and the recorded rate, and is never booked.
+
+**Automatic booking is the one writer**, and it writes only ordinary `interest`
+transactions by the rules above; from then on those rows are part of the ledger
+like any other (they raise the balance and count as income in P&L). Deleting or
+closing the position never removes rows it already booked.
 
 ## Out of scope (recorded extensions)
 
-- **Auto-generating estimated reward transactions at maturity** — the obvious
-  next step (turn a matured position into an `interest` transaction so the
-  reward lands in P&L), deliberately **not built** in v1. It would make the
-  notebook a writer to the ledger, which needs its own accuracy rules
-  (estimated vs actual payout, compounding, at-source tax) before it can be
-  trusted.
+- **Booking a lump-sum reward at maturity** (a fixed-term product that pays
+  once at the end) — not built. Automatic booking covers daily-paying products
+  only.
+- Re-booking past days when a transaction is back-dated after the day was
+  booked, or when the rate is edited: booked rows stay as they are.
 - Reminders outside the app (email/push).
 - Auto-detecting positions from exchange APIs or statements — everything here is
   hand-entered.
 - Any relationship between a position's quantity and the holding's balance: they
   are never reconciled, and the app never warns that a position exceeds a
-  balance.
+  balance. (Automatic booking uses the balance and ignores the quantity.)

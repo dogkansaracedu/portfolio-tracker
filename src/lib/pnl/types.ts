@@ -11,6 +11,13 @@ export interface CostLot {
   priceCurrency: string
   /** Price normalized to USD using historical exchange rate */
   unitPriceUsd: BigNumber
+  /**
+   * True when the lot is an in-kind income lot (GLOSSARY.md#in-kind-income-lot):
+   * pushed by an `interest`/`dividend` booked on the holding itself with no
+   * paying asset. Origin only — FIFO treats it like any other lot. Feeds the
+   * display-level held income (see heldIncome.ts).
+   */
+  inKindIncome: boolean
 }
 
 export interface ConsumedLot {
@@ -76,6 +83,10 @@ export interface AssetPnL {
   realizedPnlUsd: BigNumber
   /** At-source tax accrued on this asset's positive native gain, in USD. */
   taxAccrualUsd: BigNumber
+  /** Held income (GLOSSARY.md#held-income), summed over the asset's holdings. */
+  heldIncomeUsd: BigNumber
+  /** Held income in `nativeCurrency`; null exactly when `costBasisNative` is. */
+  heldIncomeNative: BigNumber | null
   lots: CostLot[]
 }
 
@@ -102,6 +113,11 @@ export interface HoldingPnL {
   /** Fixed at-source tax accrued on this holding's positive native gain
    *  (held + realized), in USD. 0 unless the asset has at_source_tax_rate. */
   taxAccrualUsd: BigNumber
+  /** Held income (GLOSSARY.md#held-income): the cost of the in-kind income
+   *  lots still held, USD. Display-only — no engine total reads it. */
+  heldIncomeUsd: BigNumber
+  /** Held income in `nativeCurrency`; null exactly when `costBasisNative` is. */
+  heldIncomeNative: BigNumber | null
 }
 
 export interface PortfolioPnL {

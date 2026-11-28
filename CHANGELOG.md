@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.28.0] — 2026-11-29
+- **Interest counts as gain.** A row's gain is now value minus what was actually
+  paid: interest paid into a holding and still held is gain, not cost. Cash that
+  earns interest no longer reads as a pure FX loss.
+- **Automatic daily interest.** An interest position can book its interest every
+  day on the server from its rate and withholding, and catches up missed days.
+- **Interest rows are hidden by default** in the transaction lists, and every
+  read that can pass 1,000 rows is now paged (P&L was silently losing rows).
+
 ## [0.27.0] — 2026-11-17
 - **Fiyat kaynakları.** Each asset now has an ordered list of price sources
   (Paribu crypto, Paribu US, Paribu BIST, Yahoo, TEFAS). The first one is tried

@@ -2,13 +2,18 @@
 
 > Layer: React/Vite/Supabase implementation. Contract → [../16-interest.md](../16-interest.md)
 >
-> **Status: built and shipped** (v0.7.0). Every path below is a real pointer.
+> **Status: built and shipped** (v0.7.0; automatic daily booking added later).
+> Every path below is a real pointer.
 
 ## Stack
 
 - **Supabase Postgres** — one per-user table (`interest_positions`) with the
-  standard four `auth.uid() = user_id` RLS policies. No edge function, no cron:
-  every row is hand-entered by the user from the client.
+  standard four `auth.uid() = user_id` RLS policies. Positions are hand-entered
+  from the client.
+- **Automatic daily booking** — pg_cron job `daily-interest-booking` (21:10 UTC
+  = 00:10 Europe/Istanbul) → Edge Function `book-daily-interest` (cron token
+  only) → pure planner `supabase/functions/_shared/interest-accrual.ts` →
+  service-role-only RPC `book_daily_interest` (atomic write).
 - Frontend: a React context provider (repo convention — shared server data never
   fetch-on-mount per call site), shadcn/ui `Dialog` / `AlertDialog` / `Select` /
   `Card` / `Tooltip`, BigNumber.js for the estimates.
@@ -31,11 +36,21 @@
 | `src/components/asset-detail/AssetInterestSection.tsx` | The management home: this asset's open positions as cards (+ a "Show N closed" toggle), add / edit / close / reopen / delete, the campaign cross-link line, the shared dialog, and an `AlertDialog` delete confirmation. |
 | `src/components/dashboard/InterestAlerts.tsx` | The two warning banners (expired = red, ends-soon = amber), max `INTEREST_ALERT_NAMED_LIMIT` (3) named positions each plus "and N more", each line linking to `/assets/:assetId`. Dismissal is one `sessionStorage` flag covering both banners. |
 
+Automatic daily booking (added after v0.7.0):
+
+| Path | Role |
+|---|---|
+| `supabase/migrations/20261129120000_interest_auto_book.sql` | Columns `auto_book` / `withholding_rate` / `last_booked_on`, CHECKs (`withholding_rate` in 0–1; `auto_book` needs `apr > 0`), partial unique index `interest_positions_one_auto_book (user_id, asset_id, platform_id) WHERE auto_book AND NOT is_closed`, the `book_daily_interest` RPC, and the `daily-interest-booking` cron. |
+| `supabase/functions/_shared/interest-accrual.ts` | **The pure planner** (no deps, runs under Deno and Vitest — one file, imported by both, like `_shared/widget.ts`). `computeDailyInterest`, `planDailyInterest`, `formatDailyInterestNote` + `DAILY_INTEREST_NOTE_PREFIX` (the shared note constant), `isDailyInterestRow`, `nativeCurrency` (mirror of `assetNativeCurrency`), `BALANCE_ADD_TYPES` / `BALANCE_SUBTRACT_TYPES` (mirror of the `balance.ts` rule). Exact decimal math on `BigInt` (half away from zero, = BigNumber `ROUND_HALF_UP`) so a value like 79.59525 rounds the same everywhere. |
+| `src/lib/interest-accrual.test.ts` | Vitest: the brief's worked examples (454.83/79.60/375.23, 312.67/54.72/257.95, USD 0.82), three-day compounding, base 0, hand-entered-row skip, end/start bounds, no-price skip, eligibility, the note format, and **parity tests** that fail if the mirrored type sets or native-currency rule drift from `src/`. |
+| `supabase/functions/book-daily-interest/index.ts` | Cron-only (`X-Cron-Token`, 401 otherwise — a user JWT is refused). Loads open `auto_book` positions + `price_cache` once; per position reads the whole asset+platform ledger through `_shared/fetch-all-pages.ts` (`order(date)` + `id` tiebreak, 1000 a page — the API caps responses, and a truncated read would book on a wrong balance), plans, then calls the RPC. Per-position try/catch; returns `{ date, positions, rows_booked, results[] }` with `status: booked / up_to_date / skipped / error` and the per-day outcomes. |
+| `src/components/ui/switch.tsx` | shadcn-style `Switch` on `@base-ui/react/switch` (new primitive). |
+
 Edits to **existing** files:
 
 | Path | Change |
 |---|---|
-| `src/types/database.ts` | `InterestPosition` row interface + `InterestPositionInsert` / `InterestPositionUpdate` (numeric-as-string writes, hand-synced as ever). |
+| `src/types/database.ts` | `InterestPosition` row interface + `InterestPositionInsert` / `InterestPositionUpdate` (numeric-as-string writes, hand-synced as ever). Later: `auto_book`, `withholding_rate`, `last_booked_on`; the client write types omit `last_booked_on` (server-written only). |
 | `src/main.tsx` | `<InterestProvider>` mounted inside `<CampaignsProvider>`, wrapping `<App />`. |
 | `src/lib/campaigns.ts` | Exports the previously module-private `daysBetweenIsoDays` **and** `isoDayToUtcMs` so the interest logic reuses the app's one ISO-day arithmetic instead of restating it. |
 | `src/pages/DashboardPage.tsx` | `<InterestAlerts />` above the hero. |
@@ -81,6 +96,38 @@ Notes on the foreign keys:
 - The index covers the only read path (one user's rows, split by open/closed)
   and the `auth.users` FK — Postgres doesn't index FK columns automatically.
 
+Later edits for automatic booking: `InterestPositionForm` (switch + withholding
+% field, validation, conflict check), `AssetInterestSection` ("Auto" pill next
+to the status pill + "Last booked …" / "Not booked yet" line),
+`lib/interest.ts` (`findAutoBookConflict`, `withholdingPercentText`,
+`withholdingFractionFromPercent`), `lib/queries/interest.ts` (a `23505` from
+the unique index becomes `INTEREST_COPY.errorAutoBookDuplicate`),
+`lib/constants/interest.ts` (copy), `supabase/config.toml`
+(`[functions.book-daily-interest] verify_jwt = false`).
+
+## Schema additions (automatic booking)
+
+```sql
+ALTER TABLE public.interest_positions
+  ADD COLUMN auto_book        boolean NOT NULL DEFAULT false,
+  ADD COLUMN withholding_rate numeric,   -- fraction 0–1, NULL = 0
+  ADD COLUMN last_booked_on   date;      -- written only by book_daily_interest
+```
+
+`book_daily_interest(p_position_id, p_expected_last_booked_on,
+p_new_last_booked_on, p_rows jsonb) → integer` — SECURITY INVOKER,
+`search_path = ''`, EXECUTE revoked from `public, anon, authenticated` and
+granted to `service_role` only. In one transaction it: locks the position
+`FOR UPDATE`; requires it to be `auto_book AND NOT is_closed` and its
+`last_booked_on` to still equal the planner's value (optimistic check — two
+overlapping runs can't double-book); rejects a payload row with amount ≤ 0, a
+date after the new `last_booked_on`, or a note not starting `Günlük faiz`;
+refuses if any planned day already has a `Günlük faiz%` interest row on the
+asset+platform (`(date AT TIME ZONE 'UTC')::date`); inserts the rows with
+user/asset/platform **taken from the position**, `type = 'interest'`,
+`fee = 0`; recomputes `holdings.balance` with the `balance.ts` rule (tax
+included); advances `last_booked_on`.
+
 ## Logic
 
 - **Status** (`positionStatus`) is `daysUntil(expires_at)` bucketed against
@@ -115,6 +162,20 @@ Notes on the foreign keys:
   know different things: a campaign card knows platform/rate/term but not the
   asset; the asset-detail section knows only the asset.
 
+- **Automatic booking** (`planDailyInterest`): days run from
+  `max(started_at, last_booked_on + 1)` to `min(today, expires_at)`; `today`
+  is the home day (`Intl.DateTimeFormat("en-CA", { timeZone: HOME_TIMEZONE })`,
+  same as `take-snapshots`). For each day D: a day with an existing
+  `isDailyInterestRow` is `already_booked`; otherwise base = signed sum of every
+  ledger row whose UTC date is `< D` plus the rows planned so far (that is the
+  compounding); `computeDailyInterest` → `booked` or `nothing_due`. The new
+  `last_booked_on` is the last day processed, rows or not. A non-currency asset
+  with no fresh (`STALE_PRICE_MS`) positive `price_cache` value in its native
+  currency (`price_usd` for USD, `price_try` for TRY, looked up by
+  `price_id ?? ticker`) returns `no_price` and nothing advances. Row dates are
+  `YYYY-MM-DDT00:00:00Z`; `unit_price` 1 / cached price; `price_currency` =
+  native currency; `total_cost = amount × unit_price` exact.
+
 ## Frontend notes & gotchas
 
 - The context deliberately loads **closed rows too** (`includeClosed: true`), so
@@ -146,8 +207,18 @@ Notes on the foreign keys:
   exist in the catalog.
 - Quantities render through the shared `formatAmount(value, category)` so a fiat
   time deposit doesn't print eight crypto decimals.
-- Nothing in this component imports the P&L engine, `usePnL`, or
-  `HoldingsContext`. That is the boundary rule enforced by construction.
+- Nothing in this component's client code imports the P&L engine, `usePnL`, or
+  `HoldingsContext`, and nothing in it books. The only writer to the ledger is
+  the server-side `book-daily-interest` path.
+- The form checks "one open auto-booking position per asset+platform" against
+  the loaded positions first (`findAutoBookConflict`) so the message is clear;
+  the partial unique index is the backstop. Editing a **closed** position is
+  not checked (the index ignores closed rows), but **reopening** it while
+  another auto position is open fails with the same `23505`.
+- With the switch off, the form leaves `withholding_rate` untouched (the field
+  is hidden), so switching back on restores it.
+- Booked rows reach the client on its next load of transactions/holdings; the
+  app does not subscribe to them.
 
 ## Deviations from the pre-build plan
 
@@ -166,8 +237,12 @@ Notes on the foreign keys:
 
 ## Open questions / recorded extensions
 
-- **Quantity vs balance** — deliberately never reconciled (see the behavioral
-  spec's out-of-scope list). Revisit only if the auto-transaction extension is
-  ever built.
-- **Auto-generating estimated reward transactions at maturity** — out of scope
-  for v1 and the reason the boundary rule exists; see the behavioral spec.
+- **Quantity vs balance** — still never reconciled; automatic booking uses
+  the balance and ignores the quantity.
+- **No retroactive correction** — a transaction back-dated before an already
+  booked day, or a rate edit, does not re-book past days.
+- **One price per run** — a catch-up over several days prices every row at the
+  current cached price, not that day's.
+- **No DB-level uniqueness per day** — the 484 hand-entered rows were not
+  checked for duplicates, so no unique index on (asset, platform, day); the
+  planner skip + RPC check + optimistic `last_booked_on` lock cover it.

@@ -47,6 +47,9 @@ function position(
     note: null,
     is_closed: false,
     created_at: "2026-05-15T10:00:00Z",
+    auto_book: false,
+    withholding_rate: null,
+    last_booked_on: null,
     ...over,
   }
 }

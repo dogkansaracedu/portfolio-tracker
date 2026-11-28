@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { computePortfolioPnL } from "@/lib/pnl/portfolio"
+import { computePositionGain } from "@/lib/pnl/heldIncome"
 import type { PortfolioPnL } from "@/lib/pnl/types"
 import type { Transaction, PriceCache, ExchangeRate } from "@/types/database"
 import type { HoldingWithDetails } from "@/lib/queries/holdings"
@@ -494,6 +495,141 @@ describe("P&L cases — stablecoin-settled trades (USDT at the $1 peg)", () => {
     // 500 × 0.98 = $490 against a $500 basis → −$10 unrealized.
     expect(pnl.totalCurrentValueUsd.toNumber()).toBeCloseTo(990, 6)
     expect(pnl.totalUnrealizedPnlUsd.toNumber()).toBeCloseTo(-10, 6)
+    expectReconciles(pnl)
+  })
+})
+
+// ─── Held income and the row's gain (Cases 31–36) ───────────────────
+// Display-level figures built from lot origin (docs/pnl-test-cases.md Cases
+// 31–36): paid cost = cost basis − held income; gain = value − paid cost;
+// return on paid cost = gain ÷ paid cost (null when paid cost ≤ 0). The engine
+// totals are unchanged, so every case still reconciles.
+
+/** The single holding's row figures, read the way the Portfolio row does. */
+function rowGain(pnl: PortfolioPnL) {
+  expect(pnl.holdingPnLs).toHaveLength(1)
+  const hp = pnl.holdingPnLs[0]
+  const asset = pnl.assetPnLs[0]
+  // The asset rollup carries the same held income as its only holding.
+  expect(asset.heldIncomeUsd.toNumber()).toBeCloseTo(hp.heldIncomeUsd.toNumber(), 9)
+  const g = computePositionGain(hp.costBasisUsd, hp.currentValueUsd, hp.heldIncomeUsd)
+  return {
+    heldIncomeUsd: hp.heldIncomeUsd.toNumber(),
+    heldIncomeNative: hp.heldIncomeNative?.toNumber() ?? null,
+    unrealizedUsd: hp.unrealizedPnlUsd.toNumber(),
+    paidCostUsd: g.paidCostUsd.toNumber(),
+    gainUsd: g.gainUsd.toNumber(),
+    pct: g.returnOnPaidCostPct?.toNumber() ?? null,
+  }
+}
+
+describe("P&L cases — held income and the row's gain", () => {
+  it("C31 — USD cash earning 3%: paid cost 10,000, gain 300, 3.00%", () => {
+    const pnl = run(
+      [transferIn(10000, 1, { date: "2026-01-01" }), interestCash(300, { date: "2026-06-01" })],
+      [holding({ balance: 10300, ticker: "USD", isCurrency: true })],
+      prices({ USD: 1 }),
+    )
+    const r = rowGain(pnl)
+    expect(r.unrealizedUsd).toBeCloseTo(0, 9) // the engine: interest is never unrealized
+    expect(r.heldIncomeUsd).toBeCloseTo(300, 9)
+    expect(r.paidCostUsd).toBeCloseTo(10000, 9)
+    expect(r.gainUsd).toBeCloseTo(300, 9)
+    expect(r.pct).toBeCloseTo(3, 9)
+    expect(pnl.totalIncomeUsd.toNumber()).toBeCloseTo(300, 9) // income total unchanged
+    expectReconciles(pnl)
+  })
+
+  it("C32 — TRY cash: FX loss net of interest reads −300.00 / −12.00%", () => {
+    const pnl = run(
+      [
+        transferIn(100000, 1, { price_currency: "TRY", date: "2026-01-01" }),
+        interestCash(10000, { price_currency: "TRY", date: "2026-06-01" }),
+      ],
+      [holding({ balance: 110000, ticker: "TRY", isCurrency: true })],
+      prices({ TRY: 1 / 50 }),
+      [rate("2026-01-01", { usd_try: 40 }), rate("2026-06-01", { usd_try: 45 })],
+    )
+    const r = rowGain(pnl)
+    expect(pnl.totalCurrentValueUsd.toNumber()).toBeCloseTo(2200, 6)
+    expect(r.unrealizedUsd).toBeCloseTo(-522.22, 2)
+    expect(r.heldIncomeUsd).toBeCloseTo(222.22, 2)
+    expect(r.heldIncomeNative).toBeCloseTo(10000, 9) // ₺ units of interest still held
+    expect(r.paidCostUsd).toBeCloseTo(2500, 6)
+    expect(r.gainUsd).toBeCloseTo(-300, 6)
+    expect(r.pct).toBeCloseTo(-12, 6)
+    expectReconciles(pnl)
+  })
+
+  it("C33 — partial consumption: a withdrawal eats the oldest lots first", () => {
+    // Deposit 1,000, interest 100, deposit 500, withdraw 1,050: the withdrawal
+    // consumes the 1,000 principal and 50 of the interest lot.
+    const pnl = run(
+      [
+        transferIn(1000, 1, { date: "2026-01-01" }),
+        interestCash(100, { date: "2026-02-01" }),
+        transferIn(500, 1, { date: "2026-03-01" }),
+        transferOut(1050, 1, { date: "2026-04-01" }),
+      ],
+      [holding({ balance: 550, ticker: "USD", isCurrency: true })],
+      prices({ USD: 1 }),
+    )
+    const r = rowGain(pnl)
+    expect(r.heldIncomeUsd).toBeCloseTo(50, 9) // only what remains of the income lot
+    expect(r.paidCostUsd).toBeCloseTo(500, 9)
+    expect(r.gainUsd).toBeCloseTo(50, 9)
+    expect(r.pct).toBeCloseTo(10, 9)
+    expect(pnl.totalIncomeUsd.toNumber()).toBeCloseTo(100, 9) // income total: full history
+    expectReconciles(pnl)
+  })
+
+  it("C34 — a cash dividend paid by another asset is not held income", () => {
+    const pnl = run(
+      [
+        transferIn(1000, 1, { date: "2026-01-01" }),
+        dividendCash(40, { date: "2026-02-01", related_asset_id: "aapl" }),
+      ],
+      [holding({ balance: 1040, ticker: "USD", isCurrency: true })],
+      prices({ USD: 1 }),
+    )
+    const r = rowGain(pnl)
+    expect(r.heldIncomeUsd).toBe(0)
+    expect(r.paidCostUsd).toBeCloseTo(1040, 9)
+    expect(r.gainUsd).toBeCloseTo(0, 9)
+    expect(r.pct).toBeCloseTo(0, 9)
+    expectReconciles(pnl)
+  })
+
+  it("C35 — paid cost 0 (a holding made only of interest): no %", () => {
+    const pnl = run(
+      [interestCash(25, { date: "2026-01-01" })],
+      [holding({ balance: 25, ticker: "USD", isCurrency: true })],
+      prices({ USD: 1 }),
+    )
+    const r = rowGain(pnl)
+    expect(r.paidCostUsd).toBeCloseTo(0, 9)
+    expect(r.gainUsd).toBeCloseTo(25, 9)
+    expect(r.pct).toBeNull()
+    expectReconciles(pnl)
+  })
+
+  it("C36 — non-cash: staking interest on ETH counts as gain", () => {
+    const pnl = run(
+      [
+        buy(1, 2000, { date: "2026-01-01" }),
+        tx({ type: "interest", amount: 0.05, unit_price: 2400, date: "2026-03-01" }),
+      ],
+      [holding({ balance: 1.05, ticker: "ETH" })],
+      prices({ ETH: 2500 }),
+    )
+    const r = rowGain(pnl)
+    expect(pnl.totalCurrentValueUsd.toNumber()).toBeCloseTo(2625, 9)
+    expect(r.unrealizedUsd).toBeCloseTo(505, 9) // engine: 2,625 − 2,120
+    expect(r.heldIncomeUsd).toBeCloseTo(120, 9)
+    expect(r.heldIncomeNative).toBeCloseTo(120, 9) // USD-priced: native = USD
+    expect(r.paidCostUsd).toBeCloseTo(2000, 9)
+    expect(r.gainUsd).toBeCloseTo(625, 9)
+    expect(r.pct).toBeCloseTo(31.25, 9)
     expectReconciles(pnl)
   })
 })
