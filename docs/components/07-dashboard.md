@@ -80,9 +80,9 @@ gain/loss palette. Assets whose currency can't be resolved fall back to USD.
 
 **Foreign-income heads-up.** A "Foreign income · <year>" card tracking the
 current tax year's [foreign-declarable income](GLOSSARY.md#foreign-declarable-income)
-— non-TRY dividend + interest with no [at-source tax](GLOSSARY.md#at-source-tax),
-converted to TRY — against the configured threshold for that tax year. PPF and
-other at-source-taxed income are excluded. Shows the YTD amount, the threshold,
+— USD-cash interest + US-stock dividends with no [at-source tax](GLOSSARY.md#at-source-tax),
+converted to TRY — against the configured threshold for that tax year. Crypto,
+gold, EUR cash, funds and at-source-taxed income are excluded. Shows the YTD amount, the threshold,
 the percent of it reached, and a progress bar that turns **amber at ≥ 80 %** and
 **red once the threshold is crossed**. The first time the threshold is crossed in a
 given tax year, a one-shot in-app notification nudges the user to review the
@@ -358,8 +358,8 @@ display state.
       privacy toggle).
 - [ ] Platform and native-currency breakdowns each render ranked rows with
       value, percent, and a proportional bar.
-- [ ] The foreign-income card shows YTD foreign (non-TRY, non-withheld) dividend +
-      interest in TRY vs the 22,000 TL threshold, with a progress bar that goes
+- [ ] The foreign-income card shows YTD USD-cash interest + US-stock dividends
+      (non-withheld) in TRY vs the 22,000 TL threshold, with a progress bar that goes
       **amber at ≥ 80 %** and **red once crossed**; PPF / at-source-taxed income is
       excluded, and a one-shot notification fires the first time the threshold is
       crossed in a tax year (once per year per browser).

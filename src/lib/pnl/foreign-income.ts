@@ -54,21 +54,26 @@ export function foreignIncomeFingerprint(entries: ForeignIncomeEntry[]): string 
   return `fnv1a64:${hash.toString(16).padStart(16, "0")}:${entries.length}`
 }
 
+/** Foreign income is only interest on USD cash and US-stock dividends.
+ * Everything else (EUR cash, crypto and stablecoin rewards, gold, funds,
+ * BIST) never counts. */
+function isForeignIncomePayer(asset: ClassifiableAsset): boolean {
+  if (asset.category === "stock_us") return true
+  return asset.category === "fiat" && assetNativeCurrency(asset) === "USD"
+}
+
 /**
- * Asset ids whose dividend/interest is FOREIGN and NOT withheld at source —
- * i.e. the income compared with the configured yearly Turkish declaration
- * threshold. Foreign is proxied as "native currency is not TRY";
- * withheld-at-source assets (a PPF,
- * with at_source_tax_rate) are excluded because their tax is already taken.
+ * Asset ids whose dividend/interest is compared with the configured yearly
+ * Turkish declaration threshold: USD cash (interest) and US stocks
+ * (dividends), unless tax was withheld at source (at_source_tax_rate set).
  */
 export function foreignDeclarableAssetIds(
   assets: ClassifiableAsset[],
 ): Set<string> {
   const ids = new Set<string>()
   for (const a of assets) {
-    const foreign = assetNativeCurrency(a) !== "TRY"
     const withheld = a.at_source_tax_rate != null
-    if (foreign && !withheld) ids.add(a.id)
+    if (isForeignIncomePayer(a) && !withheld) ids.add(a.id)
   }
   return ids
 }

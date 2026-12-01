@@ -35,6 +35,10 @@ The migration creates schema only and does not insert or mutate portfolio data.
   transaction id/date, received and related assets, platform, type, original
   total/currency, and converted TRY result. It detects input changes; the amount
   comparison remains the authoritative monetary check.
+- `foreignDeclarableAssetIds` is a whitelist: `stock_us` assets and the USD
+  `fiat` row, minus any asset with `at_source_tax_rate`. Classification uses the
+  payer (`related_asset_id ?? asset_id`), so a US dividend paid into USD cash
+  counts as the stock's.
 - `related_asset_id ?? asset_id` supplies the payer label. Transaction links
   keep `asset_id` (the received cash asset) and add exact day, platform, and type
   filters so the target log contains the relevant payment.

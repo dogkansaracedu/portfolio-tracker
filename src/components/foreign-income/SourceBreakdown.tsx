@@ -45,8 +45,8 @@ export function SourceBreakdown({ entries, platforms, year }: Props) {
       <CardHeader>
         <CardTitle>Recorded by source</CardTitle>
         <CardDescription>
-          Only non-TRY dividend and interest payments without at-source tax are
-          included.
+          Only USD cash interest and US stock dividends without at-source tax
+          are included.
         </CardDescription>
       </CardHeader>
       <CardContent>

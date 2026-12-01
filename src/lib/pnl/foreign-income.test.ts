@@ -16,12 +16,30 @@ const assets = [
 ]
 
 describe("foreignDeclarableAssetIds", () => {
-  it("includes foreign (non-TRY) assets with no at-source tax; excludes TRY + withheld", () => {
+  it("includes only USD cash and US stocks; excludes TRY + withheld", () => {
     const ids = foreignDeclarableAssetIds(assets)
     expect(ids.has("us")).toBe(true)
     expect(ids.has("usdcash")).toBe(true)
     expect(ids.has("ppf")).toBe(false) // withheld at source
     expect(ids.has("bist")).toBe(false) // TRY / domestic
+  })
+
+  it("excludes EUR cash, crypto, stablecoins and gold", () => {
+    const ids = foreignDeclarableAssetIds([
+      { id: "eur", category: "fiat", ticker: "EUR", at_source_tax_rate: null },
+      { id: "btc", category: "crypto", ticker: "BTC", at_source_tax_rate: null },
+      { id: "usdt", category: "crypto", ticker: "USDT", at_source_tax_rate: null },
+      { id: "xaut", category: "gold", ticker: "XAUT", at_source_tax_rate: null },
+      { id: "gram", category: "gold", ticker: "XAU_GRAM", at_source_tax_rate: null },
+    ])
+    expect(ids.size).toBe(0)
+  })
+
+  it("excludes a US stock with tax withheld at source", () => {
+    const ids = foreignDeclarableAssetIds([
+      { id: "w", category: "stock_us", ticker: "KO", at_source_tax_rate: 0.15 },
+    ])
+    expect(ids.size).toBe(0)
   })
 })
 

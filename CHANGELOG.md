@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.29.1] — 2026-12-01
+- **Foreign income counts only USD cash interest and US stock dividends.**
+  Crypto and stablecoin rewards, gold, EUR cash, funds and BIST income no
+  longer enter the total. Saved checks will ask for a review once.
+
 ## [0.29.0] — 2026-12-01
 - **Audit log.** Every insert, edit and delete of a transaction or interest
   position is now recorded by the database with the row before and after,

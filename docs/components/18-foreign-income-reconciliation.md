@@ -22,8 +22,11 @@ The component is an audit aid, not tax advice and not a tax filing surface.
 ## Rules
 
 1. The app total is always re-derived from dividend and interest transactions
-   for the selected calendar year. Only foreign/non-TRY assets with no recorded
-   at-source tax are included.
+   for the selected calendar year. Only
+   [foreign-declarable income](GLOSSARY.md#foreign-declarable-income) is
+   included: interest on USD cash and US-stock dividends with no recorded
+   at-source tax. Crypto, stablecoins, gold, EUR cash, funds and BIST never
+   count.
 2. The user can select the current year, previous year, or any year represented
    by eligible payments. The URL carries `?year=` so the view is shareable.
 3. Legal thresholds are year-specific. Known values are shown; an unknown year

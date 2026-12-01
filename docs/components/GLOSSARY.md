@@ -324,8 +324,10 @@ the held position — its unrealized gain plus the realized gains booked on it).
 tax accrual.
 
 ### Foreign-declarable income
-Dividend / interest from a non-TRY asset with no [at-source tax](#at-source-tax);
-the income that counts toward the Turkish 22,000 TL declaration threshold. A
+Interest on USD cash and dividends from US stocks, with no
+[at-source tax](#at-source-tax); the income that counts toward the Turkish
+declaration threshold. Nothing else counts: EUR cash, crypto and stablecoin
+rewards, gold (tokenized or physical), funds and BIST income are excluded. A
 reporting figure, not part of the money-weighted total.
 
 ### Daily return

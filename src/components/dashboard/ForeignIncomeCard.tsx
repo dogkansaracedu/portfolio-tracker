@@ -137,7 +137,7 @@ export default function ForeignIncomeCard() {
             ? "The total could not be verified because a required data source failed to load."
             : threshold === null
               ? "The legal threshold for this tax year has not been configured. Review the recorded payments directly."
-              : `Foreign (non-TRY) dividends + interest are compared with the ${formatCurrency(threshold, "TRY")} threshold. PPF and other at-source-taxed income are excluded.`}
+              : `USD cash interest + US stock dividends are compared with the ${formatCurrency(threshold, "TRY")} threshold. Crypto, gold and at-source-taxed income are excluded.`}
         </p>
         <Link
           to="/foreign-income"
