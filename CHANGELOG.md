@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.29.0] — 2026-12-01
+- **Audit log.** Every insert, edit and delete of a transaction or interest
+  position is now recorded by the database with the row before and after,
+  when, and who made it. Nobody can edit or delete the log from the app.
+
 ## [0.28.1] — 2026-11-29
 - **Automatic interest is booked once a month.** It is still calculated day by
   day with daily withholding, but lands as one transaction on the month's last

@@ -106,6 +106,14 @@ Historical FX **by date**: `usd_try`, `eur_try`, `eur_usd`, `gold_gram_try`. USD
 the [anchor](#usd-anchor); a transaction's native price is converted to USD using
 the rate on (or just before) its date.
 
+### Audit log
+Append-only history of every change to a user's [transactions](#transaction)
+and interest positions: the row before and after, when, and who made it (the
+signed-in user, the system, or a direct database session). Written only by the
+database itself; the owner can read their own entries, nobody can edit or
+delete them. [Holdings](#holding) are not logged — they are derived from
+transactions.
+
 ### Relationships
 - An **Asset** has many **Holdings** (one per platform it sits on) and many
   **Transactions**.
