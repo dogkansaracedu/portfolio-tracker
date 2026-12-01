@@ -202,7 +202,7 @@ asset count sit in the label column. Both groupings and both return modes.
 Component 12) ·
 Platform (per-platform dots/names, truncating rather than widening the table;
 hidden meaning when grouped by platform) ·
-Quantity (decimals per category) · Bought ([paid cost](GLOSSARY.md#paid-cost)
+Quantity (decimals per category; a stablecoin reads like cash, at most 2) · Bought ([paid cost](GLOSSARY.md#paid-cost)
 per unit, asset-native with the USD equivalent on a **second line** where
 applicable — so quantity × Bought, Value and Gain reconcile) · Price (current
 unit price, same two-line treatment) · Value (bold) · **Return**

@@ -10,9 +10,9 @@
   boundary.
 - Data via the shared context-backed hooks (`useAssets`, `useHoldings`,
   `usePrices`, `usePnL`, `useSnapshots`) — same sources as the Portfolio page,
-  so figures can't drift. The inline transaction list reuses the Transactions
-  page's server-filtered fetch (`useTransactions({ assetId })`), the accepted
-  per-page pattern there.
+  so figures can't drift. The inline transaction list is the Transactions
+  page's view-model, `useTransactionLog({ assetId })` (scoped mode — see
+  [09 technical](09-transactions-page.md)), the accepted per-page pattern there.
 - **No new P&L math** — the page is a view-model composition of `AssetPnL`,
   `HoldingPnL`, `computeDailyReturn`, `computeIncomeUsd`, and snapshot
   `breakdown.by_asset` entries.
@@ -48,20 +48,19 @@
 
 ### Reused as-is
 
-- `TransactionList` + `useRealizedPnL` + `fetchLinkedChildrenForParents`
-  (childMap) — identical composition to `TransactionsPage`, filtered to the
-  asset, newest first. The rows are piped through
-  `collapseLinkedTransferIns` then `dropCashLegs`
-  (`src/components/transactions/transactionRowModel.ts`) before rendering:
-  transfer pairs fold into one row, and the trades' auto-generated
-  `cash_credit`/`cash_debit` children are removed. `dropCashLegs` filters on
-  `CASH_LEG_TYPES` (`src/lib/constants/transaction-types.ts`); the ordering
-  matters only for readability — the two filters are disjoint. The result then
-  goes through `hideInterestRows(rows, showInterest)` (no type filter on this
-  page); `showInterest` is local `useState(false)` — the page has no URL filter
-  state — and the shared `InterestToggle` sits in a `flex justify-between` row
-  with the "Transactions" `h2`. Like `dropCashLegs`, it filters the rendered
-  list only.
+- `useTransactionLog({ assetId })` + `TransactionFilters` + `TransactionList`
+  + `useRealizedPnL` + `fetchLinkedChildrenForParents` (childMap) — the same
+  composition as `TransactionsPage`, minus `TransactionSummary`. The scoped
+  hook fixes the asset (a URL `assetId` is ignored), defaults to all time
+  (writes no default params), and runs `dropCashLegs` (on `CASH_LEG_TYPES`,
+  `src/lib/constants/transaction-types.ts`) before the type filter,
+  `hideInterestRows` and `collapseLinkedTransferIns` — so the trades'
+  `cash_credit`/`cash_debit` children never show here. `TransactionFilters`
+  gets `showAssetFilter={false}`, `defaultDatePreset` from the hook (`"all"` when scoped, so the phone
+  "Filters (n)" badge reads 0 on a fresh visit) and `platformIds` = the set of
+  `platform_id`s on this asset's rows in `useTransactionData().transactions`.
+  Filter state lives in this page's URL search params (`/assets/:id?…`). All of
+  it filters the rendered list only; `useAssetDetail` reads the full history.
 - `TimeRangeSelector`, `AssetIcon`, `gainLossClass` / `formatSignedCurrency` /
   `formatSignedPercent` / `formatCurrency` / `obfuscate` from `@/lib/prices`,
   `assetNativeCurrency`.

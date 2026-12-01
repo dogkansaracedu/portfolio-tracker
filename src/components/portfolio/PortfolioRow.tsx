@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { useTransactionModal } from "@/contexts/TransactionContext"
 import { useDisplayMoney } from "@/hooks/useDisplayMoney"
 import {
+  formatAmount,
   formatCurrency,
   formatCryptoAmount,
   formatSignedPercent,
@@ -15,7 +16,7 @@ import {
 } from "@/lib/prices"
 import type { EnrichedAsset, ReturnMode } from "@/hooks/usePortfolio"
 import type { DisplayCurrency } from "@/lib/constants/currencies"
-import { assetNativeCurrency } from "@/lib/constants/assets"
+import { assetNativeCurrency, isStablecoin } from "@/lib/constants/assets"
 import { DISPLAY_LOCALE } from "@/lib/constants/app"
 import { ADD_TRANSACTION_LABEL } from "@/lib/constants/transaction-types"
 import { AssetIcon } from "@/components/common/AssetIcon"
@@ -29,7 +30,13 @@ interface PortfolioRowProps {
   nested?: boolean
 }
 
-function formatQuantity(balance: number, category: string): string {
+function formatQuantity(
+  balance: number,
+  category: string,
+  ticker: string,
+): string {
+  if (isStablecoin({ category, ticker }))
+    return formatAmount(balance, category, ticker)
   if (category === "crypto") return formatCryptoAmount(balance)
   if (category === "fiat")
     return new Intl.NumberFormat(DISPLAY_LOCALE, {
@@ -211,7 +218,7 @@ export function PortfolioRow({
       </TableCell>
 
       <TableCell className="text-right tabular-nums">
-        {o(formatQuantity(asset.totalBalance, asset.category))}
+        {o(formatQuantity(asset.totalBalance, asset.category, asset.ticker))}
       </TableCell>
 
       <TableCell className="text-right tabular-nums text-muted-foreground">
@@ -356,7 +363,7 @@ export function PortfolioRowCard({
             </span>
             <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
               <span className="tabular-nums">
-                {o(formatQuantity(asset.totalBalance, asset.category))} @{" "}
+                {o(formatQuantity(asset.totalBalance, asset.category, asset.ticker))} @{" "}
                 {costUsdPerUnit == null
                   ? "—"
                   : costNativePerUnit != null

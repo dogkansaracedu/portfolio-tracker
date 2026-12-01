@@ -153,7 +153,7 @@ function AlertBanner({
                   <p className="text-xs opacity-80">
                     {INTEREST_COPY.alertCommittedPrefix}{" "}
                     <span className="tabular-nums">
-                      {formatAmount(position.quantity, asset?.category ?? "")}{" "}
+                      {formatAmount(position.quantity, asset?.category ?? "", ticker)}{" "}
                       {ticker}
                     </span>
                     {rate ? ` · ${rate}` : ""}

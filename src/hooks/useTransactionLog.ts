@@ -5,6 +5,7 @@ import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { normalizeToUsd } from "@/lib/pnl/currency"
 import {
   collapseLinkedTransferIns,
+  dropCashLegs,
   hideInterestRows,
   matchesAnyFilterType,
   transferPairParentIds,
@@ -22,6 +23,9 @@ export interface TransactionLogFilters {
   showInterest?: boolean
 }
 
+/** The date-range presets the filter bar offers. */
+export type DatePreset = "7d" | "30d" | "year" | "all"
+
 export interface TransactionLogSummary {
   count: number
   totalBuyVolume: number
@@ -33,9 +37,21 @@ export function thisYearStartISO(): string {
   return `${new Date().getFullYear()}-01-01`
 }
 
-/** Filters applied on a fresh visit: the current year, rather than the full history. */
-function defaultFilters(): TransactionLogFilters {
-  return { dateFrom: thisYearStartISO() }
+/**
+ * Locks the log to one asset (the Asset detail page). The asset comes from the
+ * caller, never from the URL; the default window is the whole history; and the
+ * trades' auto-generated cash legs are left out, as everywhere on that page.
+ */
+export interface TransactionLogScope {
+  assetId: string
+}
+
+/**
+ * Filters applied on a fresh visit: the current year on the full log, the whole
+ * history when scoped to one asset (its list was always complete).
+ */
+function defaultFilters(scoped = false): TransactionLogFilters {
+  return scoped ? {} : { dateFrom: thisYearStartISO() }
 }
 
 function filtersFromParams(params: URLSearchParams): TransactionLogFilters {
@@ -61,11 +77,12 @@ function filtersToParams(filters: TransactionLogFilters): URLSearchParams {
   return params
 }
 
-export function useTransactionLog() {
+export function useTransactionLog(scope?: TransactionLogScope) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const scopedAssetId = scope?.assetId
 
   // On the first visit with no filters in the URL, default to the current year
-  // so we don't load the entire history. The ref guard ensures this applies
+  // so we don't load the entire history (a scoped log defaults to all time). The ref guard ensures this applies
   // once per mount, so explicitly choosing "All Time" (which also clears the
   // params) doesn't bounce straight back to this year.
   const initialized = useRef(false)
@@ -76,11 +93,13 @@ export function useTransactionLog() {
   // fetch first, then refetch once the param lands — two requests for one view.
   const filters = useMemo(() => {
     const fromParams = filtersFromParams(searchParams)
+    // A scoped log's asset is fixed by the caller; an assetId in the URL is ignored.
+    if (scopedAssetId) fromParams.assetId = undefined
     if (!initialized.current && searchParams.toString() === "") {
-      return { ...fromParams, ...defaultFilters() }
+      return { ...fromParams, ...defaultFilters(Boolean(scopedAssetId)) }
     }
     return fromParams
-  }, [searchParams])
+  }, [searchParams, scopedAssetId])
   const setFilters = (next: TransactionLogFilters) =>
     setSearchParams(filtersToParams(next), { replace: true })
   const { rates, transactions: allTransactions } = useTransactionData()
@@ -92,20 +111,21 @@ export function useTransactionLog() {
   useEffect(() => {
     if (initialized.current) return
     initialized.current = true
-    if (searchParams.toString() === "") {
+    if (searchParams.toString() === "" && !scopedAssetId) {
       setSearchParams(filtersToParams(defaultFilters()), { replace: true })
     }
-  }, [searchParams, setSearchParams])
+  }, [searchParams, setSearchParams, scopedAssetId])
 
   // Pass date, asset, and platform filters to the server query
+  const serverAssetId = scopedAssetId ?? filters.assetId
   const serverFilters = useMemo(
     () => ({
       dateFrom: filters.dateFrom,
       dateTo: filters.dateTo,
-      assetId: filters.assetId,
+      assetId: serverAssetId,
       platformId: filters.platformId,
     }),
-    [filters.dateFrom, filters.dateTo, filters.assetId, filters.platformId],
+    [filters.dateFrom, filters.dateTo, serverAssetId, filters.platformId],
   )
 
   const { transactions: rawTransactions, loading, error, refetch } =
@@ -129,7 +149,9 @@ export function useTransactionLog() {
   // Daily interest rows are then hidden (display only) unless the user turned
   // them on or picked the Interest chip.
   const { transactions, hiddenInterestCount } = useMemo(() => {
-    let result: TransactionWithDetails[] = rawTransactions
+    let result: TransactionWithDetails[] = scopedAssetId
+      ? dropCashLegs(rawTransactions)
+      : rawTransactions
 
     if (filters.types && filters.types.length > 0) {
       result = result.filter((tx) =>
@@ -146,7 +168,13 @@ export function useTransactionLog() {
       transactions: collapseLinkedTransferIns(rows),
       hiddenInterestCount: hiddenCount,
     }
-  }, [rawTransactions, filters.types, filters.showInterest, pairParentIds])
+  }, [
+    rawTransactions,
+    filters.types,
+    filters.showInterest,
+    pairParentIds,
+    scopedAssetId,
+  ])
 
   const summary = useMemo<TransactionLogSummary>(() => {
     let totalBuyVolume = 0
@@ -182,5 +210,15 @@ export function useTransactionLog() {
     summary,
     hiddenInterestCount,
     refetch,
+    /** The window a fresh visit starts with — the filter bar doesn't count it. */
+    defaultDatePreset: (scopedAssetId ? "all" : "year") as DatePreset,
+    /** Whether anything (default window included) narrows the list. */
+    filtered: Boolean(
+      filters.dateFrom ||
+        filters.dateTo ||
+        filters.platformId ||
+        filters.types?.length ||
+        (!scopedAssetId && filters.assetId),
+    ),
   }
 }

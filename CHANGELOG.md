@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.30.0] — 2026-12-02
+- **Asset detail page: filter the transaction list.** Same filters as the
+  Transactions page (date, platform, type, interest), locked to the asset;
+  a fresh visit shows all time and the platform picker lists only the
+  asset's platforms.
+- **Stablecoin quantities read like cash.** USDT/USDC show at most 2
+  decimals instead of 8; an empty filtered list says so.
+
 ## [0.29.1] — 2026-12-01
 - **Foreign income counts only USD cash interest and US stock dividends.**
   Crypto and stablecoin rewards, gold, EUR cash, funds and BIST income no

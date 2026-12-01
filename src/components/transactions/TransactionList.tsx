@@ -10,6 +10,10 @@ import { TransactionRowCard } from "@/components/transactions/TransactionRowCard
 import type { TransactionWithDetails } from "@/lib/queries/transactions"
 import type { RealizedPnLEntry } from "@/lib/pnl/types"
 import type { DisplayCurrency } from "@/lib/constants/currencies"
+import {
+  NO_MATCHING_TRANSACTIONS_LABEL,
+  NO_TRANSACTIONS_LABEL,
+} from "@/lib/constants/transaction-types"
 
 interface Props {
   transactions: TransactionWithDetails[]
@@ -17,6 +21,8 @@ interface Props {
   currency: DisplayCurrency
   childMap?: Map<string, TransactionWithDetails>
   realizedByTx?: Map<string, RealizedPnLEntry>
+  /** True when filters narrowed the list, so an empty list reads as "no match". */
+  filtered?: boolean
 }
 
 export function TransactionList({
@@ -25,6 +31,7 @@ export function TransactionList({
   currency,
   childMap,
   realizedByTx,
+  filtered = false,
 }: Props) {
   if (loading) {
     return (
@@ -37,7 +44,7 @@ export function TransactionList({
   if (transactions.length === 0) {
     return (
       <div className="flex items-center justify-center py-12 text-muted-foreground">
-        No transactions yet.
+        {filtered ? NO_MATCHING_TRANSACTIONS_LABEL : NO_TRANSACTIONS_LABEL}
       </div>
     )
   }

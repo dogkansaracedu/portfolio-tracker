@@ -1,5 +1,6 @@
 import { CURRENCY_CONFIG, DECIMALS, getAmountDecimals } from "@/lib/config"
 import { DISPLAY_LOCALE } from "@/lib/constants/app"
+import { isStablecoin } from "@/lib/constants/assets"
 import type { FiatCurrency } from "@/lib/constants/currencies"
 import type { StalenessLevel } from "@/lib/constants/prices"
 import type { PriceCache, ExchangeRate } from "@/types/database"
@@ -199,9 +200,18 @@ export function formatCryptoAmount(value: number): string {
 
 /**
  * Format an asset quantity using the appropriate decimals for its category.
+ * Pass the ticker so a stablecoin (a `crypto` asset that is economically cash)
+ * reads like cash — at most 2 decimals — instead of 8.
  */
-export function formatAmount(value: number, category: string): string {
-  const decimals = getAmountDecimals(category)
+export function formatAmount(
+  value: number,
+  category: string,
+  ticker?: string,
+): string {
+  const decimals =
+    ticker !== undefined && isStablecoin({ category, ticker })
+      ? DECIMALS.stablecoinAmount
+      : getAmountDecimals(category)
   return new Intl.NumberFormat(DISPLAY_LOCALE, {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimals,

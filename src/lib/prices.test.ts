@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { priceMapsEqual, ratesEqual } from "@/lib/prices"
+import { formatAmount, priceMapsEqual, ratesEqual } from "@/lib/prices"
 import type { PriceCache, ExchangeRate } from "@/types/database"
 
 // These two equality helpers back the price store's no-op-`setState` guard:
@@ -84,5 +84,15 @@ describe("ratesEqual", () => {
     expect(ratesEqual(rate(), rate({ usd_try: 33 }))).toBe(false)
     expect(ratesEqual(rate(), rate({ gold_gram_try: 2501 }))).toBe(false)
     expect(ratesEqual(rate(), rate({ date: "2026-06-16" }))).toBe(false)
+  })
+})
+
+describe("formatAmount", () => {
+  it("shows a stablecoin like cash, at most 2 decimals", () => {
+    expect(formatAmount(3201.16483153, "crypto", "USDT")).toBe("3,201.16")
+    expect(formatAmount(1013.39449777, "crypto", "USDC")).toBe("1,013.39")
+  })
+  it("keeps 8 decimals for other crypto", () => {
+    expect(formatAmount(0.00004349, "crypto", "BTC")).toBe("0.00004349")
   })
 })

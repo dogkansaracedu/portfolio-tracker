@@ -19,6 +19,8 @@ export const DECIMALS = {
   stockAmount: 2,
   /** Fiat quantity display: 1,500 */
   fiatAmount: 0,
+  /** Stablecoin quantity display (economically cash): up to 1,013.39 */
+  stablecoinAmount: 2,
   /**
    * Percentage display: 12.34%. One precision per figure type, app-wide:
    * a **return %** (unrealized, realized, daily, MWR cumulative) is always

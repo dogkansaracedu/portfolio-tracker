@@ -44,7 +44,9 @@
   they use the modal; see gotchas.)
 
 **Components** (`src/components/transactions/`)
-- `TransactionList.tsx` — branches desktop `Table` (`hidden xl:block`) vs card list
+- `TransactionList.tsx` — empty copy from `NO_MATCHING_TRANSACTIONS_LABEL` when the
+  `filtered` prop (from `useTransactionLog().filtered`) is set, else
+  `NO_TRANSACTIONS_LABEL`. Branches desktop `Table` (`hidden xl:block`) vs card list
   (`xl:hidden`); maps rows, joining `childMap.get(tx.id)` and
   `realizedByTx.get(tx.id)` per row. The `xl` split matches `PortfolioTable`: the
   eight columns need ~930px and below 1280 the shell leaves at most 736px beside
@@ -70,6 +72,9 @@
   this. Header copies sit above the body cells (`z-30` vs `z-10`).
 - `TransactionFilters.tsx` — date presets + two `Calendar` popovers, asset `Select`,
   platform `Select`, and the type chips; pushes changes through `onFiltersChange`.
+  Optional props for the Asset detail page: `showAssetFilter` (hides the asset
+  `Select`), `defaultDatePreset` (the window that doesn't count towards the
+  badge; default `"year"`), `platformIds` (limits the platform `Select`).
   The three rows sit inside the shared `common/Disclosure` with
   `triggerClassName="sm:hidden"` / `contentClassName="… sm:block"`, so below `sm`
   they collapse behind `Filters (n)` (`activeFilterCount` = asset + platform +
@@ -127,7 +132,10 @@
   `TransactionRowCard.tsx` (mobile card — same pair rendering as the table row).
 
 **Hooks** (`src/hooks/`)
-- `useTransactionLog.ts` — the page's view-model. Reads/writes filters via URL search
+- `useTransactionLog.ts` — the page's view-model (also the Asset detail list's:
+  `useTransactionLog({ assetId })` is **scoped mode** — asset fixed by the caller,
+  URL `assetId` ignored, no default window and no default params written,
+  `dropCashLegs` applied before the type filter). Reads/writes filters via URL search
   params (`useSearchParams`); first visit with empty params defaults to `dateFrom = Jan
   1 this year` (`thisYearStartISO`) behind a `useRef` once-guard so picking "All Time"
   doesn't bounce back. The default is applied **synchronously in the `filters` memo on

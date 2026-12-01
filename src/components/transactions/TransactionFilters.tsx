@@ -29,13 +29,12 @@ import {
 } from "@/lib/constants/transaction-types"
 import {
   thisYearStartISO,
+  type DatePreset,
   type TransactionLogFilters,
 } from "@/hooks/useTransactionLog"
 import { DISPLAY_LOCALE } from "@/lib/constants/app"
 
-type DatePreset = "7d" | "30d" | "year" | "all"
-
-/** What `defaultFilters()` in `useTransactionLog` applies on a fresh visit. */
+/** What `defaultFilters()` in `useTransactionLog` applies on a fresh visit to the full log. */
 const DEFAULT_DATE_PRESET: DatePreset = "year"
 
 const DATE_PRESETS: { id: DatePreset; label: string }[] = [
@@ -50,6 +49,12 @@ interface Props {
   onFiltersChange: (filters: TransactionLogFilters) => void
   /** Interest rows the current view hides (they are off by default). */
   hiddenInterestCount: number
+  /** False when the log is already locked to one asset (Asset detail page). */
+  showAssetFilter?: boolean
+  /** The window a fresh visit starts with, so it doesn't count as a filter. */
+  defaultDatePreset?: DatePreset
+  /** Limit the platform picker to these platforms (the ones the asset was on). */
+  platformIds?: ReadonlySet<string>
 }
 
 function formatDateLabel(dateStr: string): string {
@@ -72,9 +77,15 @@ export function TransactionFilters({
   filters,
   onFiltersChange,
   hiddenInterestCount,
+  showAssetFilter = true,
+  defaultDatePreset = DEFAULT_DATE_PRESET,
+  platformIds,
 }: Props) {
   const { assets } = useAssets()
-  const { platforms } = usePlatforms()
+  const { platforms: allPlatforms } = usePlatforms()
+  const platforms = platformIds
+    ? allPlatforms.filter((p) => platformIds.has(p.id))
+    : allPlatforms
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [dateFromOpen, setDateFromOpen] = useState(false)
   const [dateToOpen, setDateToOpen] = useState(false)
@@ -144,10 +155,11 @@ export function TransactionFilters({
 
   // What the phone trigger counts: each chosen asset / platform / type, plus
   // the date window — but only when it is not the default one. A fresh visit
-  // already carries "This Year", and a badge that never reads 0 says nothing
-  // about what the user actually narrowed.
+  // already carries the default window ("This Year" on the full log, "All Time"
+  // on an asset), and a badge that never reads 0 says nothing about what the
+  // user actually narrowed.
   const activeFilterCount =
-    (activePreset === DEFAULT_DATE_PRESET ? 0 : 1) +
+    (activePreset === defaultDatePreset ? 0 : 1) +
     (filters.assetId ? 1 : 0) +
     (filters.platformId ? 1 : 0) +
     (filters.types?.length ?? 0)
@@ -226,44 +238,46 @@ export function TransactionFilters({
       {/* Asset and Platform selects + type chips */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Asset filter */}
-        <Select
-          value={filters.assetId ?? ""}
-          onValueChange={(val: string | null) => {
-            onFiltersChange({
-              ...filters,
-              assetId: val && val !== "" ? val : undefined,
-            })
-          }}
-        >
-          <SelectTrigger className="min-w-[140px]" size="sm">
-            <SelectValue>
-              {(value: string) => {
-                const a = value ? assets.find((x) => x.id === value) : null
-                if (!a) return "All assets"
-                return (
-                  <>
-                    <AssetIcon asset={a} size="sm" />
-                    <span className="truncate">{a.ticker}</span>
-                  </>
-                )
-              }}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="">All assets</SelectItem>
-            {assets.map((asset) => (
-              <SelectItem key={asset.id} value={asset.id} className="py-1.5">
-                <AssetIcon asset={asset} size="sm" />
-                <span className="flex min-w-0 flex-col items-start gap-0">
-                  <span className="leading-4">{asset.ticker}</span>
-                  <span className="max-w-full truncate text-xs leading-4 text-muted-foreground">
-                    {asset.name}
+        {showAssetFilter && (
+          <Select
+            value={filters.assetId ?? ""}
+            onValueChange={(val: string | null) => {
+              onFiltersChange({
+                ...filters,
+                assetId: val && val !== "" ? val : undefined,
+              })
+            }}
+          >
+            <SelectTrigger className="min-w-[140px]" size="sm">
+              <SelectValue>
+                {(value: string) => {
+                  const a = value ? assets.find((x) => x.id === value) : null
+                  if (!a) return "All assets"
+                  return (
+                    <>
+                      <AssetIcon asset={a} size="sm" />
+                      <span className="truncate">{a.ticker}</span>
+                    </>
+                  )
+                }}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All assets</SelectItem>
+              {assets.map((asset) => (
+                <SelectItem key={asset.id} value={asset.id} className="py-1.5">
+                  <AssetIcon asset={asset} size="sm" />
+                  <span className="flex min-w-0 flex-col items-start gap-0">
+                    <span className="leading-4">{asset.ticker}</span>
+                    <span className="max-w-full truncate text-xs leading-4 text-muted-foreground">
+                      {asset.name}
+                    </span>
                   </span>
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
 
         {/* Platform filter */}
         <Select

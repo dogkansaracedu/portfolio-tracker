@@ -25,6 +25,7 @@ export default function TransactionsPage() {
     setFilters,
     summary,
     hiddenInterestCount,
+    filtered,
   } = useTransactionLog()
   const { currency } = useDisplayCurrency()
   const realizedByTx = useRealizedPnL()
@@ -92,6 +93,7 @@ export default function TransactionsPage() {
         currency={currency}
         childMap={childMap}
         realizedByTx={realizedByTx}
+        filtered={filtered}
       />
     </div>
   )

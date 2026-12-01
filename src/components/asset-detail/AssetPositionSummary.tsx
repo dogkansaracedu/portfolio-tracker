@@ -247,7 +247,7 @@ export function AssetPositionSummary({
       {realizedStat}
 
       <Stat label="Quantity">
-        {o(formatAmount(enriched.totalBalance, enriched.category))}
+        {o(formatAmount(enriched.totalBalance, enriched.category, enriched.ticker))}
       </Stat>
 
       {/* Per-unit cost stays in the asset's OWN currency (the asset-native

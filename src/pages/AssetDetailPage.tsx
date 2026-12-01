@@ -2,7 +2,8 @@ import { Suspense, useEffect, useMemo, useState } from "react"
 import { Link, useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { useAssetDetail } from "@/hooks/useAssetDetail"
-import { useTransactions } from "@/hooks/useTransactions"
+import { useTransactionLog } from "@/hooks/useTransactionLog"
+import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { useRealizedPnL } from "@/hooks/useRealizedPnL"
 import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { AssetDetailHeader } from "@/components/asset-detail/AssetDetailHeader"
@@ -12,12 +13,7 @@ import { AssetIncomeCosts } from "@/components/asset-detail/AssetIncomeCosts"
 import { AssetInterestSection } from "@/components/asset-detail/AssetInterestSection"
 import { AssetHistoryChart } from "@/components/charts/LazyChart"
 import { TransactionList } from "@/components/transactions/TransactionList"
-import { InterestToggle } from "@/components/transactions/InterestToggle"
-import {
-  collapseLinkedTransferIns,
-  dropCashLegs,
-  hideInterestRows,
-} from "@/components/transactions/transactionRowModel"
+import { TransactionFilters } from "@/components/transactions/TransactionFilters"
 import {
   fetchLinkedChildrenForParents,
   type TransactionWithDetails,
@@ -29,25 +25,29 @@ export default function AssetDetailPage() {
   const { currency } = useDisplayCurrency()
   const realizedByTx = useRealizedPnL()
 
-  // Same composition as TransactionsPage, server-filtered to this asset.
-  const txFilters = useMemo(() => ({ assetId }), [assetId])
-  const { transactions: rawTransactions, loading: txLoading } =
-    useTransactions(txFilters)
-  // Fold linked transfer pairs into one combined row (both sides share this
-  // asset, so the asset filter always fetches both), then drop the trades'
-  // auto-generated cash legs — on a fiat holding they are the bulk of the list
-  // and carry no context about the trade that produced them.
-  // Daily interest rows are hidden too, unless the user reveals them (local
-  // state: this page has no filter state of its own, so every visit starts
-  // hidden). Display only — useAssetDetail still reads the full history.
-  const [showInterest, setShowInterest] = useState(false)
-  const { rows: transactions, hiddenCount: hiddenInterestCount } = useMemo(
+  // The Transactions page's log and filters, locked to this asset: the whole
+  // history by default, the trades' cash legs left out, interest rows hidden
+  // until revealed. Display only — useAssetDetail still reads the full history.
+  const logScope = useMemo(() => ({ assetId: assetId ?? "" }), [assetId])
+  const {
+    transactions,
+    loading: txLoading,
+    filters,
+    setFilters,
+    hiddenInterestCount,
+    defaultDatePreset,
+    filtered,
+  } = useTransactionLog(logScope)
+  // The platform picker offers only the platforms this asset was ever on.
+  const { transactions: allTransactions } = useTransactionData()
+  const assetPlatformIds = useMemo(
     () =>
-      hideInterestRows(
-        dropCashLegs(collapseLinkedTransferIns(rawTransactions)),
-        showInterest,
+      new Set(
+        allTransactions
+          .filter((t) => t.asset_id === assetId)
+          .map((t) => t.platform_id),
       ),
-    [rawTransactions, showInterest],
+    [allTransactions, assetId],
   )
   const [childMap, setChildMap] = useState<Map<string, TransactionWithDetails>>(
     new Map(),
@@ -121,6 +121,7 @@ export default function AssetDetailPage() {
         <AssetPlatformTable
           slices={detail.platformSlices}
           category={detail.asset.category}
+          ticker={detail.asset.ticker}
         />
       )}
 
@@ -129,12 +130,15 @@ export default function AssetDetailPage() {
       <AssetInterestSection asset={detail.asset} />
 
       <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Transactions</h2>
-          <InterestToggle
-            showInterest={showInterest}
-            hiddenCount={hiddenInterestCount}
-            onChange={setShowInterest}
+        <h2 className="mb-2 text-lg font-semibold">Transactions</h2>
+        <div className="mb-3">
+          <TransactionFilters
+            filters={filters}
+            onFiltersChange={setFilters}
+            hiddenInterestCount={hiddenInterestCount}
+            showAssetFilter={false}
+            defaultDatePreset={defaultDatePreset}
+            platformIds={assetPlatformIds}
           />
         </div>
         <TransactionList
@@ -143,6 +147,7 @@ export default function AssetDetailPage() {
           currency={currency}
           childMap={childMap}
           realizedByTx={realizedByTx}
+          filtered={filtered}
         />
       </div>
     </div>

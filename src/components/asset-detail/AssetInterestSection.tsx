@@ -273,7 +273,7 @@ function PositionCard({
             <div className="text-xs text-muted-foreground">
               {INTEREST_COPY.quantityLabel}{" "}
               <span className="tabular-nums">
-                {formatAmount(position.quantity, asset.category)}{" "}
+                {formatAmount(position.quantity, asset.category, asset.ticker)}{" "}
                 {asset.ticker}
               </span>{" "}
               {INTEREST_COPY.platformLabel} {platformName}

@@ -188,7 +188,8 @@ and portfolio views exactly.
   free date pickers; an asset picker; a platform picker; type chips (toggle on/off) —
   including a **Transfer** chip carrying the same neutral label and colour as the
   combined pair row, sitting right after Deposit and Withdrawal; a "clear filters"
-  affordance when any filter is active.
+  affordance when any filter is active. An empty list says "No transactions match
+  these filters" when anything narrows it, "No transactions yet" otherwise.
 - **Realized P&L.** Rendered only on sell rows, beneath the total: signed amount +
   `%` of cost basis (a return %, so **two decimals** — the app-wide precision for
   return percentages), colored gain/red-loss by the **USD** sign, with the native

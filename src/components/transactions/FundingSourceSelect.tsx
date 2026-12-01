@@ -153,6 +153,7 @@ export function FundingSourceSelect({
     const base = formatAmount(
       bn(balanceFor(source.assetId, source.platformId)).toNumber(),
       category,
+      ticker,
     )
     // For the dropdown's display, show the offset so the user can see the
     // existing child's amount that would be freed if they kept editing on

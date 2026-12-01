@@ -58,7 +58,7 @@ convention as the Portfolio row). Prices come from the same
 source as everywhere else, so the figures here never disagree with the Portfolio
 page.
 
-**Position summary (held assets).** Total quantity (decimals per category),
+**Position summary (held assets).** Total quantity (decimals per category; a stablecoin reads like cash, at most 2),
 current value, average unit cost ([paid cost](GLOSSARY.md#paid-cost) per unit,
 native currency with USD in parens where applicable), the **Total P&L** (below),
 the open position's [gain](GLOSSARY.md#gain) (value − paid cost, amount +
@@ -177,9 +177,20 @@ trail, cash legs included, remains on the Transactions page.
 
 **Interest rows are hidden by default here too.** The asset's daily interest
 rows are left out of the inline list on every visit; a "Show interest (n)"
-control beside the list's heading reveals them (n = how many are hidden) and
-then reads "Hide interest". The choice is not remembered. Display only: the
-income card, realized P&L and balances above still count every interest row.
+control in the filters reveals them (n = how many are hidden) and then reads
+"Hide interest". Display only: the income card, realized P&L and balances
+above still count every interest row.
+
+**Filters — the Transactions page's, locked to this asset.** The inline list
+carries the same filters as the Transactions page, with the same rules (date
+range presets and pickers, platform, type chips matching the *derived* type,
+the interest control, "clear filters", filter state in the page address so a
+filtered view survives reload and can be shared), minus the asset picker: the
+asset is fixed. Two differences, both because the list is one asset's history:
+a fresh visit shows **all time** (not "This Year"), and the platform picker
+offers only the platforms this asset was ever on. Filters change which rows
+show — never the figures above the list, and never a sell's realized P&L,
+which still comes from the full history.
 
 **Consistency rules.** Display-currency toggle and amount obfuscation apply
 exactly as on the Portfolio page (percentages stay visible when amounts are
@@ -254,10 +265,11 @@ session: selected time range, price-series visibility (neither persisted).
   under two-thirds of the card. The tooltip still carries the price.
 - **Income & costs:** small labeled cards (income / taxes / fees), only the
   nonzero ones.
-- **Transactions:** the shared transaction table/cards, newest first, with the
-  trades' cash legs filtered out and interest rows hidden behind a "Show
-  interest (n)" control next to the heading (shown only when there is interest
-  to reveal).
+- **Transactions:** the "Transactions" heading, then the Transactions page's
+  filter block without the asset picker (collapsed behind "Filters (n)" on a
+  phone, always open from small-tablet width up), then the shared transaction
+  table/cards, newest first, with the trades' cash legs filtered out and
+  interest rows hidden behind the "Show interest (n)" control in the filters.
 - **States:** loading skeletons; not-found state with a back link; "not enough
   history" hint under 2 chart points.
 
@@ -298,6 +310,10 @@ session: selected time range, price-series visibility (neither persisted).
       the Transactions page still lists every cash leg.
 - [ ] Interest rows are hidden in the inline list until "Show interest (n)" is
       pressed; the income card is the same either way.
+- [ ] The inline list filters by date range, platform (only this asset's
+      platforms) and type exactly as the Transactions page does; a fresh visit
+      shows all time; the filters survive reload; the figures above the list and
+      every sell's realized P&L are the same with and without a filter.
 - [ ] A sold-out asset renders fully (realized headline, chart, income/costs,
       transactions); an unknown asset id shows the not-found state.
 - [ ] Display currency, obfuscation (percentages stay visible), and gain/loss

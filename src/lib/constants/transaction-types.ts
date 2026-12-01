@@ -175,3 +175,7 @@ export const FILTER_TYPE_DISPLAY: Record<
   ...TRANSACTION_TYPE_DISPLAY,
   [TRANSFER_PAIR_FILTER_TYPE]: TRANSFER_PAIR_DISPLAY,
 }
+
+/** Empty list copy: nothing recorded vs. nothing left after filtering. */
+export const NO_TRANSACTIONS_LABEL = "No transactions yet."
+export const NO_MATCHING_TRANSACTIONS_LABEL = "No transactions match these filters."
