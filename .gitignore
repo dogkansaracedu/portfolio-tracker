@@ -32,3 +32,7 @@ supabase/.temp/
 data-backup/
 
 .vercel
+# Local-only: MCP config (holds a token), review fixture + its generator
+.mcp.json
+supabase/seed-review.sql
+scripts/gen-seed-review.py
