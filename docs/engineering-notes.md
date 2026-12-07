@@ -54,6 +54,7 @@ migration that schedules a job is the one in effect.
 | `daily-interest-booking` | `10 21 * * *` (00:10 Istanbul) | `book-daily-interest` |
 | `daily-benchmark-history` | `30 21 * * *` | `fetch-benchmark-history` |
 | `weekly-campaign-research` | `0 4 * * 1` | `research-campaigns` |
+| `weekly-index-constituents` | `0 2 * * 6` | `fetch-index-constituents` (added 2026-12-07; not yet seen in production `cron.job`) |
 
 The daily snapshot does not refresh prices first. It uses whatever the 20:00
 hourly run wrote, so its prices are up to 55 minutes old, and nothing sends
@@ -107,6 +108,19 @@ unreachable.
   crumb-gated, which is why extended-hours prices come from `includePrePost`
   candles on the chart endpoint; and Yahoo's BIST quotes run about 15 minutes
   late, which is why `paribu_bist` is seeded as the first source.
+
+- **Index member lists (Stock exposure).** Checked 2026-12-07 from a laptop:
+  State Street's SPYM holdings xlsx downloads without auth (sheet 1: "As of
+  DD-Mon-YYYY" in B3, header row with Ticker in B and Weight in E, weight in
+  percent; cash lines have ticker `-`, futures are named "… FUT …"). Nasdaq's
+  `api.nasdaq.com/api/quote/list-type/nasdaq100` returns members with market
+  cap only and repeats Alphabet's company cap on both GOOGL and GOOG — sum it
+  once. Invesco's QQQM holdings download answers 406 to scripts, and Yahoo's
+  `topHoldings` lists only the top 10. Both hosts need a browser User-Agent.
+- **`canonicalTicker` exists twice:** `src/lib/tickers.ts` (asset tickers) and
+  `supabase/functions/_shared/index-constituents/parse.ts` (stored
+  constituents), each with the share-class alias map. Change both together or
+  stocks stop matching.
 
 ## Frontend traps
 

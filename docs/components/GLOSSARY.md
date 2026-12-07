@@ -31,7 +31,9 @@ equities, crypto and tokenized gold, `tcmb` for fiat FX and gram gold, `tefas`
 for Turkish funds, `manual` for hand-entered prices), `price_id` (the identifier that feed uses, e.g. `BTC-USD`,
 `THYAO.IS`; falls back to `ticker` when absent), `icon_url` (optional
 logo override), `is_currency` (true for fiat/cash — these carry
-[Fiat FX P&L](#fiat-fx-pl), not FIFO P&L), `is_active`.
+[Fiat FX P&L](#fiat-fx-pl), not FIFO P&L), `is_active`, `tracks_index`
+(optional, US stocks only: the index an ETF tracks — S&P 500 or Nasdaq-100 —
+so [stock exposure](#stock-exposure) can look through it).
 
 ### Holding
 The balance of one [Asset](#asset) on one [Platform](#platform), in the asset's
@@ -100,6 +102,13 @@ so only assets in the catalog can be watched (adding one is picking it from
 the catalog). Watching never enters holdings, total value, allocation or P&L.
 Its [Price](#price) is the asset's price, shown in the asset's quote currency.
 Its daily figure is the [day change](#day-change).
+
+### Index constituent
+One member of an index the app looks through (S&P 500, Nasdaq-100): ticker,
+name, **weight** (a fraction of the index) and the date the list is as of.
+Global, refreshed weekly; each index's list is replaced as a whole. Tickers are
+stored normalised, with share classes of one company folded into one
+(GOOG → GOOGL). See [Component 20](20-stock-exposure.md).
 
 ### Exchange rate
 Historical FX **by date**: `usd_try`, `eur_try`, `eur_usd`, `gold_gram_try`. USD is
@@ -362,6 +371,17 @@ the Portfolio summary bar.
 
 ### Allocation
 An asset's (or group's) **current value ÷ total portfolio value**, as a percent.
+
+### Stock exposure
+A stock's share of the whole portfolio **including what comes through index
+ETFs** ([Component 20](20-stock-exposure.md)):
+```
+exposure(S) = direct value of S
+            + Σ over ETFs E tracking index I: value(E) × weight(S in I)
+share(S)    = exposure(S) ÷ total value × 100
+```
+Direct = the stock held as itself; "via ETFs" = the sum term. The ETFs are not
+rows of their own unless their index has no [member list](#index-constituent).
 
 ### Admin
 The single account that curates the global [Asset](#asset) catalog. Only the

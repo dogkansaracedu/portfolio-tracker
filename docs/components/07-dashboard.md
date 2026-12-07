@@ -324,6 +324,9 @@ display state.
 - **Top movers:** compact rows — asset icon + ticker, gain amount, return on paid
   cost % (omitted when paid cost ≤ 0); gain/loss colored; empty-state copy when
   none.
+- **Stock exposure:** a card after Currencies, spanning both columns on wide
+  screens — each stock's share including ETF look-through. Specified in
+  [Component 20](20-stock-exposure.md).
 - **Hero:** view-mode switch (Performance | Value), **defaulting to Performance**;
   headline = the portfolio's time-weighted return % in Performance mode, or current
   total value in value mode. In **Performance mode** the chart is a **two-line percent race** — the portfolio's

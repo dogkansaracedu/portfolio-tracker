@@ -9,6 +9,7 @@ import RouteSkeleton from "@/components/layout/RouteSkeleton"
 import PlatformBreakdown from "@/components/dashboard/PlatformBreakdown"
 import CurrencyBreakdown from "@/components/dashboard/CurrencyBreakdown"
 import TopMovers from "@/components/dashboard/TopMovers"
+import StockExposure from "@/components/dashboard/StockExposure"
 import ForeignIncomeCard from "@/components/dashboard/ForeignIncomeCard"
 import { InterestAlerts } from "@/components/dashboard/InterestAlerts"
 import FinancialOverview from "@/components/dashboard/FinancialOverview"
@@ -71,6 +72,7 @@ export default function DashboardPage() {
     byPlatform,
     byCurrency,
     topMovers,
+    stockExposure,
     snapshots,
     intradaySnapshots,
     usdTry,
@@ -165,6 +167,11 @@ export default function DashboardPage() {
           <div className="snap-start">
             <CurrencyBreakdown byCurrency={byCurrency} />
           </div>
+          {stockExposure.rows.length > 0 && (
+            <div className="snap-start md:col-span-2">
+              <StockExposure exposure={stockExposure} />
+            </div>
+          )}
           <div className="snap-start md:col-span-2">
             <ForeignIncomeCard />
           </div>

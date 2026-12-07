@@ -1,0 +1,149 @@
+{
+ "data": {
+  "totalrecords": 12,
+  "limit": 101,
+  "offset": 0,
+  "date": "Dec 7, 2026 12:00 PM",
+  "data": {
+   "asOf": null,
+   "headers": {
+    "symbol": "Symbol",
+    "companyName": "Name",
+    "marketCap": "Market Cap",
+    "lastSalePrice": "Last Sale",
+    "netChange": "Net Change",
+    "percentageChange": "Percentage Change"
+   },
+   "rows": [
+    {
+     "symbol": "AAPL",
+     "sector": "",
+     "companyName": "Apple Inc. Common Stock",
+     "marketCap": "5,043,393,763,100",
+     "lastSalePrice": "$346.51",
+     "netChange": "$0.64",
+     "percentageChange": "+0.19%",
+     "deltaIndicator": "up"
+    },
+    {
+     "symbol": "MSFT",
+     "sector": "",
+     "companyName": "Microsoft Corporation Common Stock",
+     "marketCap": "3,369,375,861,161",
+     "lastSalePrice": "$452.56",
+     "netChange": "$2.56",
+     "percentageChange": "+0.57%",
+     "deltaIndicator": "up"
+    },
+    {
+     "symbol": "COST",
+     "sector": "",
+     "companyName": "Costco Wholesale Corporation Common Stock",
+     "marketCap": "490,225,136,212",
+     "lastSalePrice": "$1,106.74",
+     "netChange": "$1.70",
+     "percentageChange": "+0.15%",
+     "deltaIndicator": "up"
+    },
+    {
+     "symbol": "AMZN",
+     "sector": "",
+     "companyName": "Amazon.com, Inc. Common Stock",
+     "marketCap": "2,764,270,676,546",
+     "lastSalePrice": "$256.18",
+     "netChange": "$1.66",
+     "percentageChange": "+0.65%",
+     "deltaIndicator": "up"
+    },
+    {
+     "symbol": "NVDA",
+     "sector": "",
+     "companyName": "NVIDIA Corporation Common Stock",
+     "marketCap": "3,172,765,000,000",
+     "lastSalePrice": "$130.97",
+     "netChange": "$7.84",
+     "percentageChange": "-5.65%",
+     "deltaIndicator": "down"
+    },
+    {
+     "symbol": "AMD",
+     "sector": "",
+     "companyName": "Advanced Micro Devices, Inc. Common Stock",
+     "marketCap": "707,852,132,234",
+     "lastSalePrice": "$426.43",
+     "netChange": "$24.71",
+     "percentageChange": "-5.48%",
+     "deltaIndicator": "down"
+    },
+    {
+     "symbol": "NFLX",
+     "sector": "",
+     "companyName": "Netflix, Inc. Common Stock",
+     "marketCap": "240,836,014,211",
+     "lastSalePrice": "$58.825",
+     "netChange": "$0.845",
+     "percentageChange": "+1.46%",
+     "deltaIndicator": "up"
+    },
+    {
+     "symbol": "GOOGL",
+     "sector": "",
+     "companyName": "Alphabet Inc. Class A Common Stock",
+     "marketCap": "3,559,973,580,000",
+     "lastSalePrice": "$289.30",
+     "netChange": "$4.13",
+     "percentageChange": "+1.45%",
+     "deltaIndicator": "up"
+    },
+    {
+     "symbol": "AVGO",
+     "sector": "",
+     "companyName": "Broadcom Inc. Common Stock",
+     "marketCap": "1,472,569,340,755",
+     "lastSalePrice": "$310.02",
+     "netChange": "$7.16",
+     "percentageChange": "-2.26%",
+     "deltaIndicator": "down"
+    },
+    {
+     "symbol": "TSLA",
+     "sector": "",
+     "companyName": "Tesla, Inc. Common Stock",
+     "marketCap": "1,453,040,935,914",
+     "lastSalePrice": "$367.205",
+     "netChange": "$43.445",
+     "percentageChange": "-10.58%",
+     "deltaIndicator": "down"
+    },
+    {
+     "symbol": "META",
+     "sector": "",
+     "companyName": "Meta Platforms, Inc. Class A Common Stock",
+     "marketCap": "1,676,843,137,143",
+     "lastSalePrice": "$654.02",
+     "netChange": "$28.32",
+     "percentageChange": "+4.53%",
+     "deltaIndicator": "up"
+    },
+    {
+     "symbol": "GOOG",
+     "sector": "",
+     "companyName": "Alphabet Inc. Class C Capital Stock",
+     "marketCap": "3,514,055,490,000",
+     "lastSalePrice": "$285.36",
+     "netChange": "$3.83",
+     "percentageChange": "+1.36%",
+     "deltaIndicator": "up"
+    }
+   ]
+  },
+  "filters": null,
+  "title": null
+ },
+ "message": null,
+ "status": {
+  "rCode": 200,
+  "bCodeMessage": null,
+  "developerMessage": null
+ }
+}

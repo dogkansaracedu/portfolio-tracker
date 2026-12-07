@@ -395,6 +395,12 @@ verify_jwt = false
 [functions.fetch-benchmark-history]
 verify_jwt = false
 
+# Weekly index constituent refresh (S&P 500 via the SSGA SPYM file, Nasdaq-100
+# via Nasdaq's list) into `index_constituents`. Accepts only X-Cron-Token (the
+# weekly cron) or a signed-in user; the anon key gets 401.
+[functions.fetch-index-constituents]
+verify_jwt = false
+
 # Price refresh. Called by the frontend's live poll (signed-in user — gets a
 # throttled, cadence-limited refresh) and by the crons (X-Cron-Token, which
 # unlocks `force` + the snapshot chains). Anyone else gets 401. Caller cannot

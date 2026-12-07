@@ -76,6 +76,7 @@ describe("InterestAlerts", () => {
         is_currency: false,
         is_active: true,
         at_source_tax_rate: null,
+        tracks_index: null,
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
       },
