@@ -12,6 +12,7 @@ import { Trash2 } from "lucide-react"
 import { useTransactionsSheetState } from "./useTransactionsSheetState"
 import type { SheetRow } from "./types"
 import { validateRow } from "./validation"
+import { buildBulkPayload } from "@/lib/transactions/importRows"
 import { isNewAssetSentinel } from "./sentinel"
 import { autoResolveSentinels } from "./autoResolveSentinels"
 import { ResolveAssetsStepper } from "./ResolveAssetsStepper"
@@ -793,34 +794,6 @@ function buildPayload(row: SheetRow): Omit<TransactionInsert, "user_id"> {
     related_asset_id: row.relatedAssetId ?? null,
     linked_tx_id: null,
     notes: row.notes || null,
-  }
-}
-
-/** Payload shape for the bulk_insert_transactions RPC. Same field set as
- *  buildPayload but uses string-encoded numerics so BigNumber precision
- *  survives the JSONB roundtrip (Postgres numeric parses strings cleanly
- *  but JS Number can lose tail digits past ~15 sig figs). */
-function buildBulkPayload(row: SheetRow): BulkInsertRow {
-  const amount = bn(row.amount)
-  const unitPrice = bn(row.unitPrice || "0")
-  const totalCost = amount.times(unitPrice)
-  const fee = row.fee ? bn(row.fee) : bn(0)
-  return {
-    asset_id: row.assetId,
-    platform_id: row.platformId,
-    type: row.type,
-    date: localDayAsUtcMidnight(row.date),
-    amount: amount.toFixed(),
-    unit_price: unitPrice.toFixed(),
-    price_currency: row.priceCurrency,
-    total_cost: totalCost.toFixed(),
-    fee: fee.toFixed(),
-    fee_currency: row.fee ? row.priceCurrency : null,
-    related_asset_id: row.relatedAssetId ?? null,
-    notes: row.notes || null,
-    // Bulk buys debit cash on their own platform so portfolio totals
-    // don't inflate; sells already auto-credit cash in the RPC.
-    funding_platform_id: row.type === "buy" ? row.platformId : null,
   }
 }
 

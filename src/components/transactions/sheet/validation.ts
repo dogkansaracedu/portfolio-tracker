@@ -1,17 +1,9 @@
-import { bn } from "@/lib/config"
+import { bn, homeDayIso } from "@/lib/config"
 import { USER_PICKABLE_TYPES } from "@/lib/constants/transaction-types"
 import { SUPPORTED_FIAT_CURRENCIES } from "@/lib/constants/currencies"
 import type { SheetField, SheetRow } from "./types"
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
-
-function todayLocalIso(): string {
-  const d = new Date()
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, "0")
-  const day = String(d.getDate()).padStart(2, "0")
-  return `${y}-${m}-${day}`
-}
 
 export function validateField(
   field: SheetField,
@@ -22,7 +14,8 @@ export function validateField(
     case "date": {
       if (!value) return "Date is required"
       if (!ISO_DATE_RE.test(value)) return "Use YYYY-MM-DD"
-      if (value > todayLocalIso()) return "Date is in the future"
+      // Home-timezone day, so the MCP server (UTC) and the browser agree.
+      if (value > homeDayIso()) return "Date is in the future"
       return null
     }
     case "assetId":

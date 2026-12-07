@@ -1,6 +1,11 @@
 import Papa from "papaparse"
-import { DEFAULT_CURRENCY, SUPPORTED_FIAT_CURRENCIES } from "@/lib/constants/currencies"
-import { USER_PICKABLE_TYPES } from "@/lib/constants/transaction-types"
+import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
+import {
+  buildAssetLookup,
+  buildPlatformLookup,
+  normalizeCurrency,
+  normalizeType,
+} from "@/lib/transactions/importRows"
 import type { Asset, Platform, TransactionType } from "@/types/database"
 
 /** A parsed-but-not-yet-committed row. Unknown fields stay empty; the user
@@ -46,31 +51,6 @@ const HEADER_ALIASES: Record<ParsedRowColumn, string[]> = {
   notes: ["notes", "note", "memo", "açıklama", "description"],
 }
 
-const TYPE_ALIASES: Record<string, TransactionType> = {
-  buy: "buy",
-  bought: "buy",
-  purchase: "buy",
-  alış: "buy",
-  alis: "buy",
-  sell: "sell",
-  sold: "sell",
-  satış: "sell",
-  satis: "sell",
-  transfer_in: "transfer_in",
-  "transfer in": "transfer_in",
-  deposit: "transfer_in",
-  transfer_out: "transfer_out",
-  "transfer out": "transfer_out",
-  withdrawal: "transfer_out",
-  withdraw: "transfer_out",
-  dividend: "dividend",
-  div: "dividend",
-  temettü: "dividend",
-  temettu: "dividend",
-  interest: "interest",
-  faiz: "interest",
-  fee: "fee",
-}
 
 function indexHeaders(headers: string[]): Partial<Record<ParsedRowColumn, number>> {
   const map: Partial<Record<ParsedRowColumn, number>> = {}
@@ -135,27 +115,6 @@ function normalizeNumber(raw: string): string {
     s = s.replace(",", ".")
   }
   return s
-}
-
-function normalizeType(raw: string): TransactionType | null {
-  const key = raw.trim().toLowerCase()
-  const found = TYPE_ALIASES[key]
-  if (found) return found
-  // Some Excel sheets use exact internal value already.
-  if ((USER_PICKABLE_TYPES as readonly string[]).includes(key)) {
-    return key as TransactionType
-  }
-  return null
-}
-
-function normalizeCurrency(raw: string): string {
-  const upper = raw.trim().toUpperCase()
-  if ((SUPPORTED_FIAT_CURRENCIES as readonly string[]).includes(upper)) return upper
-  // Common symbol mappings
-  if (raw.includes("$")) return "USD"
-  if (raw.includes("₺") || /\btl\b/i.test(raw)) return "TRY"
-  if (raw.includes("€")) return "EUR"
-  return ""
 }
 
 /** Returns true if the header row looks like actual column names rather than
@@ -232,15 +191,8 @@ export function parseClipboard(
     }
   }
 
-  const tickerLookup = new Map<string, string>()
-  for (const a of assets) {
-    tickerLookup.set(a.ticker.toLowerCase(), a.id)
-    tickerLookup.set(a.name.toLowerCase(), a.id)
-  }
-  const platformLookup = new Map<string, string>()
-  for (const p of platforms) {
-    platformLookup.set(p.name.toLowerCase(), p.id)
-  }
+  const tickerLookup = buildAssetLookup(assets)
+  const platformLookup = buildPlatformLookup(platforms)
 
   const rows: ParsedRow[] = []
   const unresolvedAssets = new Set<string>()
