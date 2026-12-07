@@ -11,16 +11,20 @@ incomplete — no silent drift between code and docs.
 - `docs/components/NN-name.md` — **behavioral spec**: what the component does, in plain
   terms. Stack-free (no function/file names) — it must hold even if the app were
   rebuilt on a different stack.
-- `docs/components/technical/NN-name.md` — **technical doc**: the implementation
-  (files, functions, data flow). Paired 1:1 with its behavioral spec.
 - `docs/components/GLOSSARY.md` — shared domain terms + canonical formulas. Define a
   term once here and link to it.
+- `docs/engineering-notes.md` — the short list of implementation rules the code cannot
+  state on its own: invariants that span several files, external API traps, scheduled
+  jobs. There is **no per-component technical doc**: how something is built is read
+  from the code.
 
 ### Working rule
-1. **Before a task** — read the behavioral + technical doc for the area you're touching.
-2. **While implementing** — if behaviour or implementation changes, edit the matching
-   doc layer in the same change (behavioral edits stay stack-free; technical edits name
-   the code).
+1. **Before a task** — read the behavioral doc for the area you're touching, and skim
+   `docs/engineering-notes.md`.
+2. **While implementing** — if behaviour changes, edit the behavioral doc in the same
+   change (stack-free). Implementation knowledge goes in a comment at the code it
+   describes; add it to `engineering-notes.md` only when it spans files or lives
+   outside the code. Never document file maps or what a function does.
 3. **Before committing** — re-read the touched docs and confirm they describe the code
    as shipped.
 

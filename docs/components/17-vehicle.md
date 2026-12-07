@@ -1,6 +1,6 @@
 # Component 17: Vehicle — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/17-vehicle.md](technical/17-vehicle.md)
+> Layer: behavioral (tech-agnostic).
 >
 > **Status: built** (v0.16.0; corrected in v0.16.1; grouped plan in v0.17.0;
 > desktop layout in v0.17.1; the periodic service became a first-class thing in

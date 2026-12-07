@@ -1,6 +1,6 @@
 # Component 12: Asset Detail — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/12-asset-detail.md](technical/12-asset-detail.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

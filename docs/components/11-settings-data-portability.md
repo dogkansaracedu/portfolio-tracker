@@ -1,6 +1,6 @@
 # Component 11: Settings & Data Portability — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/11-settings-data-portability.md](technical/11-settings-data-portability.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

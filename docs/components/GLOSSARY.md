@@ -3,7 +3,7 @@
 The shared vocabulary for the component specs. Entities, terms, and formulas are
 defined **here, once**; component behavioral specs link to these anchors and never
 redefine them. Conceptual only — field names appear, but storage types and stack
-choices live in the per-component technical docs. For the P&L rationale in depth,
+choices are read from the code and migrations. For the P&L rationale in depth,
 this glossary links to [P&L Methodology](../pnl-methodology.md) rather than
 restating it.
 

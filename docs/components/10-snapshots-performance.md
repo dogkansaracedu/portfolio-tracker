@@ -1,6 +1,6 @@
 # Component 10: Snapshots & Performance — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/10-snapshots-performance.md](technical/10-snapshots-performance.md)
+> Layer: behavioral (tech-agnostic).
 
 > ⚠️ **PERFORMANCE PAGE FROZEN (2026-08-28).** The Performance page is disabled
 > via `FEATURES.performancePage` (`src/lib/features.ts`): no route, no nav

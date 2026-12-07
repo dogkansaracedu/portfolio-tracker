@@ -1,6 +1,6 @@
 # Component 4: Transaction System — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/04-transaction-system.md](technical/04-transaction-system.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

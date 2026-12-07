@@ -1,7 +1,6 @@
 # Component 18: Foreign-Income Reconciliation — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation →
-> [technical/18-foreign-income-reconciliation.md](technical/18-foreign-income-reconciliation.md)
+> Layer: behavioral (tech-agnostic).
 >
 > **Status: built.**
 

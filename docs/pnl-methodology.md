@@ -23,8 +23,9 @@ Computed in `summarizePnLTotals` (`src/lib/pnl/totals.ts`) as
 `totalCurrentValueUsd − totalInvestedUsd`, where `totalInvestedUsd` comes from
 `computeCurrentInvestedUsd` (`src/lib/performance.ts`). `realized` (FIFO) and
 `unrealized` are **sub-views** of this total (`unrealized = total − realized`); fiat
-holdings carry their FX gain as unrealized (cost basis = net USD deployed into that
-currency, so `value − cost basis` is the FX swing).
+holdings run the same lot engine in fiat mode, so their FX gain is split between
+realized (booked when the currency leaves) and unrealized (on what is still held) —
+see [06 P&L Engine, rule 5](components/06-pnl-engine.md#5-fiat-fx-pl-fiat-mode-fifo).
 
 **One engine, one definition.** All of the above is one pure function,
 `computePortfolioPnL` (`src/lib/pnl/portfolio.ts`); `usePnL` is a thin wrapper over it,

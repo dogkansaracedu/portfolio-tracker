@@ -7,7 +7,7 @@
 > shared file.
 >
 > Stack-free, like the behavioral spec it accompanies:
-> [17-vehicle.md](17-vehicle.md) · [technical](technical/17-vehicle.md)
+> [17-vehicle.md](17-vehicle.md)
 
 Every cost of running a car falls into exactly one of three classes. Two of
 them get a rate; the third deliberately does not.

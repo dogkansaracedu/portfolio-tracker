@@ -1,6 +1,6 @@
 # Component 5: Price Engine — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/05-price-engine.md](technical/05-price-engine.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

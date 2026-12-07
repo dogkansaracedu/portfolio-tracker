@@ -1,6 +1,6 @@
 # Component 19: Watchlist (Takip listesi) — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/19-watchlist.md](technical/19-watchlist.md)
+> Layer: behavioral (tech-agnostic).
 >
 > **Status: built** (v0.26.0; catalog assets only since v0.27.0).
 

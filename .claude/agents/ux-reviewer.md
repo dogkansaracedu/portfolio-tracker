@@ -18,7 +18,7 @@ commits.
 
 ## Pass 1 — Static review (always)
 
-Start by reading the paired behavioral + technical docs in `docs/components/` for
+Start by reading the behavioral docs in `docs/components/` for
 the pages under review — code-vs-spec drift is a first-class finding category and
 historically the richest source of real issues. Then read the relevant components
 under `src/`. Judge against this rubric:

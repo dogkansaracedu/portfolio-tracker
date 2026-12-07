@@ -1,6 +1,6 @@
 # Component 6: P&L Engine — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/06-pnl-engine.md](technical/06-pnl-engine.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

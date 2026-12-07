@@ -1,6 +1,6 @@
 # Component 1: Project Setup — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/01-project-setup.md](technical/01-project-setup.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

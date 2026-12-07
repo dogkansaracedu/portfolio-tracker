@@ -1,6 +1,6 @@
 # Component 15: Campaigns — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/15-campaigns.md](technical/15-campaigns.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

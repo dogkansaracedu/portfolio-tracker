@@ -1,6 +1,6 @@
 # Component 2: Database Schema & Auth — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/02-database-schema-auth.md](technical/02-database-schema-auth.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

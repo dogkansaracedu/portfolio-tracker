@@ -1,5 +1,5 @@
 # Component 3: Platform & Asset Management — Behavioral Spec
-> Layer: behavioral (tech-agnostic). Implementation → [technical/03-platform-asset-management.md](technical/03-platform-asset-management.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 Manage the two reference entities the rest of the app builds on: the **platforms** an investor holds assets on, and the **global assets** they track. This is the CRUD surface for that reference data — it does not record balances or transactions, only the definitions those hang off of.

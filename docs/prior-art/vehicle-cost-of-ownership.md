@@ -519,8 +519,7 @@ none of them has any real-vs-nominal doctrine.
 ## What we decided
 
 **2026-09-04.** Built as **Component 17 — Vehicle**
-([spec](../components/17-vehicle.md) ·
-[technical](../components/technical/17-vehicle.md)), shipped in v0.16.0.
+([spec](../components/17-vehicle.md)), shipped in v0.16.0.
 
 Adopted: AAA's two denominators; Fuelly's 10% proportional window and
 blank-means-ignore; the bound-and-exact-match reset rule; Carfax's forward

@@ -57,10 +57,10 @@ before re-researching the same ground:
 
 - **Campaign platform watch list** (researched 2026-08-17) — which staking/earn
   platforms are accessible and trustworthy for a Turkish resident, with ground
-  URLs, exclusions, and SPK regulatory context. Lives in
-  [`docs/components/technical/15-campaigns.md`](../components/technical/15-campaigns.md)
-  because it is a live config table (`PLATFORM_WATCH_LIST`), not a design input.
-  Left there deliberately — copying it here would create two versions that drift.
+  URLs, exclusions, and SPK regulatory context. Lives in the code as
+  `PLATFORM_WATCH_LIST` (`supabase/functions/_shared/campaigns.ts`) because it
+  is a live config table, not a design input. Left there deliberately — copying
+  it here would create two versions that drift.
 - **Retirement tax rules** — [`docs/retirement-tax-rules.md`](../retirement-tax-rules.md),
   cited primary sources, the only permitted origin for BES/tax rates.
 

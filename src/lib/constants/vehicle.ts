@@ -462,7 +462,7 @@ export const ASSUMED_CONSUMPTION = 6.0
  * redirects to an e-Devlet login, and its public query page is a JSF form
  * requiring a POST with ViewState, with no JSON, no XML and no stable GET.
  * Distributor APIs do exist without a key (Opet publishes plain JSON per
- * province) and would be the real fix; see the component's technical doc.
+ * province) and would be the real fix; see docs/prior-art/vehicle-cost-of-ownership.md.
  *
  * Until then: stored WITH its date, displayed WITH its date and its age, and
  * replaced by the owner's own price the moment one fill records both litres

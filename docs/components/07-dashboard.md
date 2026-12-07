@@ -1,6 +1,6 @@
 # Component 7: Dashboard — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/07-dashboard.md](technical/07-dashboard.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

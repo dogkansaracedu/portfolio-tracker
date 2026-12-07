@@ -1,6 +1,6 @@
 # Component 13: Retirement Planning — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/13-retirement-planning.md](technical/13-retirement-planning.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

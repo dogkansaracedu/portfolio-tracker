@@ -1,6 +1,6 @@
 # Component 9: Transactions Page — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/09-transactions-page.md](technical/09-transactions-page.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

@@ -1,6 +1,6 @@
 # Component 8: Portfolio Page — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/08-portfolio-page.md](technical/08-portfolio-page.md)
+> Layer: behavioral (tech-agnostic).
 
 ## Purpose
 

@@ -8,7 +8,7 @@ export const FEATURES = {
    * nav entry are gated on this flag; the page's code
    * (`src/pages/PerformancePage.tsx`, `src/hooks/usePerformance.ts`,
    * `src/components/performance/*`) and its docs
-   * (`docs/components/{,technical/}10-snapshots-performance.md`) are FROZEN:
+   * (`docs/components/10-snapshots-performance.md`) are FROZEN:
    * deliberately left stale, exempt from maintenance and doc-sync until this
    * flag is turned back on. Snapshot infrastructure itself (cron, storage,
    * the dashboard's consumption of snapshots) is NOT part of the freeze.

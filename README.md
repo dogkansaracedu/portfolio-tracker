@@ -78,7 +78,8 @@ supabase/
   config.toml        # Supabase CLI config (verify_jwt, auth, etc.)
 
 docs/
-  components/                        # Behavioral specs + technical docs + GLOSSARY (source of truth)
+  components/                        # Behavioral specs + GLOSSARY (source of truth)
+  engineering-notes.md               # Cross-file rules, external API traps, scheduled jobs
   pnl-methodology.md                 # Canonical P&L definition and return-metric decisions
   pnl-test-cases.md                  # Worked P&L cases, run as Vitest (npm test)
 ```
@@ -96,7 +97,7 @@ For a deployed environment, point these at your hosted Supabase project.
 
 ## Daily snapshot cron
 
-A pg_cron job (`daily-portfolio-snapshot`) runs every day at 23:55 UTC. It calls `fetch-prices` with a snapshot flag, which refreshes the price cache + exchange rates and then chains `take-snapshots` — so a snapshot is taken only once prices are fresh. See [`supabase/migrations/20260602000000_demand_driven_price_refresh.sql`](./supabase/migrations/20260602000000_demand_driven_price_refresh.sql).
+A pg_cron job (`daily-portfolio-snapshot`) runs every day at 20:55 UTC (23:55 Istanbul) and calls `take-snapshots` directly. It does not refresh prices first: it uses what the hourly job (`hourly-intraday-snapshot`, which calls `fetch-prices`) wrote at 20:00 UTC. See [`supabase/migrations/20260606000000_reschedule_snapshot_cron_local_eod.sql`](./supabase/migrations/20260606000000_reschedule_snapshot_cron_local_eod.sql); the full job list is in [`docs/engineering-notes.md`](./docs/engineering-notes.md).
 
 For historical backfill (one-shot, on demand), use **Settings → Snapshots → Run backfill**, which invokes the `backfill-snapshots` Edge Function. Density: daily for the last 30 days, weekly for everything older (configured in [`supabase/functions/backfill-snapshots/index.ts`](./supabase/functions/backfill-snapshots/index.ts)).
 
@@ -113,9 +114,9 @@ supabase link --project-ref <ref>
 supabase db push                                       # apply all migrations
 supabase secrets set CRON_TOKEN=$(openssl rand -hex 32)
 supabase secrets set ALLOWED_ORIGINS="https://<vercel-url>"
-for fn in backfill-snapshots fetch-benchmark-history fetch-historical-rate \
-          fetch-prices resolve-tickers take-snapshots take-intraday-snapshots \
-          widget-data; do
+for fn in backfill-snapshots book-daily-interest fetch-benchmark-history \
+          fetch-historical-rate fetch-prices ingest-campaigns research-campaigns \
+          resolve-tickers take-snapshots take-intraday-snapshots widget-data; do
   supabase functions deploy $fn
 done
 ```

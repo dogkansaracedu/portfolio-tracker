@@ -1,6 +1,6 @@
 # Component 16: Interest Positions — Behavioral Spec
 
-> Layer: behavioral (tech-agnostic). Implementation → [technical/16-interest.md](technical/16-interest.md)
+> Layer: behavioral (tech-agnostic).
 >
 > **Status: built** (v0.7.0; automatic monthly booking added later). The
 > contract below describes the shipped behavior.

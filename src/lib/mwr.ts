@@ -32,8 +32,8 @@ import type {
  * can use it too without an import cycle; it is re-exported here because that
  * is where callers and tests have always found it.
  *
- * See docs/components/GLOSSARY.md#money-weighted-return-xirr-formula and
- * docs/components/technical/07-dashboard.md.
+ * See docs/components/GLOSSARY.md#money-weighted-return-xirr-formula; the
+ * solver's bracket and precision rationale is documented in `lib/xirr.ts`.
  */
 
 export { solveXirr } from "@/lib/xirr"
