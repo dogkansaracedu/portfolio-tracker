@@ -10,6 +10,7 @@ import SignupPage from "@/pages/SignupPage"
 import { FEATURES } from "@/lib/features"
 import { WATCHLIST_ROUTE } from "@/lib/constants/watchlist"
 import { ADMIN_ROUTE } from "@/lib/constants/admin"
+import { OAUTH_CONSENT_ROUTE } from "@/lib/constants/oauth"
 
 const PortfolioPage = lazy(() => import("@/pages/PortfolioPage"))
 const AssetDetailPage = lazy(() => import("@/pages/AssetDetailPage"))
@@ -23,6 +24,7 @@ const ForeignIncomePage = lazy(() => import("@/pages/ForeignIncomePage"))
 const VehiclePage = lazy(() => import("@/pages/VehiclePage"))
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"))
 const WatchlistPage = lazy(() => import("@/pages/WatchlistPage"))
+const OAuthConsentPage = lazy(() => import("@/pages/OAuthConsentPage"))
 const AdminPage = lazy(() => import("@/pages/AdminPage"))
 
 function Lazy({ children }: { children: React.ReactNode }) {
@@ -42,6 +44,8 @@ export default function App() {
           {/* Dedicated full-screen pages — no sidebar, no app header. */}
           <Route path="transactions/edit" element={<Lazy><TransactionsEditPage /></Lazy>} />
           <Route path="transactions/edit/:assetId" element={<Lazy><TransactionsEditPage /></Lazy>} />
+
+          <Route path={OAUTH_CONSENT_ROUTE.slice(1)} element={<Lazy><OAuthConsentPage /></Lazy>} />
 
           {/* Standard app layout. */}
           <Route element={<AppLayout />}>

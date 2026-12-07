@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,9 @@ import {
 export default function LoginForm() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  // ProtectedRoute passes the page that sent the user here; return to it with
+  // its query string (the OAuth consent link depends on it).
+  const from = (useLocation().state as { from?: { pathname: string; search: string } } | null)?.from;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,7 +36,7 @@ export default function LoginForm() {
       setError(error.message);
       setLoading(false);
     } else {
-      navigate("/", { replace: true });
+      navigate(from ? `${from.pathname}${from.search}` : "/", { replace: true });
     }
   }
 
