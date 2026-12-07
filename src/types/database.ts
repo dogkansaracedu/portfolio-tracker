@@ -1,3 +1,4 @@
+import type { IndexCode } from "@/lib/constants/indexes";
 import type {
   RetirementPlanStart,
   StoredRetirementScenarioInputs,
@@ -55,6 +56,9 @@ export interface Asset {
    *  Turkish PPF). When set, the engine reports the gain net of it. Null = no
    *  at-source tax (gross behaviour). See lib/pnl/portfolio taxAccrualUsd. */
   at_source_tax_rate: number | null;
+  /** The index this ETF tracks, for the Stock exposure look-through. Null =
+   *  not an index tracker (counts as a plain stock). See lib/constants/indexes. */
+  tracks_index: IndexCode | null;
   created_at: string;
   updated_at: string;
 }
@@ -184,6 +188,18 @@ export interface ExchangeRate {
   eur_try: number | null;
   eur_usd: number | null;
   gold_gram_try: number | null;
+}
+
+/** One member of an index we look through (Component 20). Global, refreshed
+ *  weekly by `fetch-index-constituents`. `ticker` is canonical (lib/tickers);
+ *  `weight` is a fraction (0–1). */
+export interface IndexConstituent {
+  index_code: IndexCode;
+  ticker: string;
+  name: string;
+  weight: number;
+  as_of: string;
+  fetched_at: string;
 }
 
 export interface BenchmarkPrice {
@@ -420,11 +436,12 @@ export type PlatformUpdate = Partial<Omit<Platform, "id" | "user_id" | "created_
 // `price_id ?? ticker`, so a new asset behaves like the old ticker-as-key.
 export type AssetInsert = Omit<
   Asset,
-  "id" | "created_at" | "updated_at" | "price_id" | "icon_url" | "at_source_tax_rate"
+  "id" | "created_at" | "updated_at" | "price_id" | "icon_url" | "at_source_tax_rate" | "tracks_index"
 > & {
   price_id?: string | null;
   icon_url?: string | null;
   at_source_tax_rate?: number | null;
+  tracks_index?: IndexCode | null;
 };
 export type AssetUpdate = Partial<Omit<Asset, "id" | "user_id" | "created_at" | "updated_at">>;
 
