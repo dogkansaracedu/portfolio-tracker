@@ -1,0 +1,8 @@
+{
+  "nodeModulesDir": "none",
+  "unstable": ["sloppy-imports"],
+  "imports": {
+    "@/": "../../",
+    "bignumber.js": "npm:bignumber.js@10.0.2"
+  }
+}
