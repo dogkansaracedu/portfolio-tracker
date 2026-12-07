@@ -40,6 +40,17 @@ below.
   literal in the `price_cache_roll_baseline` trigger
   (`supabase/migrations/20261117120000_watchlist.sql`).
 
+- **The MCP function runs app code from a bundle.** The edge runtime cannot
+  resolve the app's extensionless `@/` imports, so `npm run build:mcp` bundles
+  `src/lib/mcp/index.ts` into `supabase/functions/mcp/_generated/` (gitignored).
+  Run it before serving or deploying `mcp`, or the function serves stale (or no)
+  app logic. Requires Deno 2.9+ locally.
+- **MCP auth is Supabase Auth's OAuth 2.1 server.** Tokens are ordinary user
+  JWTs, so `authorizeRequest` and RLS apply unchanged. The OAuth server must be
+  enabled in the dashboard (it is off by default), with the consent path
+  `/oauth/consent` and dynamic client registration on; `site_url` must be the
+  production app URL, since the consent redirect is built from it.
+
 ## Scheduled jobs
 
 Checked against production `cron.job` on 2026-12-07. Times are UTC. Every job

@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.33.0] — 2026-12-07
+- **Claude connector (MCP).** Use the app from the Claude app: ask about value,
+  holdings, P&L over a period and past transactions, or send a screenshot or
+  statement and confirm the rows Claude will record. Sign-in via an app consent
+  screen (OAuth). Not deployed yet.
+
 ## [0.32.0] — 2026-12-07
 - **Dashboard: Stock exposure.** Each stock's share of the whole portfolio,
   including what comes through S&P 500 and Nasdaq-100 ETFs: NVDA held directly

@@ -347,12 +347,14 @@ enabled = false
 
 # OAuth server configuration
 [auth.oauth_server]
-# Enable OAuth server functionality
-enabled = false
+# Enable OAuth server functionality — the MCP connector (functions/mcp) signs
+# in through it. Production: enable it in the dashboard (Authentication →
+# OAuth Server) with the same path and dynamic registration.
+enabled = true
 # Path for OAuth consent flow UI
 authorization_url_path = "/oauth/consent"
-# Allow dynamic client registration
-allow_dynamic_registration = false
+# Allow dynamic client registration (the Claude app registers itself)
+allow_dynamic_registration = true
 
 [edge_runtime]
 enabled = true
@@ -473,3 +475,10 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # declarative_schema_path = "./declarative"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# MCP server for the Claude app's custom connector. OAuth 2.1 bearer tokens
+# issued by Supabase Auth ([auth.oauth_server]); the function verifies the
+# user itself (auth.getUser) and must answer unauthenticated requests with its
+# own 401 + WWW-Authenticate, so the gateway check stays off.
+[functions.mcp]
+verify_jwt = false
