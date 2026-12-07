@@ -44,6 +44,7 @@ Build in order — each builds on the previous.
 | 17 | Vehicle | [spec](17-vehicle.md) | Done |
 | 18 | Foreign-Income Reconciliation | [spec](18-foreign-income-reconciliation.md) | Done |
 | 19 | Watchlist (Takip listesi) | [spec](19-watchlist.md) | Done |
+| 20 | Stock Exposure (ETF look-through) | [spec](20-stock-exposure.md) | Done |
 
 ## Dependency graph
 
@@ -72,6 +73,8 @@ Build in order — each builds on the previous.
                                              the ledger, holdings, balances or P&L)
 19 Watchlist              → 2, 5            (per-user symbols followed without holding; priced by the engine, never
                                              an asset, never in holdings, total value or P&L; feeds the widget)
+20 Stock exposure         → 3, 7, 10        (global weekly index member lists; reads snapshot values, writes nothing
+                                             of the user's; surfaces on 7)
 ```
 
 (6 and 10 are mutually referential at runtime: snapshots store the values the P&L

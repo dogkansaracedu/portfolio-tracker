@@ -115,7 +115,8 @@ supabase db push                                       # apply all migrations
 supabase secrets set CRON_TOKEN=$(openssl rand -hex 32)
 supabase secrets set ALLOWED_ORIGINS="https://<vercel-url>"
 for fn in backfill-snapshots book-daily-interest fetch-benchmark-history \
-          fetch-historical-rate fetch-prices ingest-campaigns research-campaigns \
+          fetch-historical-rate fetch-index-constituents fetch-prices \
+          ingest-campaigns research-campaigns \
           resolve-tickers take-snapshots take-intraday-snapshots widget-data; do
   supabase functions deploy $fn
 done

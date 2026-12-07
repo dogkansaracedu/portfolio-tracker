@@ -20,6 +20,9 @@ export interface StockExposureRow {
   ticker: string
   /** Set when held directly (or an ETF that can't be looked through). */
   asset: Asset | null
+  /** Set on an ETF row whose index has no constituent data: its value is the
+   *  ETF itself, not direct exposure to a stock. */
+  notLookedThrough: IndexCode | null
   valueUsd: number
   valueTry: number
   directUsd: number
@@ -53,6 +56,7 @@ interface Acc {
   key: string
   ticker: string
   asset: Asset | null
+  notLookedThrough: IndexCode | null
   directUsd: number
   directTry: number
   viaEtfUsd: number
@@ -102,7 +106,7 @@ export function deriveStockExposure(
   const slot = (key: string, ticker: string): Acc => {
     let a = acc.get(key)
     if (!a) {
-      a = { key, ticker, asset: null, directUsd: 0, directTry: 0, viaEtfUsd: 0, viaEtfTry: 0, contributions: [] }
+      a = { key, ticker, asset: null, notLookedThrough: null, directUsd: 0, directTry: 0, viaEtfUsd: 0, viaEtfTry: 0, contributions: [] }
       acc.set(key, a)
     }
     return a
@@ -125,6 +129,7 @@ export function deriveStockExposure(
       if (!members || members.length === 0) {
         missing.add(index)
         addDirect(asset, v)
+        slot(canonicalTicker(asset.ticker), asset.ticker).notLookedThrough = index
         continue
       }
       for (const m of members) {
@@ -155,6 +160,7 @@ export function deriveStockExposure(
       key: a.key,
       ticker: a.ticker,
       asset: a.asset,
+      notLookedThrough: a.notLookedThrough,
       valueUsd,
       valueTry: a.directTry + a.viaEtfTry,
       directUsd: a.directUsd,

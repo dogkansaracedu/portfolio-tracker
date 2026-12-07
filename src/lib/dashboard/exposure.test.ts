@@ -171,6 +171,8 @@ describe("deriveStockExposure", () => {
     expect(qqqm.ticker).toBe("QQQM")
     expect(qqqm.directUsd).toBeCloseTo(10000, 6)
     expect(qqqm.asset?.id).toBe("id-QQQM")
+    expect(qqqm.notLookedThrough).toBe("ndx100")
+    expect(row(r, "NVDA")!.notLookedThrough).toBeNull()
     expect(r.missingIndexes).toEqual(["ndx100"])
     expect(row(r, "NVDA")!.valueUsd).toBeCloseTo(6800 + 530, 6)
   })

@@ -28,6 +28,15 @@ import {
   PRICE_SOURCES,
   PRICE_SOURCE_LABEL,
 } from "@/lib/constants/assets";
+import {
+  INDEX_LABELS,
+  INDEX_OPTIONS,
+  type IndexCode,
+} from "@/lib/constants/indexes";
+import { EXPOSURE_COPY } from "@/lib/constants/exposure";
+
+/** Select value standing for "tracks no index" (Select values can't be null). */
+const NO_INDEX = "none";
 
 const TICKER_HINTS: Record<string, string> = {
   fiat: 'Display shorthand, e.g. "USD", "TRY", "EUR"',
@@ -57,6 +66,7 @@ interface AssetFormProps {
     price_source: string;
     is_active: boolean;
     at_source_tax_rate: number | null;
+    tracks_index: IndexCode | null;
   }) => Promise<void>;
 }
 
@@ -77,6 +87,11 @@ export function AssetForm({
   // (PPF). Stored as a string for the input; parsed to number|null on submit.
   const [atSourceTaxRate, setAtSourceTaxRate] = useState(
     asset?.at_source_tax_rate != null ? String(asset.at_source_tax_rate) : "",
+  );
+  // The index an ETF tracks (Stock exposure look-through); only offered for
+  // US stocks, saved as null for every other category.
+  const [tracksIndex, setTracksIndex] = useState<IndexCode | null>(
+    asset?.tracks_index ?? null,
   );
   // Whether the user has hand-edited Price ID. While false, Price ID
   // auto-derives from the ticker (see handlers below); once true we leave
@@ -106,6 +121,7 @@ export function AssetForm({
       setAtSourceTaxRate(
         asset?.at_source_tax_rate != null ? String(asset.at_source_tax_rate) : "",
       );
+      setTracksIndex(asset?.tracks_index ?? null);
       // A stored price_id that already matches what we'd auto-derive stays
       // "clean" so it keeps syncing as the ticker changes; anything else
       // (custom symbol, crypto BTC-USD, etc.) is treated as a manual override.
@@ -184,6 +200,7 @@ export function AssetForm({
         is_active: true,
         at_source_tax_rate:
           atSourceTaxRate.trim() === "" ? null : Number(atSourceTaxRate),
+        tracks_index: category === "stock_us" ? tracksIndex : null,
       });
       onOpenChange(false);
     } catch (err) {
@@ -319,6 +336,35 @@ export function AssetForm({
                 <p className="text-xs text-muted-foreground">
                   Fraction withheld at source on gains (e.g. 0.175 = 17.5% for a
                   Turkish PPF). Gains show net of this. Leave blank for none.
+                </p>
+              </div>
+            )}
+
+            {category === "stock_us" && (
+              <div className="grid gap-2">
+                <Label>{EXPOSURE_COPY.trackingIndexLabel}</Label>
+                <Select
+                  value={tracksIndex ?? NO_INDEX}
+                  onValueChange={(val) =>
+                    setTracksIndex(val === NO_INDEX ? null : (val as IndexCode))
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue>
+                      {tracksIndex ? INDEX_LABELS[tracksIndex] : EXPOSURE_COPY.trackingIndexNone}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_INDEX}>{EXPOSURE_COPY.trackingIndexNone}</SelectItem>
+                    {INDEX_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {EXPOSURE_COPY.trackingIndexHint}
                 </p>
               </div>
             )}

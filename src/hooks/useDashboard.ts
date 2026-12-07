@@ -11,6 +11,12 @@ import {
   deriveAllocationSlices,
   type AllocationNode,
 } from "@/lib/dashboard/allocation"
+import {
+  deriveStockExposure,
+  EMPTY_STOCK_EXPOSURE,
+  type StockExposureResult,
+} from "@/lib/dashboard/exposure"
+import { useIndexConstituents } from "@/hooks/useIndexConstituents"
 import type {
   Asset,
   ExchangeRate,
@@ -57,6 +63,9 @@ export interface DashboardData {
   byPlatform: PlatformAllocation[]
   byCurrency: CurrencyAllocation[]
   topMovers: TopMover[]
+  /** Per-stock exposure incl. ETF look-through (Component 20). Empty until
+   *  the index constituents have loaded. */
+  stockExposure: StockExposureResult
   snapshots: Snapshot[]
   /** Rolling-24h intraday (hourly) totals — feeds the hero's 1D view. */
   intradaySnapshots: IntradaySnapshot[]
@@ -196,9 +205,16 @@ export function useDashboard(): DashboardData {
     useSnapshots()
   const { transactions, rates: txRates, loading: txLoading } =
     useTransactionData()
+  const constituents = useIndexConstituents()
 
+  // Wait for the index lists too, so the Stock exposure card renders with the
+  // rest of the grid instead of popping in and reflowing it.
   const loading =
-    assetsLoading || pricesLoading || snapshotsLoading || txLoading
+    assetsLoading ||
+    pricesLoading ||
+    snapshotsLoading ||
+    txLoading ||
+    constituents === null
   const usdTry = rates?.usd_try ?? 1
 
   const latest: Snapshot | undefined = snapshots[snapshots.length - 1]
@@ -214,6 +230,7 @@ export function useDashboard(): DashboardData {
       byPlatform: [],
       byCurrency: [],
       topMovers: [],
+      stockExposure: EMPTY_STOCK_EXPOSURE,
     }
 
     if (!latest || !latest.breakdown) return empty
@@ -250,6 +267,10 @@ export function useDashboard(): DashboardData {
 
     const byCurrency = deriveByCurrency(breakdown.by_asset, assets, totalValueUsd)
 
+    const stockExposure = constituents
+      ? deriveStockExposure(breakdown.by_asset, assets, constituents, totalValueUsd)
+      : EMPTY_STOCK_EXPOSURE
+
     return {
       totalValueUsd,
       totalValueTry,
@@ -257,8 +278,9 @@ export function useDashboard(): DashboardData {
       byPlatform,
       byCurrency,
       topMovers,
+      stockExposure,
     }
-  }, [latest, assets, transactions, txRates])
+  }, [latest, assets, transactions, txRates, constituents])
 
   return { ...result, snapshots, intradaySnapshots, usdTry, loading }
 }

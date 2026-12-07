@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.31.0] — 2026-12-07
+- **Dashboard: Stock exposure.** Each stock's share of the whole portfolio,
+  including what comes through S&P 500 and Nasdaq-100 ETFs: NVDA held directly
+  plus NVDA inside QQQM and SPYM, as one row with the direct / via-ETFs split.
+- **Assets: "Tracks index".** Mark a US index ETF as tracking the S&P 500 or
+  the Nasdaq-100; the index member lists refresh every week.
+
 ## [0.30.0] — 2026-12-02
 - **Asset detail page: filter the transaction list.** Same filters as the
   Transactions page (date, platform, type, interest), locked to the asset;

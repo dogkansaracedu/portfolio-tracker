@@ -246,6 +246,7 @@ export function AssetList() {
               tags: data.tags,
               price_source: data.price_source,
               at_source_tax_rate: data.at_source_tax_rate,
+              tracks_index: data.tracks_index,
             });
           } else {
             await addAsset({
