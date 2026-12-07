@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.31.0] — 2026-12-07
+- **Dashboard: compare against gold.** The Performance chart's comparison
+  picker now offers Gold next to S&P 500 and NASDAQ, under both TWR and MWR.
+  It is the dollar price of gold (GLD), not gram gold in lira.
+
 ## [0.30.0] — 2026-12-02
 - **Asset detail page: filter the transaction list.** Same filters as the
   Transactions page (date, platform, type, interest), locked to the asset;

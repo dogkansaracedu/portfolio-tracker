@@ -5,7 +5,7 @@ import { corsHeaders } from "../_shared/cors.ts"
 // Tickers we expose to users as benchmark options. Keep small — the table
 // grows by len(tickers) × ~2500 rows on the 10y range, and a Yahoo
 // rate-limit triggers across the whole batch.
-const BENCHMARK_TICKERS = ["SPY", "QQQ"] as const
+const BENCHMARK_TICKERS = ["SPY", "QQQ", "GLD"] as const
 
 // Yahoo's `chart` endpoint takes a `range` and `interval`. 10y gives us
 // roughly 2500 daily closes per ticker — more than enough for any in-app

@@ -217,6 +217,13 @@ an empty window edge. The 1-day range shows intraday (hourly) detail on a
 time-of-day axis; longer ranges use daily snapshots. The market-index comparison
 is hidden in the 1-day range.
 
+**Comparison choices.** The line the portfolio races against is picked from the
+subtitle chip: a broad US stock index (the default), a tech-heavy US stock
+index, or **gold**. Gold is the dollar price of gold, not gram gold in lira —
+like the two indices its return is dollar-based in both display currencies.
+Wherever this page says "the index", the chosen comparison is meant, gold
+included. The choice persists.
+
 **Percent denominator rules** (so a percent is never misleading):
 - Value mode, normal window → ΔValue ÷ starting value of the period.
 - A window with no real starting base (~$0: ALL's synthetic zero anchor, or a
