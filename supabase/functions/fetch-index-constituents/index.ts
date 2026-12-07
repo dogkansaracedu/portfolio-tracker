@@ -1,4 +1,4 @@
-import { unzipSync, strFromU8 } from "npm:fflate@0.8.2"
+import { unzipSync, strFromU8 } from "fflate"
 import { getServiceClient } from "../_shared/client.ts"
 import { authorizeRequest, unauthorizedResponse } from "../_shared/auth.ts"
 import { corsHeaders } from "../_shared/cors.ts"

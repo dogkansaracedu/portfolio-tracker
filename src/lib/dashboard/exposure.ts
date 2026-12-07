@@ -111,8 +111,12 @@ export function deriveStockExposure(
     }
     return a
   }
+  // Index members are US-listed; a BIST stock gets its own key so a shared
+  // ticker (e.g. a BIST "KO") never merges into a US member's row.
+  const directKey = (asset: Asset) =>
+    asset.category === "stock_bist" ? `BIST:${canonicalTicker(asset.ticker)}` : canonicalTicker(asset.ticker)
   const addDirect = (asset: Asset, v: { usd: number; try: number }) => {
-    const a = slot(canonicalTicker(asset.ticker), asset.ticker)
+    const a = slot(directKey(asset), asset.ticker)
     a.asset = asset
     a.ticker = asset.ticker
     a.directUsd += v.usd
@@ -129,7 +133,7 @@ export function deriveStockExposure(
       if (!members || members.length === 0) {
         missing.add(index)
         addDirect(asset, v)
-        slot(canonicalTicker(asset.ticker), asset.ticker).notLookedThrough = index
+        slot(directKey(asset), asset.ticker).notLookedThrough = index
         continue
       }
       for (const m of members) {

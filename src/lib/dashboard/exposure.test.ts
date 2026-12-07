@@ -188,6 +188,19 @@ describe("deriveStockExposure", () => {
     expect(r.rows[0].sharePct).toBeCloseTo(20, 9)
   })
 
+  it("never matches a BIST stock to a US index member", () => {
+    const r = deriveStockExposure(
+      [entry("KO", 300), entry("SPYM", 10000)],
+      [asset("stock_bist", "KO"), asset("stock_us", "SPYM", "sp500")],
+      [member("sp500", "KO", 0.003)],
+      10300,
+    )
+    const ko = r.rows.filter((x) => x.ticker === "KO")
+    expect(ko).toHaveLength(2)
+    expect(ko.find((x) => x.asset !== null)!.valueUsd).toBeCloseTo(300, 6)
+    expect(ko.find((x) => x.asset === null)!.valueUsd).toBeCloseTo(30, 6)
+  })
+
   it("zero total gives zero shares", () => {
     const r = deriveStockExposure(BY_ASSET, ASSETS, CONSTITUENTS, 0)
     for (const x of r.rows) {

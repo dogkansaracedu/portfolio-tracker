@@ -49,8 +49,9 @@ crypto, gold and funds are not rows, but they are in the denominator.
 **Matching.** A held stock and an index member are the same stock when their
 tickers match after normalising case and separators (`BRK.B` = `BRK-B`).
 Share classes of one company are one stock: GOOG and GOOGL are Alphabet
-(likewise FOX/FOXA and NWS/NWSA). A held ticker with no catalog asset is
-ignored.
+(likewise FOX/FOXA and NWS/NWSA). Index members are US-listed, so a BIST
+stock never matches one, even with the same ticker. A held ticker with no
+catalog asset is ignored.
 
 **Figures.** Per stock: total value, direct value, value via ETFs, each also as
 a percent of [total value](GLOSSARY.md#total-value), and the list of
