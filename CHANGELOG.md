@@ -9,7 +9,7 @@ and patches move only the third digit.
 - **Claude connector (MCP).** Use the app from the Claude app: ask about value,
   holdings, P&L over a period and past transactions, or send a screenshot or
   statement and confirm the rows Claude will record. Sign-in via an app consent
-  screen (OAuth). Not deployed yet.
+  screen (OAuth).
 
 ## [0.32.0] — 2026-12-07
 - **Dashboard: Stock exposure.** Each stock's share of the whole portfolio,

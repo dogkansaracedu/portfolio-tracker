@@ -45,7 +45,7 @@ Build in order — each builds on the previous.
 | 18 | Foreign-Income Reconciliation | [spec](18-foreign-income-reconciliation.md) | Done |
 | 19 | Watchlist (Takip listesi) | [spec](19-watchlist.md) | Done |
 | 20 | Stock Exposure (ETF look-through) | [spec](20-stock-exposure.md) | Done |
-| 21 | Claude connector (MCP) | [spec](21-claude-connector.md) | Built, not deployed |
+| 21 | Claude connector (MCP) | [spec](21-claude-connector.md) | Done |
 
 ## Dependency graph
 
