@@ -31,7 +31,7 @@ Define the persistent data model and the authentication boundary the whole app s
   captured roughly hourly and kept only for about the last day (older points are
   pruned). They exist solely to draw the intraday (single-day) value view; the daily
   snapshot remains the authoritative per-day record.
-- A separate **benchmark price** series (daily-close history of the comparison choices — two US stock indices and gold) is also stored globally and readable by any signed-in user; it backs the "performance vs market" overlay and is written only by the system.
+- A separate **benchmark price** series (daily-close history of the comparison choices — two US stock indices and gram gold) is also stored globally and readable by any signed-in user; it backs the "performance vs market" overlay and is written only by the system.
 - An **[audit log](GLOSSARY.md#audit-log)** records every insert, edit and delete of transactions and interest positions (before/after, when, who). It is written only by the data layer, readable only by the row's owner, and cannot be edited or deleted from the app.
 - A **signup allowlist** (set of permitted emails, each with an optional note and an added-at timestamp) exists purely to gate account creation. It is operator-managed and is **not** readable or writable by ordinary users.
 

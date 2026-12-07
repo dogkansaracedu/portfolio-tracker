@@ -219,10 +219,12 @@ is hidden in the 1-day range.
 
 **Comparison choices.** The line the portfolio races against is picked from the
 subtitle chip: a broad US stock index (the default), a tech-heavy US stock
-index, or **gold**. Gold is the dollar price of gold, not gram gold in lira —
-like the two indices its return is dollar-based in both display currencies.
-Wherever this page says "the index", the chosen comparison is meant, gold
-included. The choice persists.
+index, or **gram gold**. Gram gold is the same gram-gold asset the portfolio
+can hold, priced from the same source. Like the two indices its return is
+dollar-based in both display currencies: it is the lira gram price with the
+lira's own move against the dollar taken out, so it differs from the lira gain
+a gram-gold holding shows. Wherever this page says "the index", the chosen
+comparison is meant, gram gold included. The choice persists.
 
 **Percent denominator rules** (so a percent is never misleading):
 - Value mode, normal window → ΔValue ÷ starting value of the period.

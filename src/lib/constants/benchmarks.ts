@@ -4,9 +4,11 @@
 // renders. Tickers must match what `fetch-benchmark-history` upserts into
 // `benchmark_prices`; keep the two in sync.
 //
-// Gold is the GLD ETF: the dollar price of gold on the same trading calendar
-// as the two indices. It is not gram gold in TRY — like every benchmark here
-// its return is USD-based in both display currencies.
+// Gram gold is the gram-gold asset itself (same key, same price source), in
+// dollars: like every benchmark here its return is USD-based in both display
+// currencies, so it is the lira gram price with the lira's own move taken out.
+
+import { PHYSICAL_GOLD_TICKER } from "@/lib/constants/assets"
 
 // Legacy sentinel kept only to migrate users whose persisted state still
 // holds "none" from an earlier build — `findBenchmark` falls back to the
@@ -25,7 +27,7 @@ export interface BenchmarkOption {
 export const BENCHMARKS: readonly BenchmarkOption[] = [
   { id: "SPY", label: "S&P 500", fullName: "S&P 500 (SPY)" },
   { id: "QQQ", label: "NASDAQ", fullName: "NASDAQ 100 (QQQ)" },
-  { id: "GLD", label: "Gold", fullName: "Gold (GLD)" },
+  { id: PHYSICAL_GOLD_TICKER, label: "Gram gold", fullName: "Gram gold" },
 ] as const
 
 export const DEFAULT_BENCHMARK_ID = BENCHMARKS[0].id

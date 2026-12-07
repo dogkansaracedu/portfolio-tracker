@@ -1,11 +1,31 @@
 import { getServiceClient } from "../_shared/client.ts"
 import { authorizeRequest, unauthorizedResponse } from "../_shared/auth.ts"
 import { corsHeaders } from "../_shared/cors.ts"
+import { TROY_OZ_GRAMS } from "../_shared/constants.ts"
+import { GOLD_GRAM_KEY } from "../_shared/symbol-search.ts"
 
-// Tickers we expose to users as benchmark options. Keep small — the table
-// grows by len(tickers) × ~2500 rows on the 10y range, and a Yahoo
-// rate-limit triggers across the whole batch.
-const BENCHMARK_TICKERS = ["SPY", "QQQ", "GLD"] as const
+interface BenchmarkSource {
+  /** Stored in `benchmark_prices.ticker`; the client's benchmark id. */
+  ticker: string
+  /** What Yahoo is asked for. */
+  yahooSymbol: string
+  /** Yahoo's quote ÷ this = the stored close (1 = stored as quoted). */
+  quoteDivisor: number
+}
+
+// Benchmarks we expose to users. Keep small — the table grows by
+// len(sources) × ~2500 rows on the 10y range, and a Yahoo rate-limit
+// triggers across the whole batch.
+//
+// Gram gold is stored under the gram-gold asset's own key and built the way
+// that asset is priced (fetch-prices, backfill-snapshots): gold futures in
+// USD/oz ÷ grams per troy ounce = USD per gram. It is the asset the user
+// holds, in dollars — not a separate gold instrument.
+const BENCHMARK_SOURCES: readonly BenchmarkSource[] = [
+  { ticker: "SPY", yahooSymbol: "SPY", quoteDivisor: 1 },
+  { ticker: "QQQ", yahooSymbol: "QQQ", quoteDivisor: 1 },
+  { ticker: GOLD_GRAM_KEY, yahooSymbol: "GC=F", quoteDivisor: TROY_OZ_GRAMS },
+]
 
 // Yahoo's `chart` endpoint takes a `range` and `interval`. 10y gives us
 // roughly 2500 daily closes per ticker — more than enough for any in-app
@@ -60,14 +80,14 @@ Deno.serve(async (req) => {
   let totalUpserted = 0
   const errors: string[] = []
 
-  for (let i = 0; i < BENCHMARK_TICKERS.length; i++) {
-    const ticker = BENCHMARK_TICKERS[i]
+  for (let i = 0; i < BENCHMARK_SOURCES.length; i++) {
+    const { ticker, yahooSymbol, quoteDivisor } = BENCHMARK_SOURCES[i]
     // 1-second polite delay between tickers — same cadence as fetch-yahoo.
     if (i > 0) await new Promise((r) => setTimeout(r, 1000))
 
     try {
       const url =
-        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}` +
+        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}` +
         `?interval=${YAHOO_INTERVAL}&range=${YAHOO_RANGE}`
       // Yahoo aggressively 429s the default Deno fetch User-Agent from
       // datacenter IPs. A browser-like UA + Accept header gets through
@@ -105,11 +125,13 @@ Deno.serve(async (req) => {
       }> = []
       for (let j = 0; j < timestamps.length; j++) {
         const close = closes[j]
-        if (close == null || !Number.isFinite(close)) continue
+        // A futures series can carry a zero or negative print; it is never a
+        // price, and the client's rebase needs a positive level.
+        if (close == null || !Number.isFinite(close) || close <= 0) continue
         rows.push({
           ticker,
           date: epochToDateUtc(timestamps[j]),
-          close_usd: close,
+          close_usd: close / quoteDivisor,
           updated_at: now,
         })
       }

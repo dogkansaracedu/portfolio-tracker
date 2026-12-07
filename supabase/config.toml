@@ -388,7 +388,7 @@ verify_jwt = true
 [functions.fetch-historical-rate]
 verify_jwt = false
 
-# Benchmark history backfill — pulls SPY/QQQ/GLD daily closes from Yahoo
+# Benchmark history backfill — pulls SPY/QQQ and gram-gold daily closes from Yahoo
 # into `benchmark_prices`. Caller can't inject data (hardcoded tickers), but a
 # run is a 10-year Yahoo pull, so the function accepts only X-Cron-Token (the
 # daily cron) or a signed-in user.

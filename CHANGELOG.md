@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.31.1] — 2026-12-07
+- **Dashboard: the gold comparison is gram gold.** It replaces the GLD fund
+  added in 0.31.0: the line is now the gram-gold asset itself, in dollars.
+
 ## [0.31.0] — 2026-12-07
 - **Dashboard: compare against gold.** The Performance chart's comparison
   picker now offers Gold next to S&P 500 and NASDAQ, under both TWR and MWR.
