@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.35.1] — 2026-12-08
+- **Dashboard 1D headline is the Portfolio "Today" figure.** It compared the
+  live value with the first hourly point and removed no flows, so backdated
+  entries read as gains or losses (−$459 against a real −$8). The hourly line
+  now ends on that figure, and hourly points taken before a backdated edit are
+  dropped.
+
 ## [0.35.0] — 2026-12-08
 - **Negative balance warnings.** The transaction form warns before saving when
   a holding would go below zero (non-blocking), and the Dashboard lists any
