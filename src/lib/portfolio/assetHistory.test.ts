@@ -197,3 +197,22 @@ describe("markFlatStretches", () => {
     expect(points[1].flatBefore).toBeUndefined()
   })
 })
+
+describe("filterHistoryByRange across a flat stretch", () => {
+  it("drops the pre-range anchor when the position was flat in between", () => {
+    const today = new Date()
+    const iso = (daysAgo: number) => {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysAgo)
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    }
+    const points = [
+      point(iso(400)),
+      { ...point(iso(10)), flatBefore: true },
+      point(iso(0)),
+    ]
+    expect(filterHistoryByRange(points, "1M").map((p) => p.date)).toEqual([iso(10), iso(0)])
+    // Without the flat stretch the anchor stays.
+    const held = points.map((p) => ({ ...p, flatBefore: undefined }))
+    expect(filterHistoryByRange(held, "1M")).toHaveLength(3)
+  })
+})

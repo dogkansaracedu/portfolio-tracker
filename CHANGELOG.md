@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.33.2] — 2026-12-08
+- Asset Detail chart: a 1M/3M/… view no longer stretches back to a point from
+  an earlier holding (NVDA's 1M started at Oct 2025).
+
 ## [0.33.1] — 2026-12-08
 - **Asset Detail: Total P&L % over held time only.** An asset sold out and
   bought again no longer compounds the idle months (NVDA read −99.31% on a

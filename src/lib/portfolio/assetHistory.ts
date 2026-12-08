@@ -194,7 +194,10 @@ export function filterHistoryByRange(
       if (p.date < cutoffStr) anchor = p
       else break
     }
-    if (anchor) return [anchor, ...inRange]
+    // An anchor from before a flat stretch belongs to an earlier holding: it
+    // draws nothing (the lines break there) but would stretch the time axis
+    // back to it — a 1M view reaching a year into the past.
+    if (anchor && !inRange[0]?.flatBefore) return [anchor, ...inRange]
   }
   return inRange
 }

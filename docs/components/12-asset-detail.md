@@ -159,7 +159,9 @@ fabricates values. Buys/sells appear naturally as value jumps that the price
 line doesn't mirror. The time range control offers the same ranges as the
 performance view (1M / 3M / 6M / YTD / 1Y / ALL); for month-or-longer ranges the
 last point just before the range start anchors the left edge, matching the
-performance chart convention. Fewer than 2 points in range → a "not enough
+performance chart convention — unless the position was flat between that point
+and the range start: an anchor from an earlier holding would only stretch the
+time axis back to it. Fewer than 2 points in range → a "not enough
 history" hint instead of a chart.
 
 **Income & costs.** Lifetime totals over this asset's transactions, each
