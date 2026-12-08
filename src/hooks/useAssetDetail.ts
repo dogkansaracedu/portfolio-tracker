@@ -17,6 +17,7 @@ import {
   markFlatStretches,
   type AssetHistoryPoint,
 } from "@/lib/portfolio/assetHistory"
+import { withLivePoint } from "@/lib/performance"
 import { computeIncomeUsd } from "@/lib/pnl/income"
 import { computeAssetCostsUsd } from "@/lib/pnl/assetCosts"
 import { computeAssetReturnRates } from "@/lib/pnl/assetReturns"
@@ -222,12 +223,10 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
       usdTry: snapshotLookups.fallbackUsdTry,
       costBasisUsd: enriched.costBasisUsd,
     }
-    const last = points[points.length - 1]
-    const withNow =
-      last && last.date === today
-        ? [...points.slice(0, -1), nowPoint]
-        : [...points, nowPoint]
-    return markFlatStretches(withNow, assetTxs)
+    return markFlatStretches(
+      withLivePoint(points, nowPoint, (p) => p.date),
+      assetTxs,
+    )
   }, [asset, snapshots, enriched, assetTxs, txRates, snapshotLookups])
 
   const platformSlices = useMemo(() => {

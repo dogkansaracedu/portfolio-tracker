@@ -5,6 +5,7 @@ import {
   computePnLTimeSeries,
   computeCurrentInvestedUsd,
   computeTWRSeries,
+  withLivePoint,
   type TimeRange,
 } from "@/lib/performance"
 import {
@@ -332,31 +333,41 @@ export function useDashboardHero({
       })
     }
 
-    // Append the live "now" point so the chart always anchors on today.
+    // Append the live "now" point so the chart always anchors on today; it
+    // replaces today's snapshot when one already exists (withLivePoint).
+    const byRawDate = (p: RawPoint) => p.date
     const investedNow = computeCurrentInvestedUsd(transactions, rates)
     const nowRatio =
       currentValueUsd > 0 ? currentValueTry / currentValueUsd : usdTry
     if (viewMode === "value") {
-      raw.push({
-        date: today,
-        usd: currentValueUsd,
-        try: currentValueTry,
-        compareUsd: investedNow,
-        compareTry: investedNow * nowRatio,
-      })
+      raw = withLivePoint(
+        raw,
+        {
+          date: today,
+          usd: currentValueUsd,
+          try: currentValueTry,
+          compareUsd: investedNow,
+          compareTry: investedNow * nowRatio,
+        },
+        byRawDate,
+      )
     } else {
       // Anchor the "now" point to the live P&L total so chart == headline.
       const pnlNowUsd =
         currentPnlUsd != null ? currentPnlUsd : currentValueUsd - investedNow
       const pnlNowTry =
         currentPnlTry != null ? currentPnlTry : pnlNowUsd * nowRatio
-      raw.push({
-        date: today,
-        usd: pnlNowUsd,
-        try: pnlNowTry,
-        compareUsd: currentValueUsd,
-        compareTry: currentValueTry,
-      })
+      raw = withLivePoint(
+        raw,
+        {
+          date: today,
+          usd: pnlNowUsd,
+          try: pnlNowTry,
+          compareUsd: currentValueUsd,
+          compareTry: currentValueTry,
+        },
+        byRawDate,
+      )
     }
 
     // Prepend a synthetic zero-anchor one day before the earliest
@@ -386,15 +397,6 @@ export function useDashboardHero({
           compareUsd: 0,
           compareTry: 0,
         })
-      }
-    }
-
-    // Avoid duplicate "today" entry if today's snapshot already exists.
-    if (raw.length >= 2) {
-      const last = raw[raw.length - 1]
-      const prev = raw[raw.length - 2]
-      if (prev.date === last.date) {
-        raw.splice(raw.length - 2, 1)
       }
     }
 
@@ -465,19 +467,20 @@ export function useDashboardHero({
     }
 
     // Portfolio lead series (the active measure), same window as the chart,
-    // extended to live "now". Both engines only read snapshot_date + total_usd,
-    // so a minimal "now" snapshot suffices (mirrors the fakeSnapshots cast).
+    // extended to live "now" the same way (replacing today's snapshot if one
+    // exists). Both engines only read snapshot_date + total_usd, so a minimal
+    // "now" snapshot suffices (mirrors the fakeSnapshots cast).
     let twrEnd = 0
     let approximate = false
     if (viewMode === "pnl") {
-      const windowSnaps = filterByTimeRange(snapshots, timeRange)
-      const nowSnaps = [
-        ...windowSnaps,
+      const nowSnaps = withLivePoint(
+        filterByTimeRange(snapshots, timeRange),
         {
           snapshot_date: today,
           total_usd: currentValueUsd,
         } as unknown as Snapshot,
-      ]
+        (s) => s.snapshot_date,
+      )
       if (measure === "mwr") {
         // Money-weighted: deposit timing counts, by design. MWR needs no
         // intermediate valuations, so weekly-sampled history is exact — the

@@ -148,6 +148,23 @@ export function filterByTimeRange(
 }
 
 /**
+ * Extend a dated series with the live "now" point. When the series already ends
+ * on the live point's date (today's snapshot exists), the live point REPLACES
+ * it: one point per date, so the last period never collapses to a zero-day span
+ * (which the return engines would drop, ending on the stale snapshot value).
+ */
+export function withLivePoint<T>(
+  series: readonly T[],
+  live: T,
+  dateOf: (point: T) => string,
+): T[] {
+  const last = series[series.length - 1]
+  return last !== undefined && dateOf(last) === dateOf(live)
+    ? [...series.slice(0, -1), live]
+    : [...series, live]
+}
+
+/**
  * Buy/sell parent transaction ids that have a paired cash child
  * (cash_credit/cash_debit, linked via linked_tx_id). Such buys/sells are
  * internal asset↔cash swaps for cash-flow purposes — the offsetting cash leg

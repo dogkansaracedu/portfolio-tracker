@@ -1,11 +1,9 @@
 import { useMemo } from "react"
-import { bn, BN_ZERO } from "@/lib/config"
 import { useAssets } from "@/hooks/useAssets"
 import { usePrices } from "@/hooks/usePrices"
 import { useSnapshots } from "@/hooks/useSnapshots"
-import { useTransactionData } from "@/contexts/TransactionDataContext"
-import { computeFIFOLots } from "@/lib/pnl/fifo"
-import { computeHeldIncome, computePositionGain } from "@/lib/pnl/heldIncome"
+import { useHoldings } from "@/hooks/useHoldings"
+import { usePnL } from "@/hooks/usePnL"
 import { assetNativeCurrency } from "@/lib/constants/assets"
 import {
   deriveAllocationSlices,
@@ -16,14 +14,13 @@ import {
   EMPTY_STOCK_EXPOSURE,
   type StockExposureResult,
 } from "@/lib/dashboard/exposure"
+import { deriveTopMovers, type TopMover } from "@/lib/dashboard/topMovers"
 import { useIndexConstituents } from "@/hooks/useIndexConstituents"
 import type {
   Asset,
-  ExchangeRate,
   Snapshot,
   IntradaySnapshot,
   SnapshotBreakdown,
-  Transaction,
 } from "@/types/database"
 
 // ─── Types ──────────────────────────────────────────────────────────
@@ -43,18 +40,7 @@ export interface CurrencyAllocation {
   percentage: number
 }
 
-export interface TopMover {
-  assetId: string
-  ticker: string
-  name: string
-  category: string
-  icon_url: string | null
-  /** Gain (GLOSSARY.md#gain) = value − paid cost, USD. */
-  gainUsd: number
-  /** Return on paid cost, %; null when paid cost ≤ 0. */
-  returnOnPaidCostPct: number | null
-  currentValueUsd: number
-}
+export type { TopMover }
 
 export interface DashboardData {
   totalValueUsd: number
@@ -77,83 +63,9 @@ export interface DashboardData {
 // ─── Helpers ────────────────────────────────────────────────────────
 
 /**
- * Compute top movers from the snapshot's per-asset values + FIFO cost basis.
- *
- * Per-asset breakdown in the snapshot is per (asset, platform). We aggregate
- * to the asset level, then pair with FIFO cost basis (deterministic from
- * transactions) net of held income to derive the position's gain
- * (GLOSSARY.md#gain) — the same figure the Portfolio row shows. Same source of truth as the
- * snapshot total — no holdings × prices recomputation on the frontend.
- */
-function deriveTopMovers(
-  byAsset: SnapshotBreakdown["by_asset"],
-  assets: Asset[],
-  transactions: Transaction[],
-  rates: ExchangeRate[],
-): TopMover[] {
-  if (byAsset.length === 0) return []
-
-  // ticker → aggregated current value (sum across platforms)
-  const valueByTicker = new Map<string, number>()
-  for (const entry of byAsset) {
-    const cur = valueByTicker.get(entry.ticker) ?? 0
-    valueByTicker.set(entry.ticker, cur + entry.value_usd)
-  }
-
-  // ticker → asset (for id, name, category)
-  const assetByTicker = new Map<string, Asset>()
-  for (const a of assets) assetByTicker.set(a.ticker, a)
-
-  // assetId → transactions (for FIFO)
-  const txsByAssetId = new Map<string, Transaction[]>()
-  for (const tx of transactions) {
-    const list = txsByAssetId.get(tx.asset_id) ?? []
-    list.push(tx)
-    txsByAssetId.set(tx.asset_id, list)
-  }
-
-  const movers: TopMover[] = []
-  for (const [ticker, currentValueUsd] of valueByTicker) {
-    const asset = assetByTicker.get(ticker)
-    if (!asset) continue
-    if (asset.category === "fiat") continue // fiat has no meaningful P&L
-
-    const txs = txsByAssetId.get(asset.id) ?? []
-    const { lots } = computeFIFOLots(txs, rates)
-    const costBasisUsd = lots.reduce(
-      (sum, lot) => sum.plus(lot.amount.times(lot.unitPriceUsd)),
-      BN_ZERO,
-    )
-    const heldIncome = computeHeldIncome(lots, {
-      hasNativeCost: false,
-      fiat: false,
-    })
-    const gain = computePositionGain(
-      costBasisUsd,
-      bn(currentValueUsd),
-      heldIncome.usd,
-    )
-
-    movers.push({
-      assetId: asset.id,
-      ticker,
-      name: asset.name,
-      category: asset.category,
-      icon_url: asset.icon_url,
-      gainUsd: gain.gainUsd.toNumber(),
-      returnOnPaidCostPct: gain.returnOnPaidCostPct?.toNumber() ?? null,
-      currentValueUsd,
-    })
-  }
-
-  movers.sort((a, b) => Math.abs(b.gainUsd) - Math.abs(a.gainUsd))
-  return movers.slice(0, 5)
-}
-
-/**
  * Per-native-currency allocation from the snapshot's per-asset values. Each
  * by_asset entry is mapped to its asset's native currency (assetNativeCurrency)
- * and summed. Mirrors deriveTopMovers' ticker→asset join.
+ * and summed. Same ticker→asset join as deriveTopMovers.
  */
 function deriveByCurrency(
   byAsset: SnapshotBreakdown["by_asset"],
@@ -195,16 +107,16 @@ function deriveByCurrency(
  * the single source of truth; freshness is the responsibility of whatever
  * keeps it written (cron + on-load refresh).
  *
- * FIFO-based cost basis stays on the client because it's a pure function of
- * `transactions` — no second source to drift against.
+ * Top movers' cost side comes from the P&L engine (usePnL) — the same
+ * per-asset cost basis and held income the Portfolio row reads.
  */
 export function useDashboard(): DashboardData {
   const { assets, loading: assetsLoading } = useAssets()
-  const { rates, loading: pricesLoading } = usePrices()
+  const { prices, rates, loading: pricesLoading } = usePrices()
   const { snapshots, intradaySnapshots, loading: snapshotsLoading } =
     useSnapshots()
-  const { transactions, rates: txRates, loading: txLoading } =
-    useTransactionData()
+  const { holdings, loading: holdingsLoading } = useHoldings()
+  const { assetPnLs, loading: pnlLoading } = usePnL(holdings, prices)
   const constituents = useIndexConstituents()
 
   // Wait for the index lists too, so the Stock exposure card renders with the
@@ -213,7 +125,8 @@ export function useDashboard(): DashboardData {
     assetsLoading ||
     pricesLoading ||
     snapshotsLoading ||
-    txLoading ||
+    holdingsLoading ||
+    pnlLoading ||
     constituents === null
   const usdTry = rates?.usd_try ?? 1
 
@@ -258,12 +171,7 @@ export function useDashboard(): DashboardData {
       }))
       .sort((a, b) => b.valueUsd - a.valueUsd)
 
-    const topMovers = deriveTopMovers(
-      breakdown.by_asset,
-      assets,
-      transactions,
-      txRates,
-    )
+    const topMovers = deriveTopMovers(breakdown.by_asset, assets, assetPnLs)
 
     const byCurrency = deriveByCurrency(breakdown.by_asset, assets, totalValueUsd)
 
@@ -280,7 +188,7 @@ export function useDashboard(): DashboardData {
       topMovers,
       stockExposure,
     }
-  }, [latest, assets, transactions, txRates, constituents])
+  }, [latest, assets, assetPnLs, constituents])
 
   return { ...result, snapshots, intradaySnapshots, usdTry, loading }
 }

@@ -13,6 +13,14 @@ and patches move only the third digit.
 - A back-dated transaction or a rate edit now corrects the current month's
   interest the next night.
 
+## [0.33.3] — 2026-12-08
+- **Dashboard "Largest gain or loss" uses the P&L engine's paid cost.** It ran
+  one FIFO across all platforms in fetch order, so multi-platform assets used
+  the wrong lots (NVDA showed −21.00% instead of −15.3%; XAUT and BTC also moved).
+- **Hero TWR ends on the live value.** Today's snapshot and the "now" point no
+  longer share a date, so today's move is no longer dropped (1W read +0.70%
+  beside −$244.57; now −0.36%).
+
 ## [0.33.2] — 2026-12-08
 - Asset Detail chart: a 1M/3M/… view no longer stretches back to a point from
   an earlier holding (NVDA's 1M started at Oct 2025).

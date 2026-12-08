@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest"
-import { computeMonthlyReturns, computeTWRSeries } from "@/lib/performance"
+import {
+  computeMonthlyReturns,
+  computeTWRSeries,
+  withLivePoint,
+} from "@/lib/performance"
+import { computeMWRSeries } from "@/lib/mwr"
 import { snapshot, buy, sell } from "@/lib/pnl/test-fixtures"
 
 describe("computeMonthlyReturns — per-period money-weighted (XIRR) return", () => {
@@ -149,5 +154,35 @@ describe("computeTWRSeries — geometric linking", () => {
       computeTWRSeries(daily, [buy(1, 50, { asset_id: "btc", date: "2026-01-02" })], [])
         .approximate,
     ).toBe(false)
+  })
+})
+
+describe("live 'now' point when today's snapshot already exists", () => {
+  // Prod 2026-12-08, 1W: Dec 7 snapshot $62,384.82, Dec 8 (today) snapshot
+  // $62,503.22, live value $61,846.98. Appending the live point next to today's
+  // snapshot left a zero-day last period the engine dropped, so TWR ended on
+  // the snapshot (+0.19% for the day) instead of the live value (−0.86%).
+  const snaps = [
+    snapshot("2026-12-07", [{ ticker: "BTC", value_usd: 62384.82 }]),
+    snapshot("2026-12-08", [{ ticker: "BTC", value_usd: 62503.22 }]),
+  ]
+  const live = snapshot("2026-12-08", [{ ticker: "BTC", value_usd: 61846.98 }])
+  const liveReturnPct = (61846.98 / 62384.82 - 1) * 100
+
+  it("replaces today's snapshot instead of appending a second point", () => {
+    const series = withLivePoint(snaps, live, (s) => s.snapshot_date)
+    expect(series).toHaveLength(2)
+    expect(series[1].total_usd).toBe(61846.98)
+  })
+
+  it("TWR and MWR end at the live value's return", () => {
+    const series = withLivePoint(snaps, live, (s) => s.snapshot_date)
+    expect(computeTWRSeries(series, [], []).endPct).toBeCloseTo(liveReturnPct, 6)
+    expect(computeMWRSeries(series, [], []).endPct).toBeCloseTo(liveReturnPct, 6)
+  })
+
+  it("appends when the series ends before today", () => {
+    const series = withLivePoint(snaps.slice(0, 1), live, (s) => s.snapshot_date)
+    expect(series.map((s) => s.snapshot_date)).toEqual(["2026-12-07", "2026-12-08"])
   })
 })

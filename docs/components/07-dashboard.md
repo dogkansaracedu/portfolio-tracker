@@ -98,8 +98,11 @@ same figure the Portfolio row shows, so staking or interest received in kind
 counts. Each shows ticker/icon, the gain amount, and its
 [return on paid cost](GLOSSARY.md#return-on-paid-cost) % (absent when paid cost
 ≤ 0). Current value is the snapshot's per-asset value (aggregated across
-platforms); [paid cost](GLOSSARY.md#paid-cost) is the asset's FIFO cost basis
-minus its [held income](GLOSSARY.md#held-income). Titled "Largest gain or
+platforms); [paid cost](GLOSSARY.md#paid-cost) is the P&L engine's cost basis
+for the asset minus its [held income](GLOSSARY.md#held-income) — FIFO runs per
+(asset, platform) and the platforms are summed, exactly as on the Portfolio row
+and Asset Detail, never one FIFO over the asset's mixed-platform history. An
+asset with no current holding is left out. Titled "Largest gain or
 loss". Sorted by absolute gain, capped to the top few.
 
 **Hero — vs-market (Performance) or value over a range.** A large card with two
@@ -131,7 +134,10 @@ default.**
   return %, the **money gained or lost since the window start as of that date**
   (in the display currency, masked under the privacy toggle) — so the reader
   can see what a period earned in currency, not just in percent. The window's
-  first point reads 0, and the "now" point matches the period delta. The index
+  first point reads 0, and the "now" point matches the period delta: the live
+  "now" value replaces today's snapshot (when one exists) in the value, TWR and
+  MWR series alike, so the return ends on the same live value as the money
+  delta, never on the stale snapshot. The index
   row stays percent-only — an amount would imply the reader's money was in the
   index. **The money scale beside the chart is unlabelled in this mode**: both
   lines are returns with deposits and withdrawals removed, so a currency amount
@@ -200,7 +206,8 @@ here.
 **Headline = the portfolio's time-weighted return; the dollar total stays in the
 subtitle.** In the default vs-market view the headline is the portfolio's
 [time-weighted return](GLOSSARY.md#time-weighted-return-twr) % over the range — the
-end value of the upper chart line — and the lower chart line is the index's
+end value of the upper chart line, which ends on the live "now" value (replacing
+today's snapshot) — and the lower chart line is the index's
 return; the gap between the two lines is reported in points. The dollar lifetime
 Total P&L stays a [money-weighted](GLOSSARY.md#money-weighted) figure (value − net
 cash deployed) shown in the subtitle, so the two questions — "did I beat the
@@ -377,7 +384,8 @@ display state.
       crossed in a tax year (once per year per browser).
 - [ ] Top movers lists the largest-absolute gain assets (value − paid cost, fiat
       excluded), gain/loss colored, amount + percent; held in-kind interest
-      counts as gain.
+      counts as gain. An asset held on several platforms shows the same paid
+      cost as its Portfolio row.
 - [ ] The hero offers time ranges 1D / 1W / 1M / 3M / YTD / 1Y / **2Y** / ALL.
 - [ ] The hero **defaults to the vs-market (Performance) view**.
 - [ ] In the vs-market view the chart shows **two percent lines starting at 0%** at
