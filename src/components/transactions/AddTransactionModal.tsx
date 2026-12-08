@@ -24,7 +24,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
-import { CalendarIcon } from "lucide-react"
+import { CalendarIcon, TriangleAlert } from "lucide-react"
 import { format } from "date-fns"
 import { TransactionTypeSelector } from "./TransactionTypeSelector"
 import { AssetSearchSelect } from "./AssetSearchSelect"
@@ -37,7 +37,25 @@ import { useHoldings } from "@/hooks/useHoldings"
 import { useAuth } from "@/hooks/useAuth"
 import { usePrices } from "@/hooks/usePrices"
 import { fetchLinkedChild } from "@/lib/queries/transactions"
-import { computeCashAmount, validateFundingCash } from "@/lib/cash"
+import {
+  buildChildRow,
+  computeCashAmount,
+  shouldCreateChild,
+  validateFundingCash,
+} from "@/lib/cash"
+import {
+  balanceEffect,
+  projectNegativeBalances,
+  type BalanceChange,
+} from "@/lib/negative-balance"
+import {
+  NEGATIVE_BALANCE_ALERT_CLASS,
+  NEGATIVE_BALANCE_COPY,
+  NEGATIVE_BALANCE_FORM_LIMIT,
+  holdingName,
+} from "@/lib/constants/balance"
+import { formatAmount } from "@/lib/prices"
+import { cn } from "@/lib/utils"
 import { computeTransferCostBasis } from "@/lib/pnl/fifo"
 import { COST_BASIS_LABEL } from "@/lib/constants/returns"
 import { bn } from "@/lib/config"
@@ -50,6 +68,7 @@ import {
   type TransactionFilterType,
 } from "@/lib/constants/transaction-types"
 import {
+  FIAT_ASSET_CATEGORY,
   assetNativeCurrency,
   isSettlementStablecoin,
 } from "@/lib/constants/assets"
@@ -134,6 +153,14 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
   // Editing a transfer_out that has a linked transfer_in: the destination
   // select stays visible (seeded from the child) and saving moves both sides.
   const [editingTransferPair, setEditingTransferPair] = useState(false)
+  // The cash leg the edited buy/sell already booked — reversed out of the
+  // negative-balance projection so the edit isn't counted twice.
+  const [originalCashLeg, setOriginalCashLeg] = useState<{
+    assetId: string
+    platformId: string
+    type: TransactionType
+    amount: string
+  } | null>(null)
   const [fundingError, setFundingError] = useState<string | null>(null)
   // A submit attempt that could not save — gates the "what's missing" line.
   const [submitAttempted, setSubmitAttempted] = useState(false)
@@ -176,11 +203,18 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
       )
       setNotes(editing.notes ?? "")
       ;(async () => {
+        setOriginalCashLeg(null)
         if (editing.type === TRANSACTION_TYPES.BUY) {
           setEditingTransferPair(false)
           setProceedsAssetId(null)
           const child = await fetchLinkedChild(editing.id)
           if (child) {
+            setOriginalCashLeg({
+              assetId: child.asset_id,
+              platformId: child.platform_id,
+              type: child.type,
+              amount: String(child.amount),
+            })
             setFundingSource({
               platformId: child.platform_id,
               assetId: child.asset_id,
@@ -203,6 +237,14 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
         if (editing.type === TRANSACTION_TYPES.SELL) {
           setEditingTransferPair(false)
           const child = await fetchLinkedChild(editing.id)
+          if (child) {
+            setOriginalCashLeg({
+              assetId: child.asset_id,
+              platformId: child.platform_id,
+              type: child.type,
+              amount: String(child.amount),
+            })
+          }
           const childAsset = child
             ? assets.find((a) => a.id === child.asset_id)
             : undefined
@@ -246,6 +288,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
     setFundingSource(null)
     setProceedsAssetId(null)
     setExistingChild(null)
+    setOriginalCashLeg(null)
     setEditingTransferPair(false)
     setFundingError(null)
     setSubmitAttempted(false)
@@ -555,6 +598,74 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
             : isOverBalance
               ? VALIDATION_MESSAGES.overBalance
               : fundingError
+
+  // Negative-balance heads-up (non-blocking): the legs this save books — the
+  // row itself and its cash leg, built by the same cash-layer rule the save
+  // uses — minus, on an edit, the legs it replaces, projected onto the
+  // holdings already in memory. A paired transfer's destination side only
+  // ever adds, so it can't go negative and is left out. Pure arithmetic on
+  // in-memory rows — cheap enough to run every render, no fetch. Silent when
+  // an over-balance or funding check already refuses this save: those name
+  // the same shortfall, and a "you can still save" note beside a refusal
+  // would contradict it.
+  const pendingNegatives = (() => {
+    if (!assetId || !platformId || !parsedAmount.gt(0)) return []
+    if (isOverBalance || fundingError) return []
+    const changes: BalanceChange[] = [
+      { assetId, platformId, delta: balanceEffect(type, parsedAmount.toFixed()) },
+    ]
+    const fundingPlatformId = fundingSource?.platformId ?? null
+    const cashAssetId =
+      (type === TRANSACTION_TYPES.SELL ? proceedsAssetId : fundingSource?.assetId) ??
+      assets.find(
+        (a) => a.category === FIAT_ASSET_CATEGORY && a.ticker === priceCurrency,
+      )?.id
+    if (shouldCreateChild(type, fundingPlatformId) && cashAssetId && parsedPrice.gt(0)) {
+      const leg = buildChildRow({
+        parent: {
+          user_id: "",
+          platform_id: platformId,
+          type,
+          date: "",
+          total_cost: totalCost.toNumber(),
+          fee: parsedFee.toNumber(),
+          fee_currency: fee ? feeCurrency : null,
+          price_currency: priceCurrency,
+        },
+        parentId: "",
+        fundingPlatformId,
+        cashAssetId,
+      })
+      changes.push({
+        assetId: leg.asset_id,
+        platformId: leg.platform_id,
+        delta: balanceEffect(leg.type, leg.amount),
+      })
+    }
+    if (isEdit && editing) {
+      changes.push({
+        assetId: editing.asset_id,
+        platformId: editing.platform_id,
+        delta: balanceEffect(editing.type, editing.amount).negated(),
+      })
+      if (originalCashLeg) {
+        changes.push({
+          assetId: originalCashLeg.assetId,
+          platformId: originalCashLeg.platformId,
+          delta: balanceEffect(originalCashLeg.type, originalCashLeg.amount).negated(),
+        })
+      }
+    }
+    return projectNegativeBalances(holdings, changes).map((n) => {
+      const asset = assets.find((a) => a.id === n.assetId)
+      const ticker = asset?.ticker ?? ""
+      const platformName = platforms.find((p) => p.id === n.platformId)?.name ?? ""
+      return NEGATIVE_BALANCE_COPY.formItem(
+        holdingName(platformName, ticker),
+        formatAmount(n.balance.toNumber(), asset?.category ?? "", ticker),
+      )
+    })
+  })()
 
   // `keepOpen` powers "Save & add another": record the tx but leave the modal
   // open with type/asset/platform/date/currency/funding/notes intact, clearing
@@ -1057,11 +1168,28 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
           </div>
         </DialogBody>
 
+        {/* Outside the scrolling field list, so it is on screen beside the
+            actions before the save — never only after it. */}
+        {pendingNegatives.length > 0 && (
+          <p
+            className={cn(
+              "mt-3 flex items-start gap-2 rounded-md border px-3 py-2 text-xs",
+              NEGATIVE_BALANCE_ALERT_CLASS,
+            )}
+          >
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+            <span className="min-w-0">
+              {NEGATIVE_BALANCE_COPY.formPrefix}{" "}
+              {pendingNegatives.slice(0, NEGATIVE_BALANCE_FORM_LIMIT).join(", ")}
+            </span>
+          </p>
+        )}
+
         {submitAttempted && validationMessage && (
           <p className="pt-3 text-xs text-destructive">{validationMessage}</p>
         )}
 
-        <DialogFooter className="mt-4">
+        <DialogFooter className="mt-3">
           {/* On the phone sheet the header's X already carries "get me out",
               and a third full-width button costs a third of the visible form.
               Cancel is the desktop card's exit only. */}

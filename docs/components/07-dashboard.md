@@ -359,6 +359,12 @@ display state.
 - **Currency toggle:** flips every currency figure between USD and TRY.
 - **Gain/loss colors:** canonical gain/loss palette — positive vs. negative drives
   color, zero is neutral; consistent across movers, hero delta, and totals.
+- **[Negative balance](GLOSSARY.md#negative-balance) banner:** while any holding
+  is below zero, one compact warning sits first on the page, above every other
+  banner, listing each as `platform · asset` with its balance (the first three,
+  then "and N more"); each row opens that asset so the transaction behind it can
+  be fixed. It has no dismiss — it lasts as
+  long as the balance does — and renders nothing when there are none.
 - **Layout:** net worth / hero on top; the breakdowns and movers in a responsive
   grid (two columns on wide screens, single column stacked on narrow).
 
@@ -366,6 +372,8 @@ display state.
 
 - [ ] Net worth shows in the selected currency (USD/TRY), with the other currency
       secondary, and **equals the Portfolio page total**.
+- [ ] A holding below zero shows in the negative-balance banner at the top, with a
+      link to its asset; with none, no banner renders.
 - [ ] The allocation donut groups cash, PPF funds, and stablecoins into one
       **Fiat** category (no standalone fund slice; crypto excludes USDT/USDC),
       and breaks Fiat down **by currency** on an outer ring (TRY incl. funds,

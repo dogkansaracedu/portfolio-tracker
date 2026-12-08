@@ -251,6 +251,16 @@ A type-driven form: choosing the type reveals only the relevant fields.
   fills in the platform's full balance (shown only when creating and the balance is
   positive) — fee deliberately doesn't, since a fee of the whole balance is never the
   intent.
+- **[Negative balance](GLOSSARY.md#negative-balance) warning.** When
+  saving would leave any holding it takes from — the row's own holding or its cash
+  leg's — below zero, one line beside the actions names it and where it would end
+  (`Negative balance after saving: OKX D · USD → -657.30`, at most two holdings),
+  so it is visible before the save. The warning itself never blocks, so it shows
+  only where the save will go through (an edit, a tax); where the over-balance or
+  funding check already refuses the save, that refusal speaks instead. It is
+  projected from the balances already loaded plus this entry's effect (and, on an
+  edit, minus the legs being replaced), under the same balance rule as the
+  ledger. A holding the save tops up is never flagged, even if it stays negative.
 - "Save & add another" records the entry and keeps the form open with type / asset /
   platform / date / currency / funding / notes intact, clearing only amount and price.
 - **The form's actions are always on screen.** The field list scrolls inside the
@@ -342,6 +352,10 @@ and funded buys) or rolls back entirely, after which holding balances are recomp
       "review highlighted rows" prompt always points at something highlighted.
 - [ ] Picking the same CSV twice imports it twice.
 - [ ] A `sell` / `transfer_out` / `fee` exceeding the platform balance is rejected.
+- [ ] An entry whose row or cash leg would take a holding below zero shows the
+      negative-balance warning (holding + resulting balance) before saving, and
+      can still be saved — unless the over-balance or funding check refuses it,
+      in which case only that refusal shows.
 - [ ] A transfer moves the position across platforms, carries weighted-average cost
       basis, and books **no realized P&L**.
 - [ ] The entry form can record every type the log can show, including a lone

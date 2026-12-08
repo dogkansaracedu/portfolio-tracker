@@ -12,6 +12,7 @@ import TopMovers from "@/components/dashboard/TopMovers"
 import StockExposure from "@/components/dashboard/StockExposure"
 import ForeignIncomeCard from "@/components/dashboard/ForeignIncomeCard"
 import { InterestAlerts } from "@/components/dashboard/InterestAlerts"
+import { NegativeBalanceAlert } from "@/components/dashboard/NegativeBalanceAlert"
 import FinancialOverview from "@/components/dashboard/FinancialOverview"
 
 function SkeletonCard({ className }: { className?: string }) {
@@ -126,7 +127,9 @@ export default function DashboardPage() {
   return (
     <div className="space-y-4">
       {/* Above the fold: keep the portfolio itself primary while preserving
-          the time-sensitive investment alert. */}
+          the time-sensitive investment alert. A negative balance leads: it
+          means a figure below is wrong until a transaction is fixed. */}
+      <NegativeBalanceAlert />
       <InterestAlerts />
 
       <Suspense fallback={<RouteSkeleton />}>

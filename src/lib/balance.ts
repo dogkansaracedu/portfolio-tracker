@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase"
 import { fetchAllPages } from "@/lib/queries/fetchAllPages"
-import { bn, BN_ZERO } from "@/lib/config"
-import { ADD_TYPES, SUBTRACT_TYPES } from "@/lib/constants/transaction-types"
+import { BN_ZERO } from "@/lib/config"
+import { balanceEffect } from "@/lib/negative-balance"
 
 /**
  * Recalculate and upsert a holding's balance from its transactions.
@@ -32,11 +32,7 @@ export async function recalculateBalance(
 
   let balance = BN_ZERO
   for (const tx of transactions) {
-    if (ADD_TYPES.has(tx.type)) {
-      balance = balance.plus(bn(tx.amount))
-    } else if (SUBTRACT_TYPES.has(tx.type)) {
-      balance = balance.minus(bn(tx.amount))
-    }
+    balance = balance.plus(balanceEffect(tx.type, tx.amount))
   }
 
   // Pass the BigNumber as a string so the Postgres `numeric` column stores

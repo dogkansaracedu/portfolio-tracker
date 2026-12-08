@@ -13,6 +13,13 @@ and patches move only the third digit.
 - A back-dated transaction or a rate edit now corrects the current month's
   interest the next night.
 
+## [0.34.0] — 2026-12-08
+- **Negative balance warnings.** The transaction form warns before saving when
+  a holding would go below zero (non-blocking), and the Dashboard lists any
+  holding that is negative now, each linking to its asset.
+- One balance rule (`balanceEffect`) behind both the stored balance and the
+  form's projection.
+
 ## [0.33.3] — 2026-12-08
 - **Dashboard "Largest gain or loss" uses the P&L engine's paid cost.** It ran
   one FIFO across all platforms in fetch order, so multi-platform assets used

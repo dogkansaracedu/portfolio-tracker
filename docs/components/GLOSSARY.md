@@ -39,7 +39,18 @@ so [stock exposure](#stock-exposure) can look through it).
 The balance of one [Asset](#asset) on one [Platform](#platform), in the asset's
 **native units** (₺, shares, coins, grams). Fields: `asset_id`, `platform_id`,
 `balance`. A balance is the running result of that holding's
-[Transactions](#transaction), never entered directly.
+[Transactions](#transaction), never entered directly. It can fall below zero —
+see [negative balance](#negative-balance).
+
+### Negative balance
+A [Holding](#holding) whose balance is **below zero**: a transaction took more out
+of a platform than it held — typically a trade's cash leg booked on a currency
+that platform doesn't hold. It is a data problem, not a position: the live P&L
+reads a negative cash balance as borrowed cash, while [snapshots](#snapshot) skip
+any balance at or below zero, so the two disagree until the transaction is fixed.
+The app warns about it — before a save that would cause one, and on the
+dashboard while one exists — and the warning never refuses a save (opening
+balances and reconciliation sometimes pass through one).
 
 ### Transaction
 A dated event affecting a holding. `type` is one of: **buy, sell, transfer_in,
