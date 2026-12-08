@@ -16,6 +16,7 @@ import { Toggle } from "@/components/ui/toggle"
 import {
   formatCompactCurrency,
   formatCurrency,
+  formatLongDate,
   formatMoney,
   moneyAxisLabels,
 } from "@/lib/prices"
@@ -29,6 +30,8 @@ import {
   type AssetHistoryPoint,
 } from "@/lib/portfolio/assetHistory"
 import type { TimeRange } from "@/lib/performance"
+import { MS_PER_DAY } from "@/lib/xirr"
+import { isoDayToUtcMs } from "@/lib/campaigns"
 
 /** The names on the two series toggles, which double as the chart key. */
 const COST_SERIES_LABEL = "Cost"
@@ -39,6 +42,17 @@ const PRICE_SERIES_LABEL = "Price"
  *  unnamed (the same chip-as-legend idiom the dashboard hero uses). */
 const COST_SERIES_COLOR = "var(--chart-4)"
 const PRICE_SERIES_COLOR = "var(--muted-foreground)"
+
+/** Spans longer than this tick by month (with the year) instead of by day. */
+const MONTH_TICK_MIN_SPAN_DAYS = 92
+
+interface ChartRow {
+  /** UTC-midnight epoch ms of the point's day. */
+  ts: number
+  value: number | null
+  cost: number | null
+  price: number | null
+}
 
 interface Props {
   history: AssetHistoryPoint[]
@@ -57,14 +71,19 @@ export function AssetHistoryChart({ history, currency }: Props) {
   const isWide = useMediaQuery(MEDIA_QUERY.md)
   const { obfuscated } = useDisplayCurrency()
 
-  const data = useMemo(
-    () =>
-      filterHistoryByRange(history, range).map((p) => ({
-        date: p.date,
-        label: new Date(p.date).toLocaleDateString(DISPLAY_LOCALE, {
-          month: "short",
-          day: "numeric",
-        }),
+  const { data, pointCount, ticks, byMonth } = useMemo(() => {
+    const points = filterHistoryByRange(history, range)
+    const rows: ChartRow[] = []
+    points.forEach((p, i) => {
+      const ts = isoDayToUtcMs(p.date)
+      // A flat stretch since the previous point: a null row right after it
+      // breaks every series, so nothing is drawn across days the asset was
+      // not held.
+      if (i > 0 && p.flatBefore) {
+        rows.push({ ts: rows[rows.length - 1].ts + 1, value: null, cost: null, price: null })
+      }
+      rows.push({
+        ts,
         value: currency === "USD" ? p.valueUsd : p.valueTry,
         price: p.priceUsd,
         // Cost basis is USD-anchored; render it on the TRY axis via the
@@ -75,9 +94,24 @@ export function AssetHistoryChart({ history, currency }: Props) {
             : currency === "USD"
               ? p.costBasisUsd
               : p.costBasisUsd * p.usdTry,
-      })),
-    [history, range, currency],
-  )
+      })
+    })
+    // Real dates on a time axis. Past about a quarter the ticks are months
+    // (one per month that has a point, labelled with the year); shorter
+    // spans tick per point, labelled by day.
+    const real = rows.filter((r) => r.value != null)
+    const spanDays =
+      real.length > 1 ? (real[real.length - 1].ts - real[0].ts) / MS_PER_DAY : 0
+    const monthly = spanDays > MONTH_TICK_MIN_SPAN_DAYS
+    const tickList: number[] = []
+    let lastMonth = ""
+    for (const r of real) {
+      const month = new Date(r.ts).toISOString().slice(0, 7)
+      if (!monthly || month !== lastMonth) tickList.push(r.ts)
+      lastMonth = month
+    }
+    return { data: rows, pointCount: real.length, ticks: tickList, byMonth: monthly }
+  }, [history, range, currency])
 
   return (
     <Card>
@@ -113,7 +147,7 @@ export function AssetHistoryChart({ history, currency }: Props) {
         </div>
       </CardHeader>
       <CardContent>
-        {data.length < 2 ? (
+        {pointCount < 2 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">
             Not enough history for this range — try a wider one, or take
             snapshots to build history.
@@ -123,7 +157,20 @@ export function AssetHistoryChart({ history, currency }: Props) {
             <ComposedChart data={data}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
               <XAxis
-                dataKey="label"
+                dataKey="ts"
+                type="number"
+                scale="time"
+                domain={["dataMin", "dataMax"]}
+                ticks={ticks}
+                tickFormatter={(ms: number) =>
+                  new Date(ms).toLocaleDateString(
+                    DISPLAY_LOCALE,
+                    byMonth
+                      ? // Full year: "Feb 26" would read as a day of the month.
+                        { month: "short", year: "numeric", timeZone: "UTC" }
+                      : { month: "short", day: "numeric", timeZone: "UTC" },
+                  )
+                }
                 className="text-xs"
                 tick={{ fontSize: 12 }}
                 minTickGap={48}
@@ -169,7 +216,7 @@ export function AssetHistoryChart({ history, currency }: Props) {
                     : formatMoney(Number(value), currency, obfuscated),
                   String(name),
                 ]}
-                labelFormatter={(label) => String(label)}
+                labelFormatter={(ms) => formatLongDate(Number(ms))}
               />
               <Area
                 yAxisId="value"

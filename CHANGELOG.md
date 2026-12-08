@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.33.1] — 2026-12-08
+- **Asset Detail: Total P&L % over held time only.** An asset sold out and
+  bought again no longer compounds the idle months (NVDA read −99.31% on a
+  −$84 lifetime result; now −11.09%).
+- **Asset Detail chart on a real time axis.** Dates are spaced as they happened,
+  month ticks carry the year, and lines break where the position was flat.
+- Dashboard comparison chip reads "Gold" instead of "Gram gold".
+
 ## [0.33.0] — 2026-12-07
 - **Claude connector (MCP).** Use the app from the Claude app: ask about value,
   holdings, P&L over a period and past transactions, or send a screenshot or

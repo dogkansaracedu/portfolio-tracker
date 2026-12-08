@@ -8,6 +8,7 @@ const tx = (
   type: TransactionType,
   date: string,
   totalCost: number,
+  amount = 1,
 ): Transaction => ({
   id,
   user_id: "u",
@@ -15,8 +16,8 @@ const tx = (
   platform_id: "p1",
   type,
   date: `${date}T12:00:00Z`,
-  amount: 1,
-  unit_price: totalCost,
+  amount,
+  unit_price: totalCost / amount,
   price_currency: "USD",
   total_cost: totalCost,
   fee: 0,
@@ -48,7 +49,7 @@ describe("computeAssetReturnRates", () => {
     // Net invested 400 → P&L 320.
     // XIRR: 1000x² − 600x − 720 = 0 → x = 1.2 → 20%/yr, cumulative ≈ +44%.
     const r = computeAssetReturnRates(
-      [tx("t1", "buy", "2024-01-01", 1000), tx("t2", "sell", "2025-01-01", 600)],
+      [tx("t1", "buy", "2024-01-01", 1000, 2), tx("t2", "sell", "2025-01-01", 600, 1)],
       [],
       bn(720),
       "2026-01-01",
@@ -78,7 +79,52 @@ describe("computeAssetReturnRates", () => {
     )
     // 0 − (1000 − 1200) = +200.
     expect(r.totalPnlUsd.toNumber()).toBe(200)
-    expect(r.mwrCumulativePct).not.toBeNull()
+    // The clock stops at the exit: +20% over the year held, not compounded
+    // over the idle year after it.
+    expect(r.mwrCumulativePct?.toNumber()).toBeCloseTo(20, 1)
+    expect(r.mwrAnnualizedPct?.toNumber()).toBeCloseTo(20, 1)
+  })
+
+  it("exit and re-entry: the flat stretch is cut out of the timeline", () => {
+    // Bought 1,000, sold for 1,200 a year later (+200), flat for two years,
+    // bought again for 1,000, now worth 1,000. Lifetime +200.
+    const r = computeAssetReturnRates(
+      [
+        tx("t1", "buy", "2022-01-01", 1000),
+        tx("t2", "sell", "2023-01-01", 1200),
+        tx("t3", "buy", "2025-01-01", 1000),
+      ],
+      [],
+      bn(1000),
+      "2026-01-01",
+    )
+    expect(r.totalPnlUsd.toNumber()).toBe(200)
+    // Same flows as two back-to-back held years: 1000x² − 200x − 1000 = 0 →
+    // x ≈ 1.105 → +10.5%/yr, cumulative ≈ +22.1% over the two held years. The
+    // idle stretch would otherwise compound the −200 balance and distort both.
+    expect(r.mwrAnnualizedPct?.toNumber()).toBeCloseTo(10.5, 0)
+    expect(r.mwrCumulativePct?.toNumber()).toBeCloseTo(22.1, 0)
+  })
+
+  it("a loss after a profitable exit keeps the sign of the lifetime P&L", () => {
+    // NVDA-shaped: +$200 on the first round, −$300 on the open one, a year
+    // flat in between. Lifetime −$100 must not read as a near-total loss.
+    const r = computeAssetReturnRates(
+      [
+        tx("t1", "buy", "2025-02-01", 1000),
+        tx("t2", "sell", "2025-10-01", 1200),
+        tx("t3", "buy", "2026-11-01", 3000),
+      ],
+      [],
+      bn(2700),
+      "2026-12-01",
+    )
+    expect(r.totalPnlUsd.toNumber()).toBe(-100)
+    const cum = r.mwrCumulativePct?.toNumber() ?? NaN
+    expect(cum).toBeLessThan(0)
+    expect(cum).toBeGreaterThan(-20)
+    // Held under a year in total → no %/yr.
+    expect(r.mwrAnnualizedPct).toBeNull()
   })
 
   it("dividends are neutral to invested capital (income, not capital)", () => {

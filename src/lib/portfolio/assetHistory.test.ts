@@ -3,6 +3,7 @@ import {
   attachCostBasis,
   buildAssetHistory,
   filterHistoryByRange,
+  markFlatStretches,
 } from "./assetHistory"
 import type { Snapshot, Transaction, TransactionType } from "@/types/database"
 
@@ -110,41 +111,41 @@ describe("filterHistoryByRange", () => {
   })
 })
 
-describe("attachCostBasis", () => {
-  const tx = (
-    id: string,
-    type: TransactionType,
-    date: string,
-    amount: number,
-    unitPrice: number,
-    platformId = "p1",
-  ): Transaction => ({
-    id,
-    user_id: "u",
-    asset_id: "a1",
-    platform_id: platformId,
-    type,
-    date: `${date}T12:00:00Z`,
-    amount,
-    unit_price: unitPrice,
-    price_currency: "USD",
-    total_cost: amount * unitPrice,
-    fee: 0,
-    fee_currency: null,
-    related_asset_id: null,
-    linked_tx_id: null,
-    notes: null,
-    created_at: date,
-  })
-  const point = (date: string) => ({
-    date,
-    valueUsd: 0,
-    valueTry: 0,
-    priceUsd: 0,
-    amount: 0,
-    usdTry: 40,
-  })
+const tx = (
+  id: string,
+  type: TransactionType,
+  date: string,
+  amount: number,
+  unitPrice: number,
+  platformId = "p1",
+): Transaction => ({
+  id,
+  user_id: "u",
+  asset_id: "a1",
+  platform_id: platformId,
+  type,
+  date: `${date}T12:00:00Z`,
+  amount,
+  unit_price: unitPrice,
+  price_currency: "USD",
+  total_cost: amount * unitPrice,
+  fee: 0,
+  fee_currency: null,
+  related_asset_id: null,
+  linked_tx_id: null,
+  notes: null,
+  created_at: date,
+})
+const point = (date: string) => ({
+  date,
+  valueUsd: 0,
+  valueTry: 0,
+  priceUsd: 0,
+  amount: 0,
+  usdTry: 40,
+})
 
+describe("attachCostBasis", () => {
   it("replays FIFO up to each point's date", () => {
     const txs = [
       tx("t1", "buy", "2026-08-01", 10, 10),
@@ -169,5 +170,30 @@ describe("attachCostBasis", () => {
     ]
     const points = attachCostBasis([point("2026-08-02")], txs, [])
     expect(points[0].costBasisUsd).toEqual(100)
+  })
+})
+
+describe("markFlatStretches", () => {
+  it("flags the first point after a stretch with zero quantity, nothing else", () => {
+    const txs = [
+      tx("t1", "buy", "2025-02-01", 5, 100),
+      tx("t2", "sell", "2025-10-21", 5, 120),
+      tx("t3", "buy", "2026-11-12", 5, 160),
+    ]
+    const points = markFlatStretches(
+      [point("2025-02-09"), point("2025-10-19"), point("2026-11-12"), point("2026-11-13")],
+      txs,
+    )
+    expect(points.map((p) => p.flatBefore ?? false)).toEqual([false, false, true, false])
+  })
+
+  it("a same-day exit and re-entry is not a flat stretch", () => {
+    const txs = [
+      tx("t1", "buy", "2026-08-01", 5, 100),
+      tx("t2", "sell", "2026-08-05", 5, 110),
+      tx("t3", "buy", "2026-08-05", 5, 110),
+    ]
+    const points = markFlatStretches([point("2026-08-02"), point("2026-08-06")], txs)
+    expect(points[1].flatBefore).toBeUndefined()
   })
 })

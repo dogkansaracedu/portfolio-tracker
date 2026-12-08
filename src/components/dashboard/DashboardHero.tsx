@@ -29,6 +29,7 @@ import {
 } from "@/hooks/useDashboardHero"
 import {
   formatCompactCurrency,
+  formatLongDate,
   formatMoney,
   formatSignedMoney,
   formatSignedPercent,
@@ -40,7 +41,7 @@ import { SegmentedControl } from "@/components/common/SegmentedControl"
 import { SeriesDot } from "@/components/common/SeriesDot"
 import { CHART_TOOLTIP_CONTENT_STYLE } from "@/lib/constants/charts"
 import { DECIMALS } from "@/lib/config"
-import { DISPLAY_LOCALE, NOW_LABEL } from "@/lib/constants/app"
+import { NOW_LABEL } from "@/lib/constants/app"
 import {
   MWR_LABEL,
   MWR_PER_YEAR_HINT,
@@ -158,17 +159,6 @@ const RANGE_LABELS: Record<TimeRange, string> = {
   "1Y": "past year",
   "2Y": "past 2 years",
   ALL: "all time",
-}
-
-/** A hovered point's date, in the app's locale — the same short-month idiom
- *  the tables use ("2 September 2026" reads as one language with them). */
-function formatTooltipDate(ms: number): string {
-  return new Date(ms).toLocaleDateString(DISPLAY_LOCALE, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  })
 }
 
 /**
@@ -432,7 +422,7 @@ export default function DashboardHero({
     if (point.label === NOW_LABEL || timeRange === "1D") {
       dateLabel = point.label
     } else {
-      dateLabel = formatTooltipDate(point.dateMs)
+      dateLabel = formatLongDate(point.dateMs)
     }
     return (
       <div
@@ -804,7 +794,7 @@ export default function DashboardHero({
                     const point = chartData.find((p) => p.dateMs === ms)
                     if (point?.label === NOW_LABEL) return NOW_LABEL
                     if (timeRange === "1D") return point?.label ?? ""
-                    return formatTooltipDate(ms)
+                    return formatLongDate(ms)
                   }}
                 />
                 {showZeroRef && (

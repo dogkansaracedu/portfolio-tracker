@@ -3,6 +3,9 @@ import type { Transaction, ExchangeRate } from "@/types/database"
 import { bn, BN_ZERO, BN_HUNDRED } from "@/lib/config"
 import { applyTxToInvested } from "@/lib/performance"
 import { MIN_ANNUALIZATION_YEARS } from "@/lib/mwr"
+import { addDays } from "@/lib/interest"
+import { daysBetweenIsoDays } from "@/lib/campaigns"
+import { ADD_TYPES, SUBTRACT_TYPES } from "@/lib/constants/transaction-types"
 import {
   solveXirrLog1p,
   deannualizeLog1p,
@@ -50,26 +53,41 @@ export function computeAssetReturnRates(
     a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
   )
 
+  // Days with zero quantity are removed from the clock: `idleDays` is the
+  // running total cut so far, `flatSince` the day the position last went flat.
+  const today = todayIso.slice(0, 10)
   let cum = BN_ZERO
+  let qty = BN_ZERO
+  let idleDays = 0
+  let flatSince: string | null = null
   const flows: XirrFlow[] = []
   for (const tx of sorted) {
+    const day = tx.date.slice(0, 10)
+    if (flatSince !== null) {
+      idleDays += Math.max(0, daysBetweenIsoDays(flatSince, day))
+      flatSince = null
+    }
     const next = applyTxToInvested(tx, rates, cum)
     const delta = next.minus(cum)
     if (!delta.isZero()) {
-      flows.push({ date: tx.date.slice(0, 10), amountUsd: delta })
+      flows.push({ date: addDays(day, -idleDays), amountUsd: delta })
     }
     cum = next
+    if (ADD_TYPES.has(tx.type)) qty = qty.plus(bn(tx.amount))
+    else if (SUBTRACT_TYPES.has(tx.type)) qty = qty.minus(bn(tx.amount))
+    if (!qty.isGreaterThan(0)) flatSince = day
   }
+  if (flatSince !== null) idleDays += Math.max(0, daysBetweenIsoDays(flatSince, today))
+  const terminalDay = addDays(today, -idleDays)
 
   const totalPnlUsd = currentValueUsd.minus(cum)
 
   let mwrCumulativePct: BigNumber | null = null
   let mwrAnnualizedPct: BigNumber | null = null
   if (flows.length > 0) {
-    const today = todayIso.slice(0, 10)
-    const years = yearsBetween(flows[0].date, today)
+    const years = yearsBetween(flows[0].date, terminalDay)
     const logGrowth =
-      years > 0 ? solveXirrLog1p(flows, currentValueUsd, today) : null
+      years > 0 ? solveXirrLog1p(flows, currentValueUsd, terminalDay) : null
     if (logGrowth !== null) {
       mwrCumulativePct = deannualizeLog1p(logGrowth, years).times(BN_HUNDRED)
       if (years >= MIN_ANNUALIZATION_YEARS) {
@@ -80,3 +98,4 @@ export function computeAssetReturnRates(
 
   return { totalPnlUsd, mwrCumulativePct, mwrAnnualizedPct }
 }
+

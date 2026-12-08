@@ -27,7 +27,7 @@ export interface BenchmarkOption {
 export const BENCHMARKS: readonly BenchmarkOption[] = [
   { id: "SPY", label: "S&P 500", fullName: "S&P 500 (SPY)" },
   { id: "QQQ", label: "NASDAQ", fullName: "NASDAQ 100 (QQQ)" },
-  { id: PHYSICAL_GOLD_TICKER, label: "Gram gold", fullName: "Gram gold" },
+  { id: PHYSICAL_GOLD_TICKER, label: "Gold", fullName: "Gold" },
 ] as const
 
 export const DEFAULT_BENCHMARK_ID = BENCHMARKS[0].id

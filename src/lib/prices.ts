@@ -218,6 +218,17 @@ export function formatAmount(
   }).format(value)
 }
 
+/** A chart point's date in full, in the app's locale — the same idiom the
+ *  tables use ("2 September 2026"). Takes UTC-midnight epoch ms. */
+export function formatLongDate(ms: number): string {
+  return new Date(ms).toLocaleDateString(DISPLAY_LOCALE, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  })
+}
+
 /**
  * Check if a price timestamp is stale.
  * @param updatedAt  ISO timestamp string

@@ -1,5 +1,6 @@
 import { bn, BN_ZERO, homeDayIso } from "@/lib/config"
 import { computeFIFOLots } from "@/lib/pnl/fifo"
+import { ADD_TYPES, SUBTRACT_TYPES } from "@/lib/constants/transaction-types"
 import type { ExchangeRate, Snapshot, Transaction } from "@/types/database"
 import type { TimeRange } from "@/lib/performance"
 
@@ -19,6 +20,10 @@ export interface AssetHistoryPoint {
   /** FIFO cost basis of the lots still held on this date, USD. Attached by
    *  {@link attachCostBasis}; absent until then. */
   costBasisUsd?: number
+  /** True when the position went flat (zero quantity) between the previous
+   *  point and this one — the chart breaks its lines here rather than draw
+   *  across a stretch the asset was not held. Set by {@link markFlatStretches}. */
+  flatBefore?: boolean
 }
 
 /**
@@ -93,6 +98,39 @@ export function attachCostBasis(
       }
     }
     return { ...p, costBasisUsd: cost.toNumber() }
+  })
+}
+
+/**
+ * Flag each point the position was flat (zero quantity at the end of some day)
+ * since the previous point. Quantity follows the balance rule
+ * (`ADD_TYPES` / `SUBTRACT_TYPES`), summed across platforms; days are
+ * home-local, as in {@link attachCostBasis}.
+ */
+export function markFlatStretches(
+  points: AssetHistoryPoint[],
+  transactions: Transaction[],
+): AssetHistoryPoint[] {
+  const sorted = [...transactions]
+    .map((tx) => ({ tx, day: homeDayIso(new Date(tx.date)) }))
+    .sort((a, b) => (a.tx.date < b.tx.date ? -1 : a.tx.date > b.tx.date ? 1 : 0))
+
+  const flatDays: string[] = []
+  let qty = BN_ZERO
+  sorted.forEach(({ tx, day }, i) => {
+    if (ADD_TYPES.has(tx.type)) qty = qty.plus(bn(tx.amount))
+    else if (SUBTRACT_TYPES.has(tx.type)) qty = qty.minus(bn(tx.amount))
+    const endOfDay = sorted[i + 1]?.day !== day
+    if (endOfDay && !qty.isGreaterThan(0)) flatDays.push(day)
+  })
+  if (flatDays.length === 0) return points
+
+  return points.map((p, i) => {
+    if (i === 0) return p
+    const prev = points[i - 1].date
+    return flatDays.some((d) => d >= prev && d < p.date)
+      ? { ...p, flatBefore: true }
+      : p
   })
 }
 

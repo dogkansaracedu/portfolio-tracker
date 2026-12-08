@@ -14,6 +14,7 @@ import {
 import {
   attachCostBasis,
   buildAssetHistory,
+  markFlatStretches,
   type AssetHistoryPoint,
 } from "@/lib/portfolio/assetHistory"
 import { computeIncomeUsd } from "@/lib/pnl/income"
@@ -208,7 +209,9 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
       assetTxs,
       txRates,
     )
-    if (!enriched || enriched.totalBalance <= 0) return points
+    if (!enriched || enriched.totalBalance <= 0) {
+      return markFlatStretches(points, assetTxs)
+    }
     const today = homeDayIso()
     const nowPoint = {
       date: today,
@@ -220,8 +223,11 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
       costBasisUsd: enriched.costBasisUsd,
     }
     const last = points[points.length - 1]
-    if (last && last.date === today) return [...points.slice(0, -1), nowPoint]
-    return [...points, nowPoint]
+    const withNow =
+      last && last.date === today
+        ? [...points.slice(0, -1), nowPoint]
+        : [...points, nowPoint]
+    return markFlatStretches(withNow, assetTxs)
   }, [asset, snapshots, enriched, assetTxs, txRates, snapshotLookups])
 
   const platformSlices = useMemo(() => {

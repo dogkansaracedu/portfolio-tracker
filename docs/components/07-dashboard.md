@@ -219,7 +219,7 @@ is hidden in the 1-day range.
 
 **Comparison choices.** The line the portfolio races against is picked from the
 subtitle chip: a broad US stock index (the default), a tech-heavy US stock
-index, or **gram gold**. Gram gold is the same gram-gold asset the portfolio
+index, or **gold** (labelled just "Gold"). It is the same gram-gold asset the portfolio
 can hold, priced from the same source. Like the two indices its return is
 dollar-based in both display currencies: it is the lira gram price with the
 lira's own move against the dollar taken out, so it differs from the lira gain

@@ -89,6 +89,14 @@ portfolio); here the buy *is* money entering the asset. Dividends/interest
 stay neutral (income, not capital). No solution / degenerate flows render
 "—", never a fabricated number.
 
+**The clock runs only while the asset is held.** Stretches with zero quantity
+(sold out, bought again later) are cut out of the timeline before the %
+is solved, and a sold-out asset's clock stops at its exit. Otherwise the gain
+taken at an exit sits as negative net invested through the idle months and
+gets compounded there: one idle year between a +$382 round and a −$466 open
+position turned a −$84 lifetime result into −99%; held time only, it reads
+−11%. The ≥ 1 year gate for %/yr counts held time too.
+
 **Realized return %.** The realized amount is annotated with realized P&L ÷
 the [FIFO](GLOSSARY.md#fifo-lots-and-cost-basis) cost basis of the lots
 actually sold — "on what I exited, I made X%". Omitted when nothing was
@@ -119,6 +127,13 @@ smeared across platforms. Slices with zero balance are omitted. The slices sum
 to the position summary's figures.
 
 **History chart.** One chart with three series over a selectable time range:
+
+The horizontal axis is real time: points sit at their true dates (weekly
+history and daily history are spaced as such), ticks show month and year once
+the visible span passes about a quarter, day and month below that, and the
+tooltip gives the full date. Wherever the position was flat between two points
+(sold out, later bought again) every series breaks, so nothing is drawn across
+a stretch the asset was not held.
 
 - **Position value** (primary): the asset's frozen value from each
   [snapshot](GLOSSARY.md#snapshot)'s per-asset breakdown, summed across
@@ -293,6 +308,11 @@ session: selected time range, price-series visibility (neither persisted).
       frozen rate in home-fiat display), and unit price (USD), ends at the live
       "now" point for held positions (at the exit for sold-out ones), and
       offers 1M/3M/6M/YTD/1Y/ALL ranges with the pre-range anchor for ≥1M.
+- [ ] The chart's horizontal axis is real time with the year on month ticks,
+      and every series breaks across a stretch the position was flat.
+- [ ] An asset sold out and bought again shows a Total P&L % solved over held
+      time only: its sign follows the lifetime amount, and a sold-out asset's %
+      does not change after its exit.
 - [ ] Dates without snapshot coverage draw no point (no fabricated values);
       fewer than 2 in-range points shows the "not enough history" hint.
 - [ ] The Total P&L card shows value − net invested with the cumulative
