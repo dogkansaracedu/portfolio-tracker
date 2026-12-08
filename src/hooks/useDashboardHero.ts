@@ -15,6 +15,11 @@ import {
   computeWhatIfIndexMWRSeries,
 } from "@/lib/mwr"
 import { buildIntradaySeries } from "@/lib/dashboard/intraday"
+import {
+  buildDailyReturnLookups,
+  computePortfolioDailyReturn,
+} from "@/lib/portfolio/grouping"
+import { bn, homeDayIso } from "@/lib/config"
 import { DISPLAY_LOCALE, NOW_LABEL } from "@/lib/constants/app"
 import type { BenchmarkPrice, Snapshot, IntradaySnapshot } from "@/types/database"
 
@@ -218,29 +223,43 @@ export function useDashboardHero({
         : null
 
     // ── 1D: intraday (hourly) view ───────────────────────────────────
-    // Built from the rolling-24h intraday totals (time-of-day axis) plus the
-    // live "now" anchor — not the daily snapshots. The index/benchmark overlay
-    // is suppressed for 1D (one daily close can't draw an intraday line).
+    // Headline = Today's daily return, from the Portfolio page's daily-return
+    // engine (same lookups, same formula), in both view modes and for both
+    // measures — over one day there is no TWR/MWR distinction to draw. The
+    // rolling-24h intraday totals (time-of-day axis) only shape the line, which
+    // is re-anchored to end on that headline. The index/benchmark overlay is
+    // suppressed for 1D (one daily close can't draw an intraday line).
     if (timeRange === "1D") {
       const nowMs = Date.now()
       const investedNow = computeCurrentInvestedUsd(transactions, rates)
+      const todayReturn = computePortfolioDailyReturn(
+        buildDailyReturnLookups(snapshots, transactions, rates, homeDayIso()),
+        bn(currentValueUsd),
+      )
       const series = buildIntradaySeries({
         intraday: intradaySnapshots,
         nowUsd: currentValueUsd,
         nowTry: currentValueTry,
         nowMs,
+        today: todayReturn
+          ? {
+              usd: todayReturn.dailyReturnUsd.toNumber(),
+              pct: todayReturn.dailyReturnPct?.toNumber() ?? null,
+              denomUsd: todayReturn.denomUsd.toNumber(),
+            }
+          : null,
       })
       const chartData: HeroPoint[] = series.points.map((p) => {
         const ratio = p.valueUsd > 0 ? p.valueTry / p.valueUsd : usdTry
-        const pnlUsd = p.valueUsd - investedNow
         return {
           date: p.date,
           dateMs: p.dateMs,
           label: p.label,
-          // Value mode reads valueUsd/valueTry; P&L mode reads twrPct (intraday
-          // % change) and the secondary line stays flat at 0 (overlay hidden).
-          valueUsd: viewMode === "pnl" ? pnlUsd : p.valueUsd,
-          valueTry: viewMode === "pnl" ? pnlUsd * ratio : p.valueTry,
+          // Value mode reads valueUsd/valueTry; P&L mode reads twrPct (the
+          // day's % change, ending on the headline) and the money change for
+          // the tooltip; the secondary line stays flat at 0 (overlay hidden).
+          valueUsd: viewMode === "pnl" ? p.changeUsd : p.valueUsd,
+          valueTry: viewMode === "pnl" ? p.changeUsd * ratio : p.valueTry,
           compareUsd: viewMode === "pnl" ? p.valueUsd : investedNow,
           compareTry: viewMode === "pnl" ? p.valueTry : investedNow * ratio,
           benchmarkPct: 0,

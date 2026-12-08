@@ -2,7 +2,11 @@ import type BigNumber from "bignumber.js"
 import { bn, BN_ZERO, homeDayIso } from "@/lib/config"
 import { assetNativeCurrency, isStablecoin } from "@/lib/constants/assets"
 import { computeCurrentInvestedUsd } from "@/lib/performance"
-import { computeDailyReturn, dailyReturnPct } from "@/lib/pnl/daily"
+import {
+  computeDailyReturn,
+  dailyReturnPct,
+  type DailyReturn,
+} from "@/lib/pnl/daily"
 import { computePositionGain } from "@/lib/pnl/heldIncome"
 import type {
   Asset,
@@ -162,6 +166,26 @@ export function buildDailyReturnLookups(
     investedByAsset,
     investedByAssetPlatform,
   }
+}
+
+/**
+ * The whole book's daily return ("Today"): the per-asset lookups above summed
+ * and fed to the same `computeDailyReturn`, so the dashboard's 1D headline and
+ * the Portfolio page's Today column are one calculation. `null` when there is
+ * no baseline snapshot (lookups unavailable).
+ */
+export function computePortfolioDailyReturn(
+  lookups: DailyReturnLookups,
+  currentValueUsd: BigNumber,
+): DailyReturn | null {
+  if (!lookups.available) return null
+  let prevValueUsd = BN_ZERO
+  for (const v of lookups.prevValueByTicker.values()) prevValueUsd = prevValueUsd.plus(bn(v))
+  let periodInvestedUsd = BN_ZERO
+  for (const v of lookups.investedByAsset.values()) {
+    periodInvestedUsd = periodInvestedUsd.plus(bn(v))
+  }
+  return computeDailyReturn({ currentValueUsd, prevValueUsd, periodInvestedUsd })
 }
 
 // ─── Per-asset enrichment ───────────────────────────────────────────

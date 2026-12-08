@@ -43,6 +43,7 @@ import { CHART_TOOLTIP_CONTENT_STYLE } from "@/lib/constants/charts"
 import { DECIMALS } from "@/lib/config"
 import { NOW_LABEL } from "@/lib/constants/app"
 import {
+  DAILY_RETURN_LABEL,
   MWR_LABEL,
   MWR_PER_YEAR_HINT,
   MWR_PER_YEAR_SUFFIX,
@@ -130,6 +131,10 @@ const SINCE_FIRST_DEPOSIT_LABEL = "since first deposit"
  * number instead of hiding it in a tooltip. */
 const VALUE_CHANGE_LABEL = "Value change"
 const CASH_FLOW_INCLUSIVE_LABEL = "includes deposits & withdrawals"
+
+/** 1D's sub-label: the headline is Today's daily return (the Portfolio page's
+ *  Today), where a TWR/MWR distinction over a single day has nothing to draw. */
+const TODAY_SUBLABEL = "since the last daily close, deposits/withdrawals removed"
 
 /** The chip that marks a sampled/estimated series, and its explainer. A
  *  `title` here never fired on touch, so the one thing that says WHY the
@@ -254,7 +259,8 @@ export default function DashboardHero({
   const benchmarkLabel =
     activeBenchmark.label +
     (effectiveMeasure === "mwr" ? WHAT_IF_LABEL_SUFFIX : "")
-  const youLabel = `You (${activeMeasure.label})`
+  const isIntraday = timeRange === "1D"
+  const youLabel = `You (${isIntraday ? DAILY_RETURN_LABEL : activeMeasure.label})`
 
   const {
     chartData,
@@ -534,7 +540,8 @@ export default function DashboardHero({
           {viewMode === "pnl" && (
             <p className="text-xs text-muted-foreground">
               <SeriesDot color={strokeColor} />
-              {youLabel} — {MEASURE_SUBLABELS[effectiveMeasure]}
+              {youLabel} —{" "}
+              {isIntraday ? TODAY_SUBLABEL : MEASURE_SUBLABELS[effectiveMeasure]}
               {approximate && (
                 // The chip is the trigger (hover AND tap). Below `sm` it grows
                 // to a 40px target, pulled back vertically so the chip itself
@@ -556,16 +563,26 @@ export default function DashboardHero({
           {viewMode === "value" ? (
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">
-                {hasStartingBase ? (
+                {isIntraday ? (
+                  // 1D's change is Today's daily return — flows removed, the
+                  // same figure as the Performance view and the Portfolio page.
                   <>
-                    {VALUE_CHANGE_LABEL} · {RANGE_LABELS[timeRange]}
+                    {DAILY_RETURN_LABEL} · {TODAY_SUBLABEL}
                   </>
                 ) : (
-                  <>Value {SINCE_FIRST_DEPOSIT_LABEL}</>
-                )}{" "}
-                <span className="whitespace-nowrap">
-                  · {CASH_FLOW_INCLUSIVE_LABEL}
-                </span>
+                  <>
+                    {hasStartingBase ? (
+                      <>
+                        {VALUE_CHANGE_LABEL} · {RANGE_LABELS[timeRange]}
+                      </>
+                    ) : (
+                      <>Value {SINCE_FIRST_DEPOSIT_LABEL}</>
+                    )}{" "}
+                    <span className="whitespace-nowrap">
+                      · {CASH_FLOW_INCLUSIVE_LABEL}
+                    </span>
+                  </>
+                )}
               </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <span className={cn("font-medium", periodColor)}>

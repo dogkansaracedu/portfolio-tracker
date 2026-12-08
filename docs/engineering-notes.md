@@ -67,6 +67,11 @@ migration that schedules a job is the one in effect.
 | `weekly-campaign-research` | `0 4 * * 1` | `research-campaigns` |
 | `weekly-index-constituents` | `0 2 * * 6` | `fetch-index-constituents` (added 2026-12-07; not yet seen in production `cron.job`) |
 
+Hourly `intraday_snapshots` are never rebuilt. The client drops rows captured
+before the latest `audit_log` write to a transaction dated before today (read on
+every snapshots load, which a transaction save triggers); the 1D headline itself
+comes from the daily-return lookups, not from these rows.
+
 The daily snapshot does not refresh prices first. It uses whatever the 20:00
 hourly run wrote, so its prices are up to 55 minutes old, and nothing sends
 `snapshot: true` to `fetch-prices` any more: that branch of the function is

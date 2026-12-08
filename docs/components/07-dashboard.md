@@ -161,8 +161,9 @@ default.**
   questions — TWR scores the strategy, MWR scores the investor's actual dollars —
   and the visible gap between them is the cost (or benefit) of the user's own
   flow timing. MWR needs no intermediate valuations, so it carries **no
-  "approximate" marker**. The toggle is hidden in the 1-day range (intraday is
-  always the simple intraday change) and in value mode. The selected measure
+  "approximate" marker**. The toggle is hidden in the 1-day range (a single day
+  has no time- vs money-weighted distinction; see the 1-day rule below) and in
+  value mode. The selected measure
   persists like the view mode.
 - **Lifetime MWR chip:** the Performance-mode subtitle's lifetime Total P&L also
   carries the **lifetime annualized [money-weighted return](GLOSSARY.md#money-weighted-return-mwr--xirr)**
@@ -223,6 +224,20 @@ on a long range still renders cleanly from the actual entry point rather than fr
 an empty window edge. The 1-day range shows intraday (hourly) detail on a
 time-of-day axis; longer ranges use daily snapshots. The market-index comparison
 is hidden in the 1-day range.
+
+**1-day range = Today.** Every 1-day headline figure — the Performance percent
+and money, and the Value view's change and percent — is the portfolio's
+[daily return](GLOSSARY.md#daily-return), the same calculation as the
+Portfolio page's "Today" column summed over the whole book: live value − the
+last daily close − cash deployed since, so deposits and withdrawals never read
+as gains. It is labelled "Today" (the portfolio line "You (Today)"), not TWR or
+MWR. The hourly totals only give the line its shape: the line starts at 0 and
+is evened out over the day so it **ends exactly on the headline**. Hourly
+totals are never revalued, so when a transaction dated before today is added,
+edited or deleted, every hourly point captured before that write is dropped;
+with no hourly point left the line runs straight from 0 to the headline. Until
+a previous daily close exists the headline falls back to the change from the
+window's first hourly point.
 
 **Comparison choices.** The line the portfolio races against is picked from the
 subtitle chip: a broad US stock index (the default), a tech-heavy US stock
@@ -395,6 +410,9 @@ display state.
       counts as gain. An asset held on several platforms shows the same paid
       cost as its Portfolio row.
 - [ ] The hero offers time ranges 1D / 1W / 1M / 3M / YTD / 1Y / **2Y** / ALL.
+- [ ] In 1D, every headline figure (both views) equals the Portfolio page's
+      Today total, the line ends on it, and a backdated transaction write drops
+      the hourly points captured before it.
 - [ ] The hero **defaults to the vs-market (Performance) view**.
 - [ ] In the vs-market view the chart shows **two percent lines starting at 0%** at
       the window's left edge — the portfolio's **time-weighted return** and the

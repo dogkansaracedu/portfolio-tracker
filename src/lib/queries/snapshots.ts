@@ -2,6 +2,7 @@ import BigNumber from "bignumber.js"
 import { bn, BN_ZERO, BN_HUNDRED, homeDayIso } from "@/lib/config"
 import { supabase } from "@/lib/supabase"
 import { fetchAllPages } from "@/lib/queries/fetchAllPages"
+import { dropStaleIntraday, type LedgerWrite } from "@/lib/dashboard/intraday"
 import type {
   Snapshot,
   IntradaySnapshot,
@@ -27,20 +28,50 @@ const INTRADAY_WINDOW_MS = 24 * 60 * 60 * 1000
 
 /** The rolling 24h of intraday (hourly) totals for the 1D hero view. The cron
  *  prunes server-side; this `gte` is a belt-and-suspenders bound so a late prune
- *  never leaks an older row into the chart. */
+ *  never leaks an older row into the chart. Points captured before the latest
+ *  write to a transaction dated before today are dropped (dropStaleIntraday):
+ *  hourly totals are never rebuilt, so they no longer match the ledger. */
 export async function fetchIntradaySnapshots(
   userId: string,
 ): Promise<IntradaySnapshot[]> {
   const since = new Date(Date.now() - INTRADAY_WINDOW_MS).toISOString()
-  const { data, error } = await supabase
-    .from("intraday_snapshots")
-    .select("*")
-    .eq("user_id", userId)
-    .gte("captured_at", since)
-    .order("captured_at", { ascending: true })
+  const [{ data, error }, writes] = await Promise.all([
+    supabase
+      .from("intraday_snapshots")
+      .select("*")
+      .eq("user_id", userId)
+      .gte("captured_at", since)
+      .order("captured_at", { ascending: true }),
+    fetchLedgerWritesSince(userId, since),
+  ])
 
   if (error) throw error
-  return data ?? []
+  return dropStaleIntraday(data ?? [], writes)
+}
+
+/** Transaction writes in the window, from the owner-readable audit log (the
+ *  only record of updates and deletes — transactions carry no updated_at).
+ *  Non-fatal: if it can't be read, no point is dropped. */
+async function fetchLedgerWritesSince(
+  userId: string,
+  since: string,
+): Promise<LedgerWrite[]> {
+  const { data, error } = await supabase
+    .from("audit_log")
+    .select("changed_at, old_date:old_row->>date, new_date:new_row->>date")
+    .eq("user_id", userId)
+    .eq("table_name", "transactions")
+    .gte("changed_at", since)
+  if (error) {
+    console.warn("Could not read transaction writes for the 1D chart:", error)
+    return []
+  }
+  return (data ?? []).map(
+    (r: { changed_at: string; old_date: string | null; new_date: string | null }) => ({
+      changedAt: r.changed_at,
+      txDates: [r.old_date, r.new_date],
+    }),
+  )
 }
 
 export async function deleteSnapshot(id: string): Promise<void> {
