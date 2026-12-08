@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.35.0] — 2026-12-08
+- **Negative balance warnings.** The transaction form warns before saving when
+  a holding would go below zero (non-blocking), and the Dashboard lists any
+  holding that is negative now, each linking to its asset.
+- One balance rule (`balanceEffect`) behind both the stored balance and the
+  form's projection.
+
 ## [0.34.0] — 2026-12-08
 - **Interest shows up every day.** An auto-booking interest position keeps one
   transaction per month that is updated every night with the interest earned
@@ -12,13 +19,6 @@ and patches move only the third digit.
   month's row is settled on its last day, as before.
 - A back-dated transaction or a rate edit now corrects the current month's
   interest the next night.
-
-## [0.34.0] — 2026-12-08
-- **Negative balance warnings.** The transaction form warns before saving when
-  a holding would go below zero (non-blocking), and the Dashboard lists any
-  holding that is negative now, each linking to its asset.
-- One balance rule (`balanceEffect`) behind both the stored balance and the
-  form's projection.
 
 ## [0.33.3] — 2026-12-08
 - **Dashboard "Largest gain or loss" uses the P&L engine's paid cost.** It ran
