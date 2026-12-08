@@ -376,12 +376,12 @@ deno_version = 2
 [functions.take-snapshots]
 verify_jwt = false
 
-# Backfill function — the Settings "backfill" button. The gateway JWT check is
-# not an auth check (the public anon key is a valid JWT): the function itself
-# requires a signed-in user (auth.getUser) and reads/writes only that user's
-# rows through RLS (_shared/auth.ts).
+# Snapshot rebuild — the Settings "backfill" button (signed-in user, reads and
+# writes only that user's rows through RLS) and the `snapshot-rebuild` cron,
+# which drains the rebuild queue with X-Cron-Token and no JWT, so the gateway
+# check is off. The function decides its caller itself (_shared/auth.ts).
 [functions.backfill-snapshots]
-verify_jwt = true
+verify_jwt = false
 
 # Lazy historical-rate cache. Frontend invokes this whenever a non-USD
 # transaction is saved so `exchange_rates` carries the TCMB rate for that

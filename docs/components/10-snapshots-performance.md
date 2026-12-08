@@ -42,7 +42,8 @@ Capture the portfolio's value and composition once per day as a frozen [snapshot
 2. **Manual "now"** — the user can capture today's snapshot on demand from the performance view.
 3. **Live trailing of today** — while the app is open, today's snapshot is kept in step with the freshest data the client has: a price refresh or a transaction add/edit/delete rewrites today's row so the value chart's "now" point stays current. Price-driven rewrites are skipped when today's total hasn't actually moved. Trailing rewrites are **silent**: the views keep showing the data already on screen while the refreshed history loads behind them — only the very first load of a session may show a loading state.
 4. **Historical backfill** — on demand (from settings), the system reconstructs past snapshots by replaying transactions against historical prices/rates. Only a signed-in user can run it, and it only ever reads and rewrites that user's own history. See density below.
-5. **Hourly intraday (rolling 24h)** — a scheduled job captures the portfolio's
+5. **Automatic rebuild after a back-dated write** — when a transaction dated before today is added, edited or deleted (from any path: the app, import, the Claude connector, scheduled jobs, direct edits), the same replay runs by itself in the background a few minutes later (after the edits have been quiet for about 2 minutes, so a burst of edits becomes one rebuild). It rewrites the portfolio's **existing** snapshots from the earliest affected day through **yesterday**: it never adds or deletes a date and never touches today's row. A date it cannot price keeps its existing row. A run that fails (a write error, or a price source error that left a date unpriced) is retried, up to 5 times; a new back-dated write resets the retries. An edit that cannot change a balance (e.g. notes only) or a write dated today triggers nothing.
+6. **Hourly intraday (rolling 24h)** — a scheduled job captures the portfolio's
    **total value** every hour into a separate intraday store, keeping only the
    last ~24 hours; older hourly points are pruned automatically. These points are
    totals-only (no breakdown) and exist solely to render intraday detail in the
@@ -60,7 +61,7 @@ Overwrite option: when on, the **entire date range** from the earliest transacti
 
 ### Correctness guards (all writers)
 
-- **Unpriceable holding → skip the date.** If any held asset has no usable price (missing, non-positive, or [stale](GLOSSARY.md#staleness)) for the target date, the writer skips that date with a logged reason rather than freezing a total that silently omits the holding. A manual write surfaces the skip to the user; the automatic writer logs and moves on; the backfill logs **and** reports every skipped date (with the holdings it couldn't price) in its run summary — a skip is never silent.
+- **Unpriceable holding → skip the date.** If any held asset (or, in a rebuild, the date's USD/home-fiat rate) has no usable price (missing, non-positive, or [stale](GLOSSARY.md#staleness)) for the target date, the writer skips that date with a logged reason rather than freezing a total that silently omits the holding. A manual write surfaces the skip to the user; the automatic writer logs and moves on; the backfill logs **and** reports every skipped date (with the holdings it couldn't price) in its run summary — a skip is never silent.
 - **Hand-entered historical prices can fill source gaps.** When the price source simply has no history for a date (typical for freshly listed instruments whose first trading days predate the source's coverage), a hand-entered close for that instrument+date lets the rebuild price it. A manual price only fills a hole — wherever the source provides a close, the source wins.
 - **Empty portfolio → write a $0 snapshot.** When every position is closed, the date is written with total = 0 so charts draw a flat $0 line through the closed period instead of interpolating a fictional value.
 
@@ -129,3 +130,4 @@ All performance math is [money-weighted](GLOSSARY.md#money-weighted) and [USD-an
 - Category attribution shows per-category P&L and contribution %, sorted by magnitude, and reconciles to lifetime totals.
 - A benchmark index can be overlaid on the value path without affecting portfolio totals.
 - Overwrite backfill rebuilds the whole earliest-transaction→today range — except dates it cannot price, which are skipped, reported, and never deleted; non-overwrite upserts in place.
+- A back-dated transaction write rebuilds the existing snapshots from its date through yesterday within about 10 minutes, without any user action; today's row and dates it cannot price are left as they are.

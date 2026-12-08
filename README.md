@@ -99,7 +99,7 @@ For a deployed environment, point these at your hosted Supabase project.
 
 A pg_cron job (`daily-portfolio-snapshot`) runs every day at 20:55 UTC (23:55 Istanbul) and calls `take-snapshots` directly. It does not refresh prices first: it uses what the hourly job (`hourly-intraday-snapshot`, which calls `fetch-prices`) wrote at 20:00 UTC. See [`supabase/migrations/20260606000000_reschedule_snapshot_cron_local_eod.sql`](./supabase/migrations/20260606000000_reschedule_snapshot_cron_local_eod.sql); the full job list is in [`docs/engineering-notes.md`](./docs/engineering-notes.md).
 
-For historical backfill (one-shot, on demand), use **Settings → Snapshots → Run backfill**, which invokes the `backfill-snapshots` Edge Function. Density: daily for the last 30 days, weekly for everything older (configured in [`supabase/functions/backfill-snapshots/index.ts`](./supabase/functions/backfill-snapshots/index.ts)).
+A transaction write dated before today queues an automatic rebuild of the existing snapshots from that day through yesterday (`snapshot-rebuild` cron, every 5 minutes; see [`docs/engineering-notes.md`](./docs/engineering-notes.md)). For a full historical backfill (one-shot, on demand), use **Settings → Snapshots → Run backfill**, which invokes the `backfill-snapshots` Edge Function. Density: daily for the last 30 days, weekly for everything older (configured in [`supabase/functions/backfill-snapshots/index.ts`](./supabase/functions/backfill-snapshots/index.ts)).
 
 ## Production deploy (Vercel + Supabase Cloud)
 

@@ -35,10 +35,12 @@ below.
   own copy of the type lists. The RPC's copy does not subtract `tax`, so a
   bulk-imported tax row leaves the stored balance too high until a later single
   write recalculates it. Change both together.
-- **The home timezone is defined in three places:** `HOME_TIMEZONE` in
+- **The home timezone is defined in four places:** `HOME_TIMEZONE` in
   `src/lib/config.ts`, in `supabase/functions/_shared/constants.ts`, and as a
   literal in the `price_cache_roll_baseline` trigger
-  (`supabase/migrations/20261117120000_watchlist.sql`).
+  (`supabase/migrations/20261117120000_watchlist.sql`) and the
+  `enqueue_snapshot_rebuild` trigger
+  (`supabase/migrations/20261209120000_snapshot_rebuild_queue.sql`).
 
 - **The MCP function runs app code from a bundle.** The edge runtime cannot
   resolve the app's extensionless `@/` imports, so `npm run build:mcp` bundles
@@ -66,6 +68,23 @@ migration that schedules a job is the one in effect.
 | `daily-benchmark-history` | `30 21 * * *` | `fetch-benchmark-history` |
 | `weekly-campaign-research` | `0 4 * * 1` | `research-campaigns` |
 | `weekly-index-constituents` | `0 2 * * 6` | `fetch-index-constituents` (added 2026-12-07; not yet seen in production `cron.job`) |
+| `snapshot-rebuild` | `*/5 * * * *` | `backfill-snapshots` with no user, only while `snapshot_rebuild_queue` has a row (added 2026-12-09) |
+
+**Automatic snapshot rebuild.** A trigger on `transactions` upserts
+`snapshot_rebuild_queue` (one row per user, earliest stale day) for any write
+whose UTC calendar day of `date` (the day the backfill replays it on) is before
+today in Istanbul; updates that leave `date`, `type`, `amount`, `asset_id`,
+`platform_id` unchanged are ignored. The cron caller makes `backfill-snapshots`
+claim rows quiet for 2 minutes (`claim_snapshot_rebuilds`, which also skips a
+row claimed in the last 10 minutes), rewrite that user's existing snapshot rows
+from `from_date` to yesterday as the service role, and call
+`finish_snapshot_rebuild`, which deletes the row only if `requested_at` is
+unchanged since the claim. A row stuck at `attempts = 5` with a `last_error` is
+a rebuild that kept failing; the function's logs carry one `[rebuild]` line per
+run. The nightly `daily-interest-booking` moves a running interest row's date
+forward every night, so every night it queues a rebuild of the last two days,
+which replaces the 23:55 snapshot of the day just ended with a
+historical-close one (US closes instead of the 20:00 UTC price).
 
 Hourly `intraday_snapshots` are never rebuilt. The client drops rows captured
 before the latest `audit_log` write to a transaction dated before today (read on

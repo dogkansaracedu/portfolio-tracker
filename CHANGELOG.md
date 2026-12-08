@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.36.0] — 2026-12-09
+- **Snapshots rebuild themselves after back-dated entries.** Adding, editing or
+  deleting a transaction dated before today rebuilds the daily snapshots from
+  that day, in the background within a few minutes — no Settings button needed.
+  Covers every write path (app, import, Claude connector, interest job).
+
 ## [0.35.1] — 2026-12-08
 - **Dashboard 1D headline is the Portfolio "Today" figure.** It compared the
   live value with the first hourly point and removed no flows, so backdated

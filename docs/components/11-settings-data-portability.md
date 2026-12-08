@@ -70,8 +70,9 @@ affects. This component only defines their behaviour.
 **Snapshot backfill control:**
 
 - The owner can trigger a (re)build of historical [snapshots](GLOSSARY.md#snapshot)
-  from Settings. This is for first-time setup and for repairing history after
-  back-dated transactions are added.
+  from Settings. This is for first-time setup and for a full rebuild; history
+  after a back-dated transaction write is repaired automatically (see
+  [10 Snapshots](10-snapshots-performance.md#when-snapshots-are-written)).
 - **Granularity** is selectable: either (a) a sparse-but-cheap schedule —
   roughly weekly walking back from the earliest transaction **plus** one per day
   for the recent window — or (b) one snapshot per transaction date.
