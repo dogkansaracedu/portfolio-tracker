@@ -18,12 +18,14 @@ import { assetNativeCurrency } from "@/lib/constants/assets"
 
 // The planner lives in `supabase/functions/_shared/` (the edge function runs
 // it under Deno); the test sits in `src/` because Vitest only collects here.
-// Rule: booked once a month (one row per completed month, dated its last
-// day), calculated daily with virtual compounding inside the month.
+// Rule: calculated daily with compounding inside the month, one row per
+// month: the running month's row holds the month through yesterday and is
+// rewritten nightly; a completed month's row is dated its last day.
 
 const TRY = { category: "fiat", ticker: "TRY", is_currency: true }
 const USD = { category: "fiat", ticker: "USD", is_currency: true }
 const BTC = { category: "crypto", ticker: "BTC", is_currency: false }
+const POS = "pos-1"
 
 function position(over: Partial<AccrualPosition> = {}): AccrualPosition {
   return {
@@ -131,9 +133,10 @@ function daysOf(from: string, to: string): string[] {
 
 const NOVEMBER = daysOf("2026-11-01", "2026-11-30")
 
-describe("planDailyInterest — once a month, calculated daily", () => {
+describe("planDailyInterest — calculated daily, one row per month", () => {
   it("(a) a full 30-day month: one row = the sum of 30 compounding daily nets", () => {
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ started_at: "2026-11-01" }),
       asset: TRY,
       transactions: [deposit("2026-10-31", 100000)],
@@ -169,6 +172,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
 
   it("(b) a mid-month deposit raises the base from the next day", () => {
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ started_at: "2026-11-01" }),
       asset: TRY,
       transactions: [deposit("2026-10-31", 100000), deposit("2026-11-15", 50000)],
@@ -193,6 +197,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
 
   it("(c) a start date on the 30th of a 30-day month books a one-day row on the 30th", () => {
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ started_at: "2026-11-30" }),
       asset: TRY,
       transactions: [deposit("2026-10-31", 100000)],
@@ -214,6 +219,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
 
   it("(d) two missed months → two rows; the second month compounds on the first row", () => {
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ started_at: "2026-09-01", last_booked_on: "2026-09-30" }),
       asset: TRY,
       transactions: [deposit("2026-09-01", 100000)],
@@ -243,18 +249,137 @@ describe("planDailyInterest — once a month, calculated daily", () => {
     expect(plan.rows[1].amount).toBe(november.net)
   })
 
-  it("(e) a run in the middle of a month books nothing — nor on its last day", () => {
-    for (const today of ["2026-11-15", "2026-11-30"]) {
-      expect(
-        planDailyInterest({
-          position: position({ started_at: "2026-11-01", last_booked_on: "2026-10-31" }),
-          asset: TRY,
-          transactions: [deposit("2026-10-01", 100000)],
-          today,
-          nativePrice: null,
-        }),
-      ).toEqual({ kind: "up_to_date" })
+  it("(e) a run in the middle of a month writes the month so far as one running row", () => {
+    const plan = planDailyInterest({
+      positionId: POS,
+      position: position({ started_at: "2026-11-01", last_booked_on: "2026-10-31" }),
+      asset: TRY,
+      transactions: [deposit("2026-10-01", 100000)],
+      today: "2026-11-16",
+      nativePrice: null,
+    })
+    const exp = expectedMonth({
+      days: daysOf("2026-11-01", "2026-11-15"),
+      ledgerBase: () => 100000,
+      ratePct: 34,
+      withholdingRate: 0.175,
+    })
+    // Through yesterday, dated yesterday; last_booked_on does not move.
+    expect(plan).toMatchObject({ kind: "planned", lastBookedOn: "2026-10-31" })
+    if (plan.kind !== "planned") return
+    expect(plan.months).toHaveLength(1)
+    expect(plan.months[0]).toMatchObject({ month: "2026-11", from: "2026-11-01", to: "2026-11-15", running: true })
+    expect(plan.rows).toEqual([
+      expect.objectContaining({
+        date: "2026-11-15T00:00:00Z",
+        amount: exp.net,
+        notes: `Günlük faiz %34, 2026-11 (brüt ${exp.gross}, stopaj ${exp.withholding})`,
+      }),
+    ])
+  })
+
+  it("(e2) the running row is left out of the base it is recomputed from, and is replaced", () => {
+    const running: LedgerTransaction = {
+      type: "interest",
+      amount: "1153.95",
+      date: "2026-11-15T00:00:00+00:00",
+      notes: "Günlük faiz %34, 2026-11 (brüt 1, stopaj 0)",
+      interest_position_id: POS,
     }
+    const withRow = planDailyInterest({
+      positionId: POS,
+      position: position({ started_at: "2026-11-01", last_booked_on: "2026-10-31" }),
+      asset: TRY,
+      transactions: [deposit("2026-10-01", 100000), running],
+      today: "2026-11-17",
+      nativePrice: null,
+    })
+    const withoutRow = planDailyInterest({
+      positionId: POS,
+      position: position({ started_at: "2026-11-01", last_booked_on: "2026-10-31" }),
+      asset: TRY,
+      transactions: [deposit("2026-10-01", 100000)],
+      today: "2026-11-17",
+      nativePrice: null,
+    })
+    // Same plan either way: the row neither raises the base nor blocks its day.
+    expect(withRow).toEqual(withoutRow)
+    expect(withRow.kind === "planned" && withRow.rows[0].date).toBe("2026-11-16T00:00:00Z")
+  })
+
+  it("(e3) the first run of a month settles the previous month's running row", () => {
+    const running: LedgerTransaction = {
+      type: "interest",
+      amount: "2252.21",
+      date: "2026-11-29T00:00:00+00:00",
+      notes: "Günlük faiz %34, 2026-11 (brüt 1, stopaj 0)",
+      interest_position_id: POS,
+    }
+    const plan = planDailyInterest({
+      positionId: POS,
+      position: position({ started_at: "2026-11-01" }),
+      asset: TRY,
+      transactions: [deposit("2026-10-31", 100000), running],
+      today: "2026-12-01",
+      nativePrice: null,
+    })
+    // The worked example: the whole month, dated its last day, and no December row yet.
+    expect(plan).toMatchObject({ kind: "planned", lastBookedOn: "2026-11-30" })
+    if (plan.kind !== "planned") return
+    expect(plan.rows).toEqual([expect.objectContaining({ date: "2026-11-30T00:00:00Z", amount: "2331.35" })])
+    expect(plan.months.map((m) => m.running)).toEqual([false])
+  })
+
+  it("(e4) a row the position booked on or before last_booked_on is settled ledger", () => {
+    const settledRow: LedgerTransaction = {
+      type: "interest",
+      amount: "2331.35",
+      date: "2026-11-30T00:00:00+00:00",
+      notes: "Günlük faiz %34, 2026-11 (brüt 2825.89, stopaj 494.54)",
+      interest_position_id: POS,
+    }
+    const plan = planDailyInterest({
+      positionId: POS,
+      position: position({ started_at: "2026-11-01", last_booked_on: "2026-11-30" }),
+      asset: TRY,
+      transactions: [deposit("2026-10-31", 100000), settledRow],
+      today: "2026-12-03",
+      nativePrice: null,
+    })
+    expect(plan.kind === "planned" && plan.months[0].days[0]).toMatchObject({
+      day: "2026-12-01",
+      base: "102331.35",
+    })
+  })
+
+  it("(e5) a leftover running row with nothing left to accrue is cleared by an empty plan", () => {
+    const plan = planDailyInterest({
+      positionId: POS,
+      position: position({ started_at: "2026-12-10" }),
+      asset: TRY,
+      transactions: [
+        deposit("2026-11-01", 1000),
+        { type: "interest", amount: "5", date: "2026-12-03T00:00:00Z", notes: "Günlük faiz %34, 2026-12 (brüt 6, stopaj 1)", interest_position_id: POS },
+      ],
+      today: "2026-12-05",
+      nativePrice: null,
+    })
+    expect(plan).toEqual({ kind: "planned", months: [], rows: [], lastBookedOn: null })
+  })
+
+  it("(e6) another position's row is ordinary ledger", () => {
+    const plan = planDailyInterest({
+      positionId: POS,
+      position: position({ started_at: "2026-11-01" }),
+      asset: TRY,
+      transactions: [
+        deposit("2026-10-31", 100000),
+        { type: "interest", amount: "50", date: "2026-11-01T00:00:00Z", notes: "Faiz", interest_position_id: "other" },
+      ],
+      today: "2026-11-03",
+      nativePrice: null,
+    })
+    expect(plan.kind === "planned" && plan.months[0].days[1]).toMatchObject({ day: "2026-11-02", base: "100126.85" })
   })
 
   it("(f) days with a hand-entered Günlük faiz row are skipped, and their amount is in the base", () => {
@@ -265,6 +390,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
       notes: "Günlük faiz %34 (brüt 93.15, stopaj 16.30)",
     })
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ started_at: "2026-11-01" }),
       asset: TRY,
       transactions: [
@@ -294,6 +420,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
 
   it("moves the row off a month-end day that already has a hand-entered row (RPC guard)", () => {
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ started_at: "2026-11-01" }),
       asset: TRY,
       transactions: [
@@ -309,6 +436,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
 
   it("base 0 for a whole month → no row, but the month still counts as processed", () => {
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ started_at: "2026-11-01" }),
       asset: TRY,
       transactions: [],
@@ -319,13 +447,14 @@ describe("planDailyInterest — once a month, calculated daily", () => {
     expect(plan.kind === "planned" && plan.months[0].bookedOn).toBeNull()
   })
 
-  it("is idempotent: once the last completed month is booked there is nothing to do", () => {
+  it("has nothing to do on a month's first day once the last month is booked", () => {
     expect(
       planDailyInterest({
+        positionId: POS,
         position: position({ last_booked_on: "2026-11-30" }),
         asset: TRY,
         transactions: [deposit("2026-11-01", 1000)],
-        today: "2026-12-20",
+        today: "2026-12-01",
         nativePrice: null,
       }),
     ).toEqual({ kind: "up_to_date" })
@@ -333,6 +462,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
 
   it("books the final stretch once a mid-month end date has passed, dated the end date", () => {
     const ended = planDailyInterest({
+      positionId: POS,
       position: position({ started_at: "2026-11-01", last_booked_on: "2026-10-31", expires_at: "2026-11-10" }),
       asset: TRY,
       transactions: [deposit("2026-10-01", 100000)],
@@ -343,32 +473,44 @@ describe("planDailyInterest — once a month, calculated daily", () => {
     expect(ended.kind === "planned" && ended.rows[0].date).toBe("2026-11-10T00:00:00Z")
     expect(ended.kind === "planned" && ended.months[0].days).toHaveLength(10)
 
-    // Not before the end date has passed.
-    expect(
-      planDailyInterest({
-        position: position({ started_at: "2026-11-01", last_booked_on: "2026-10-31", expires_at: "2026-11-10" }),
-        asset: TRY,
-        transactions: [deposit("2026-10-01", 100000)],
-        today: "2026-11-10",
-        nativePrice: null,
-      }),
-    ).toEqual({ kind: "up_to_date" })
+    // Until the end date has passed, the stretch so far is a running row.
+    const before = planDailyInterest({
+      positionId: POS,
+      position: position({ started_at: "2026-11-01", last_booked_on: "2026-10-31", expires_at: "2026-11-10" }),
+      asset: TRY,
+      transactions: [deposit("2026-10-01", 100000)],
+      today: "2026-11-10",
+      nativePrice: null,
+    })
+    expect(before).toMatchObject({ kind: "planned", lastBookedOn: "2026-10-31" })
+    expect(before.kind === "planned" && before.months[0]).toMatchObject({ to: "2026-11-09", running: true })
   })
 
   it("never books before the start date", () => {
     expect(
       planDailyInterest({
+        positionId: POS,
         position: position({ started_at: "2026-12-05" }),
         asset: TRY,
         transactions: [deposit("2026-11-01", 1000)],
-        today: "2026-12-20",
+        today: "2026-12-05",
         nativePrice: null,
       }),
     ).toEqual({ kind: "up_to_date" })
+    const plan = planDailyInterest({
+      positionId: POS,
+      position: position({ started_at: "2026-12-05" }),
+      asset: TRY,
+      transactions: [deposit("2026-11-01", 1000)],
+      today: "2026-12-20",
+      nativePrice: null,
+    })
+    expect(plan.kind === "planned" && plan.months[0]).toMatchObject({ from: "2026-12-05", to: "2026-12-19" })
   })
 
   it("USD 3% without withholding: the month is the sum of ~0.82 a day", () => {
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ apr: 3, withholding_rate: 0, started_at: "2026-11-01" }),
       asset: USD,
       transactions: [deposit("2026-10-31", 10000)],
@@ -385,6 +527,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
 
   it("prints the rate without trailing zeros", () => {
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ apr: "34.50", started_at: "2026-11-30" }),
       asset: TRY,
       transactions: [deposit("2026-11-01", 100000)],
@@ -396,6 +539,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
 
   it("prices a non-currency asset at its cached native price, 8 decimals", () => {
     const plan = planDailyInterest({
+      positionId: POS,
       position: position({ apr: 5, withholding_rate: 0, started_at: "2026-11-30" }),
       asset: BTC,
       transactions: [deposit("2026-11-01", "0.5")],
@@ -415,6 +559,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
   it("skips a non-currency asset with no usable price, without advancing", () => {
     expect(
       planDailyInterest({
+        positionId: POS,
         position: position({ started_at: "2026-10-15" }),
         asset: BTC,
         transactions: [deposit("2026-10-01", 1)],
@@ -425,7 +570,7 @@ describe("planDailyInterest — once a month, calculated daily", () => {
   })
 
   it("refuses positions that may not auto-book", () => {
-    const base = { asset: TRY, transactions: [], today: "2026-12-01", nativePrice: null }
+    const base = { positionId: POS, asset: TRY, transactions: [], today: "2026-12-01", nativePrice: null }
     expect(planDailyInterest({ ...base, position: position({ auto_book: false }) }).kind).toBe("ineligible")
     expect(planDailyInterest({ ...base, position: position({ is_closed: true }) }).kind).toBe("ineligible")
     expect(planDailyInterest({ ...base, position: position({ apr: null }) }).kind).toBe("ineligible")

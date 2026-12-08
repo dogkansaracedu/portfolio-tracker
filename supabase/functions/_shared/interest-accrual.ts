@@ -13,9 +13,15 @@
  *   withholding = round(gross × withholding_rate)    same precision
  *   net         = gross − withholding
  *
- * Each completed calendar month becomes one `interest` row: amount = the sum
- * of that month's daily nets, dated the month's last day. Once booked, the row
- * is part of the balance, so compounding carries across months.
+ * Each calendar month is ONE `interest` row: amount = the sum of that month's
+ * daily nets. While the month runs, the row is the month so far (through
+ * yesterday), dated its last accrued day, and rewritten by every run: the
+ * month's RUNNING row. Once the month is complete it is written one last time,
+ * dated the month's last day, and `last_booked_on` moves past it. The running
+ * row is recognised by its link to the position and a day after
+ * `last_booked_on`; it is left out of the ledger it is recomputed from, so its
+ * own amount is never earned on twice. A completed row is part of the balance,
+ * so compounding carries across months.
  *
  * Money math is exact decimal (BigInt), never floats: the half-up rounding of
  * a value like 79.59525 must not depend on binary representation.
@@ -264,6 +270,8 @@ export interface LedgerTransaction {
   amount: number | string
   date: string
   notes: string | null
+  /** Set on rows the auto-booking wrote: the position that wrote them. */
+  interest_position_id?: string | null
 }
 
 /** A row ready for `transactions` (user/asset/platform are added by the writer). */
@@ -281,13 +289,16 @@ export type DayOutcome =
   | { day: string; kind: "nothing_due"; base: string }
   | { day: string; kind: "already_booked" }
 
-/** One completed month (or the final stretch up to the end date). */
+/** One month: completed (or the final stretch up to the end date), or the
+ *  current month so far (`running`). */
 export interface MonthOutcome {
   /** YYYY-MM */
   month: string
-  /** First and last day covered (a first or final month may be partial). */
+  /** First and last day covered (a first, final or running month is partial). */
   from: string
   to: string
+  /** True for the current, unfinished month: covered through yesterday. */
+  running: boolean
   /** Sums of the daily rounded figures, at the asset's precision. */
   gross: string
   withholding: string
@@ -304,12 +315,17 @@ export type AccrualPlan =
   | {
       kind: "planned"
       months: MonthOutcome[]
+      /** One row per month with a net above zero, oldest first; the last one
+       *  is the running month's when it has one. */
       rows: InterestRow[]
-      /** The new `last_booked_on`: the last day of the last month processed. */
-      lastBookedOn: string
+      /** The new `last_booked_on`: the last day of the last completed month
+       *  processed, or the old value when only the running month changed. */
+      lastBookedOn: string | null
     }
 
 export interface PlanInput {
+  /** The position's id: rows it wrote carry it in `interest_position_id`. */
+  positionId: string
   position: AccrualPosition
   asset: AccrualAsset
   /** Every transaction on this asset+platform (any date, any type). */
@@ -348,16 +364,20 @@ interface Period {
   month: string
   from: string
   to: string
+  running: boolean
 }
 
 /**
- * The bookable periods from `from`, oldest first: each completed calendar
- * month (its last day is before today), the first one starting at `from`. A
- * position whose end date has passed also books its final stretch up to the
- * end date. The current, unfinished month is never bookable.
+ * The periods to plan from `from`, oldest first: each completed calendar
+ * month (its last day is before today), the first one starting at `from`, and
+ * then the current month so far — through yesterday — as the running period.
+ * A position whose end date has passed books its final stretch up to the end
+ * date as a completed period. Today itself is never accrued: its interest is
+ * earned on today's closing balance.
  */
-function bookablePeriods(from: string, end: string | null, today: string): Period[] {
+function plannablePeriods(from: string, end: string | null, today: string): Period[] {
   const periods: Period[] = []
+  const yesterday = addDaysIso(today, -1)
   let start = from
   while (true) {
     const lastOfMonth = monthEnd(start)
@@ -365,8 +385,12 @@ function bookablePeriods(from: string, end: string | null, today: string): Perio
     if (start > to) break
     // to === end only when the end date falls inside this month.
     const complete = lastOfMonth < today || (to === end && end < today)
-    if (!complete) break
-    periods.push({ month: start.slice(0, 7), from: start, to })
+    if (!complete) {
+      const runTo = to < yesterday ? to : yesterday
+      if (start <= runTo) periods.push({ month: start.slice(0, 7), from: start, to: runTo, running: true })
+      break
+    }
+    periods.push({ month: start.slice(0, 7), from: start, to, running: false })
     if (to === end) break
     start = addDaysIso(lastOfMonth, 1)
   }
@@ -374,8 +398,9 @@ function bookablePeriods(from: string, end: string | null, today: string): Perio
 }
 
 /**
- * Plan every completed month from max(start, last_booked_on + 1). Pure: the
- * caller writes `rows` and `lastBookedOn` atomically.
+ * Plan every completed month from max(start, last_booked_on + 1), then the
+ * running month. Pure: the caller writes `rows` and `lastBookedOn` atomically,
+ * replacing the position's running row.
  */
 export function planDailyInterest(input: PlanInput): AccrualPlan {
   const { position, asset, today } = input
@@ -392,11 +417,25 @@ export function planDailyInterest(input: PlanInput): AccrualPlan {
     return { kind: "ineligible", reason: "unreadable date" }
   }
 
+  // The position's running row is about to be rewritten: it is neither part
+  // of the balance interest is earned on nor a day already booked.
+  const isRunningRow = (tx: LedgerTransaction) =>
+    tx.interest_position_id === input.positionId &&
+    (position.last_booked_on === null || transactionDay(tx.date) > position.last_booked_on)
+  const settled = input.transactions.filter((tx) => !isRunningRow(tx))
+  const hadRunningRow = settled.length < input.transactions.length
+
   const resumeFrom = position.last_booked_on ? addDaysIso(position.last_booked_on, 1) : null
   const from = resumeFrom && resumeFrom > position.started_at ? resumeFrom : position.started_at
   const end = position.expires_at && DAY_RE.test(position.expires_at) ? position.expires_at : null
-  const periods = bookablePeriods(from, end, today)
-  if (periods.length === 0) return { kind: "up_to_date" }
+  const periods = plannablePeriods(from, end, today)
+  if (periods.length === 0) {
+    // Nothing to accrue, but a leftover running row (e.g. the start date was
+    // moved later) is cleared by an empty plan.
+    return hadRunningRow
+      ? { kind: "planned", months: [], rows: [], lastBookedOn: position.last_booked_on }
+      : { kind: "up_to_date" }
+  }
 
   let unitPrice: Dec
   const priceCurrency = nativeCurrency(asset)
@@ -413,13 +452,11 @@ export function planDailyInterest(input: PlanInput): AccrualPlan {
   // Ledger as (day, signed amount), plus the days that already carry a
   // daily-interest row. Booked month rows join the ledger as they are made,
   // so the next month's base includes them.
-  const ledger = input.transactions.map((tx) => ({
+  const ledger = settled.map((tx) => ({
     day: transactionDay(tx.date),
     amount: signedAmount(tx),
   }))
-  const bookedDays = new Set(
-    input.transactions.filter(isDailyInterestRow).map((tx) => transactionDay(tx.date)),
-  )
+  const bookedDays = new Set(settled.filter(isDailyInterestRow).map((tx) => transactionDay(tx.date)))
   const ratePlain = toPlain(rate)
   const wPlain = toPlain(wRate)
   const places = asset.is_currency ? CURRENCY_AMOUNT_DECIMALS : OTHER_AMOUNT_DECIMALS
@@ -458,7 +495,7 @@ export function planDailyInterest(input: PlanInput): AccrualPlan {
 
     // Dated the period's last day. If that day already holds a daily-interest
     // row (hand-entered), the RPC's one-row-per-day guard would refuse it, so
-    // the row moves back to the latest day of the month without one.
+    // the row moves back to the latest day of the period without one.
     const bookedOn = sign(accrued) > 0 ? (bookedDays.has(period.to) ? lastOpenDay : period.to) : null
     if (bookedOn) {
       rows.push({
@@ -481,6 +518,7 @@ export function planDailyInterest(input: PlanInput): AccrualPlan {
       month: period.month,
       from: period.from,
       to: period.to,
+      running: period.running,
       gross: toFixed(gross, places),
       withholding: toFixed(withholding, places),
       net: toFixed(accrued, places),
@@ -489,5 +527,7 @@ export function planDailyInterest(input: PlanInput): AccrualPlan {
     })
   }
 
-  return { kind: "planned", months, rows, lastBookedOn: periods[periods.length - 1].to }
+  const completed = periods.filter((p) => !p.running)
+  const lastBookedOn = completed.length > 0 ? completed[completed.length - 1].to : position.last_booked_on
+  return { kind: "planned", months, rows, lastBookedOn }
 }

@@ -10,21 +10,20 @@ import {
 } from "../_shared/interest-accrual.ts"
 
 /**
- * Interest auto-booking (Component 16): booked once a month, calculated
- * daily. Called by the pg_cron job `daily-interest-booking` at 00:10
- * Europe/Istanbul with the X-Cron-Token — daily, so a missed run is caught up
- * the next day; a run with no completed month to book is a no-op. Cron-only:
- * a signed-in user's token is refused, so nobody can trigger a booking for any
- * account from the browser. (The name predates the monthly rule.)
+ * Interest auto-booking (Component 16): calculated daily, one row per month.
+ * Called by the pg_cron job `daily-interest-booking` at 00:10
+ * Europe/Istanbul with the X-Cron-Token. Cron-only: a signed-in user's token
+ * is refused, so nobody can trigger a booking for any account from the
+ * browser.
  *
  * For every open position with auto_book on: load its asset+platform
- * transactions, plan the completed months with the pure planner (one row per
- * month), and hand the rows to `book_daily_interest` (one atomic call per
- * position: insert rows, recompute the holding, advance last_booked_on to the
- * month's last day). One position failing never stops the others; the
- * response lists a result per position.
+ * transactions, plan the completed months and the current month so far with
+ * the pure planner, and hand the rows to `book_daily_interest` (one atomic
+ * call per position: write the month rows over the position's running row,
+ * recompute the holding, advance last_booked_on past completed months). A
+ * missed run is caught up the next day. One position failing never stops the
+ * others; the response lists a result per position.
  */
-
 interface PositionRow extends AccrualPosition {
   id: string
   user_id: string
@@ -54,6 +53,7 @@ type PositionResult = {
   /** Per booked month: the period covered, the sums, and the row's date. */
   months?: Array<{
     month: string
+    running: boolean
     from: string
     to: string
     gross: string
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
         () =>
           supabase
             .from("transactions")
-            .select("type, amount, date, notes")
+            .select("type, amount, date, notes, interest_position_id")
             .eq("user_id", p.user_id)
             .eq("asset_id", p.asset_id)
             .eq("platform_id", p.platform_id)
@@ -140,6 +140,7 @@ Deno.serve(async (req) => {
     if (!p.assets) return { ...base, status: "error", reason: "asset not found" }
 
     const plan = planDailyInterest({
+      positionId: p.id,
       position: p,
       asset: p.assets,
       transactions: await loadLedger(p),
@@ -174,6 +175,7 @@ Deno.serve(async (req) => {
           last_booked_on: plan.lastBookedOn,
           months: plan.months.map((m) => ({
             month: m.month,
+            running: m.running,
             from: m.from,
             to: m.to,
             gross: m.gross,

@@ -228,9 +228,9 @@ The page is the management home for this asset's
 [interest positions](GLOSSARY.md#interest-position) — list, add, edit, close,
 delete, plus a cross-link when a live campaign matches the ticker. Defined in
 [Component 16](16-interest.md). A position changes no figure above it unless
-its automatic booking is on; then the interest it books (once a month,
-calculated daily) arrives as ordinary `interest` transactions and counts like
-any other.
+its automatic booking is on; then the interest it books (calculated daily,
+one row per month that is kept up to yesterday) arrives as ordinary `interest`
+transactions and counts like any other.
 
 ## Contract (I/O)
 

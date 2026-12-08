@@ -143,9 +143,9 @@ export const INTEREST_COPY = {
   deleteConfirm:
     "Delete this position? The note is gone for good. Interest it already booked stays in your transactions.",
   autoBadge: "Auto",
-  autoBadgeTitle: "Books its interest automatically once a month (calculated daily)",
-  lastBookedPrefix: "Last booked",
-  notBookedYet: "Not booked yet",
+  autoBadgeTitle: "Books its interest automatically: calculated daily, one transaction per month kept up to yesterday",
+  lastBookedPrefix: "Settled through",
+  notBookedYet: "No month settled yet",
   quantityLabel: "Committed",
   platformLabel: "on",
   termFlexible: "Flexible — no end date",
@@ -207,9 +207,9 @@ export const INTEREST_COPY = {
   fieldExpiresAt: "End date",
   fieldExpiresAtHint: "Leave blank for a flexible program that never expires.",
   fieldNote: "Note",
-  fieldAutoBook: "Book interest automatically once a month",
+  fieldAutoBook: "Book interest automatically",
   fieldAutoBookHint:
-    "Calculated daily at this rate on what you hold of this asset on this platform, compounding, and booked as one interest transaction on the last day of each month. The quantity above stays a note.",
+    "Calculated daily at this rate on what you hold of this asset on this platform, compounding. Each month is one interest transaction, updated every night through yesterday and settled on the month's last day. The quantity above stays a note.",
   fieldWithholding: "Withholding (%)",
   fieldWithholdingHint:
     "Tax withheld at source from each day's interest, e.g. 17.5. Leave blank for none.",
