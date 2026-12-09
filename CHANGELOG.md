@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.37.0] — 2026-12-09
+- **Select and delete several transactions at once.** Transactions page rows and
+  cards get a checkbox; a bar shows the count, select-all, Clear and "Delete N"
+  behind one confirmation. Linked cash legs go with their parents, atomically.
+- **Claude connector: choose a buy's funding source.** Each buy can be funded
+  from the platform's cash (default), external cash, or a settlement stablecoin
+  (USDT, USD-priced buys only); the dry-run table shows it per row.
+
 ## [0.36.0] — 2026-12-09
 - **Snapshots rebuild themselves after back-dated entries.** Adding, editing or
   deleting a transaction dated before today rebuilds the daily snapshots from
