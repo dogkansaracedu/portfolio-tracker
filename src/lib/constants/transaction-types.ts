@@ -179,3 +179,8 @@ export const FILTER_TYPE_DISPLAY: Record<
 /** Empty list copy: nothing recorded vs. nothing left after filtering. */
 export const NO_TRANSACTIONS_LABEL = "No transactions yet."
 export const NO_MATCHING_TRANSACTIONS_LABEL = "No transactions match these filters."
+
+/** Transactions page bulk delete (selection bar + its confirmation). */
+export const CLEAR_SELECTION_LABEL = "Clear"
+export const SELECT_ALL_VISIBLE_LABEL = "Select all shown transactions"
+export const SELECT_TRANSACTION_LABEL = "Select transaction"

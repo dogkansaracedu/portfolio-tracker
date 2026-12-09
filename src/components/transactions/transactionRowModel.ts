@@ -63,6 +63,13 @@ export interface TransactionRowProps {
   realized?: RealizedPnLEntry | null
 }
 
+/** A rendered log row (table or card): the display props plus, where the
+ *  list offers bulk delete (the Transactions page), its selection box. */
+export interface SelectableTransactionRowProps extends TransactionRowProps {
+  selected?: boolean
+  onSelectedChange?: (on: boolean) => void
+}
+
 export function dropCashLegs<T extends Pick<TransactionWithDetails, "type">>(
   rows: T[],
 ): T[] {
