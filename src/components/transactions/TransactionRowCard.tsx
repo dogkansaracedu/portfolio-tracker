@@ -4,8 +4,9 @@ import { formatCurrency } from "@/lib/prices"
 import {
   formatTxDate,
   formatTxQuantity,
-  type TransactionRowProps,
+  type SelectableTransactionRowProps,
 } from "./transactionRowModel"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   TransactionRowActions,
   TransactionAssetLabel,
@@ -13,19 +14,40 @@ import {
   RealizedPnLLine,
 } from "./TransactionRowShared"
 import { useTransactionRowDisplay } from "@/hooks/useTransactionRowDisplay"
-import { TRANSFER_PAIR_DISPLAY } from "@/lib/constants/transaction-types"
+import {
+  SELECT_TRANSACTION_LABEL,
+  TRANSFER_PAIR_DISPLAY,
+} from "@/lib/constants/transaction-types"
 
-export function TransactionRowCard(props: TransactionRowProps) {
-  const { transaction: tx, linkedChild, currency } = props
+export function TransactionRowCard(props: SelectableTransactionRowProps) {
+  const {
+    transaction: tx,
+    linkedChild,
+    currency,
+    selected,
+    onSelectedChange,
+  } = props
   const { transferPair, display: d } = useTransactionRowDisplay(props)
 
   return (
-    <div className="rounded-lg border p-3">
-      {/* Top: date · type badge + actions */}
+    <div
+      data-state={selected ? "selected" : undefined}
+      className="rounded-lg border p-3 data-[state=selected]:bg-muted"
+    >
+      {/* Top: select box · date … type badge + actions */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
-          {formatTxDate(tx.date)}
-        </span>
+        <div className="flex items-center gap-3">
+          {onSelectedChange && (
+            <Checkbox
+              checked={selected}
+              onCheckedChange={(on) => onSelectedChange(on)}
+              aria-label={`${SELECT_TRANSACTION_LABEL}: ${tx.assets?.ticker ?? ""} ${tx.type}, ${formatTxDate(tx.date)}`}
+            />
+          )}
+          <span className="text-xs text-muted-foreground">
+            {formatTxDate(tx.date)}
+          </span>
+        </div>
         <div className="flex items-center gap-1">
           <TransactionTypeBadge
             type={tx.type}

@@ -119,6 +119,15 @@ and portfolio views exactly.
 - **Delete.** Removing a transaction asks for confirmation, then removes it and its
   linked child (cash leg, or the destination side of a transfer pair — the
   confirmation names both sides) and recalculates the affected balances.
+- **Bulk delete.** The user can select several rows and delete them in one go.
+  Selection only ever covers rows currently shown: "select all" takes every row
+  in the filtered list (not rows a filter or the interest toggle hides), and
+  changing a filter drops any selected row it hides. One confirmation states how
+  many selected transactions go and how many linked rows go with them (cash legs,
+  incoming sides of transfers). Each row follows the single-delete rule — a
+  parent takes its linked child, a cash leg or destination side selected on its
+  own goes alone — and the whole set is removed together or not at all. Affected
+  balances are recalculated and P&L re-derives without a reload.
 - **Bulk import entry.** The page offers an entry point into the bulk-import
   subsystem ([Component 4](04-transaction-system.md)) — a "bulk add" action and (on
   a per-asset basis, reached from elsewhere in the app) an "edit this asset's
@@ -144,7 +153,8 @@ and portfolio views exactly.
   and joined to sell rows by transaction identity.
 - A summary `{ count, totalBuyVolume, totalSellVolume }` over the filtered set, with
   volumes normalized to a common currency.
-- Edit/delete actions that mutate transactions and trigger balance + P&L recompute.
+- Edit/delete actions (single and multi-row) that mutate transactions and
+  trigger balance + P&L recompute.
 
 **Invariants**
 - A sell row's realized P&L equals the [P&L engine](06-pnl-engine.md)'s figure for
@@ -198,6 +208,19 @@ and portfolio views exactly.
 - **Edit / delete.** Each row exposes an actions menu → Edit (opens the pre-filled
   single-entry editor) and Delete (confirmation dialog naming the affected
   transaction and warning that holdings will be recalculated).
+- **Selection.** Every row carries a checkbox before its date (the first column
+  of the table; the top-left of each card). The table's header checkbox selects
+  or clears every shown row and reads as partly checked when only some are.
+  While anything is selected, a slim bar sits above the list: a select-all
+  checkbox (the cards' only one — they have no header row), "N selected", a
+  "Clear" action and a destructive "Delete N" that opens the confirmation. The bar
+  stays pinned to the top of the scrolling page while the list scrolls under it,
+  so the action is in reach on a long list; selected rows and cards are tinted.
+  The bar appearing or going away never moves the rows under the user's finger:
+  the page scrolls by the bar's height so the list stays where it was.
+  On a phone the bar keeps one line (checkbox, count, Clear, Delete N), and each
+  checkbox's touch area is the app's 40px minimum though the box itself stays
+  small. The bar disappears once the selection is cleared or deleted.
 - **Import entry.** A "bulk add" action in the page header opens the bulk editor;
   the return path from that editor comes back to this page.
 - **The bulk editor is this app.** Its full-viewport chrome sits on the app's own
@@ -241,6 +264,10 @@ and portfolio views exactly.
       balance(s), reconciles its linked cash leg, and re-derives P&L — no manual
       reload.
 - [ ] Deleting a transaction asks for confirmation and recalculates balances.
+- [ ] Selecting several rows and confirming "Delete N" removes them (and the
+      linked rows under them) all at once, recalculates balances and refreshes
+      P&L without a reload; the confirmation states the count. "Select all"
+      takes only the rows shown under the current filters.
 - [ ] The log paginates/scrolls **without per-row refetching** the whole table.
 - [ ] The "bulk add" entry point opens the bulk-import surface (Component 4).
 - [ ] Quantity / Unit Price / Total are right-aligned; no quantity or volume is

@@ -7,6 +7,7 @@ import {
   createTransaction,
   updateTransaction as updateTransactionQuery,
   deleteTransaction,
+  deleteTransactions,
   fetchLinkedChild,
   type TransactionWithDetails,
   type TransactionFilters,
@@ -264,7 +265,20 @@ export function useTransactionMutations() {
     bumpTxVersion()
   }
 
-  return { addTransaction, editTransaction, removeTransaction }
+  /** Bulk delete: one atomic RPC removes every id (and the linked rows under
+   *  each), then the touched holdings are recomputed — the same rule as
+   *  {@link removeTransaction}, applied to a set. */
+  const removeTransactions = async (ids: string[]) => {
+    if (!user) throw new Error("Not authenticated")
+    const lenses = await deleteTransactions(ids)
+    await Promise.all(
+      lenses.map((l) => recalculateBalance(user.id, l.assetId, l.platformId)),
+    )
+    await refresh()
+    bumpTxVersion()
+  }
+
+  return { addTransaction, editTransaction, removeTransaction, removeTransactions }
 }
 
 /**

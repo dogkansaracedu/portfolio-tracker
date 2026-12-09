@@ -189,6 +189,10 @@ cost basis.
   legs participate naturally because they sit on the fiat holding).
 - On edit, the existing cash leg is reconciled to the post-edit parent (create /
   delete / update-in-place); on delete, the paired cash leg is removed with it.
+- Several transactions can be deleted at once (from the Transactions page). That
+  delete is all-or-nothing and applies the single-delete rule to each row: a
+  parent takes its linked child with it, a child deleted on its own goes alone,
+  and every touched holding is recalculated once.
 
 **Invariants:**
 

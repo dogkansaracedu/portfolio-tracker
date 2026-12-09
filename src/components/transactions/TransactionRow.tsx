@@ -5,8 +5,9 @@ import { formatCurrency } from "@/lib/prices"
 import {
   formatTxDate,
   formatTxQuantity,
-  type TransactionRowProps,
+  type SelectableTransactionRowProps,
 } from "./transactionRowModel"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   TransactionRowActions,
   TransactionAssetLabel,
@@ -14,14 +15,33 @@ import {
   RealizedPnLLine,
 } from "./TransactionRowShared"
 import { useTransactionRowDisplay } from "@/hooks/useTransactionRowDisplay"
-import { TRANSFER_PAIR_DISPLAY } from "@/lib/constants/transaction-types"
+import {
+  SELECT_TRANSACTION_LABEL,
+  TRANSFER_PAIR_DISPLAY,
+} from "@/lib/constants/transaction-types"
 
-export function TransactionRow(props: TransactionRowProps) {
-  const { transaction: tx, linkedChild, currency } = props
+export function TransactionRow(props: SelectableTransactionRowProps) {
+  const {
+    transaction: tx,
+    linkedChild,
+    currency,
+    selected,
+    onSelectedChange,
+  } = props
   const { transferPair, display: d } = useTransactionRowDisplay(props)
 
   return (
-    <TableRow>
+    <TableRow data-state={selected ? "selected" : undefined}>
+      {onSelectedChange && (
+        <TableCell>
+          <Checkbox
+            checked={selected}
+            onCheckedChange={(on) => onSelectedChange(on)}
+            aria-label={`${SELECT_TRANSACTION_LABEL}: ${tx.assets?.ticker ?? ""} ${tx.type}, ${formatTxDate(tx.date)}`}
+          />
+        </TableCell>
+      )}
+
       {/* Date */}
       <TableCell className="text-muted-foreground">
         {formatTxDate(tx.date)}

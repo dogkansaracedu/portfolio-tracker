@@ -163,6 +163,32 @@ export async function deleteTransaction(id: string): Promise<void> {
   if (error) throw error
 }
 
+/** One (asset, platform) holding a delete touched. */
+export interface TransactionLens {
+  assetId: string
+  platformId: string
+}
+
+/**
+ * Delete many transactions in one atomic call (the delete_transactions RPC,
+ * 20261209130000_delete_transactions.sql). Linked rows under each id cascade
+ * with it, as in {@link deleteTransaction}. Returns every holding touched,
+ * cascaded rows included, so the caller can recompute their balances.
+ */
+export async function deleteTransactions(
+  ids: string[],
+): Promise<TransactionLens[]> {
+  if (ids.length === 0) return []
+  const { data, error } = await supabase.rpc("delete_transactions", {
+    p_ids: ids,
+  })
+  // Plain object from the client — rethrow as an Error so callers' toasts
+  // show the server's reason (same as bulkInsertTransactions below).
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as { lens_asset_id: string; lens_platform_id: string }[])
+    .map((r) => ({ assetId: r.lens_asset_id, platformId: r.lens_platform_id }))
+}
+
 /** Payload row for the bulk_insert_transactions RPC. Mirrors the JSONB
  *  shape the function expects — keep this lockstep with the SQL function
  *  in 20260524000000_bulk_insert_transactions.sql. */
