@@ -182,6 +182,9 @@ export interface BulkInsertRow {
   /** Optional cash-funding platform for buys. When set, the function also
    *  inserts the linked cash_debit child on that platform. */
   funding_platform_id?: string | null
+  /** Optional asset that buy's cash leg debits (a settlement stablecoin such
+   *  as USDT, USD-priced buys only). Absent → the price-currency fiat. */
+  funding_asset_id?: string | null
 }
 
 export interface BulkInsertResult {

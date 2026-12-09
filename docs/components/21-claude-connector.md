@@ -38,10 +38,22 @@ connector only receives structured rows.
   - *Add transactions* — a batch, at most 100 rows.
 - **Writes are confirmed in chat.** Adding is a dry run unless told otherwise. A
   dry run saves nothing and returns each row as it would be recorded (asset,
-  platform, type, quantity, unit price, currency, total, fee, date) with its
-  errors, warnings and whether it is a likely duplicate of a recorded
+  platform, type, quantity, unit price, currency, total, fee, date and, for a
+  buy, its funding source) with its errors, warnings and whether it is a likely duplicate of a recorded
   transaction. Claude must show that table and commit only after the user says
   yes.
+- **A buy's funding source is chosen per row**, with the same options as the
+  app's own form:
+  - the trade platform's cash in the price currency — the default;
+  - *external* — paid from outside the app, no cash is debited;
+  - a [settlement stablecoin](GLOSSARY.md#settlement-stablecoin) (USDT) on the
+    same platform — USD-priced buys only; the leg books at the $1 peg.
+
+  Funding from another platform is not offered. A stablecoin on a non-USD buy,
+  a coin that is not a settlement stablecoin, or any other value is an error, and
+  so is a funding source on anything but a buy. Claude is told to ask the user
+  when the source material leaves the funding unclear. Sells always credit the
+  trading platform's cash in the price currency.
 - **Assets and platforms must already exist.** An unknown name is an error, not a
   new catalog entry.
 - **A batch with any error is refused whole; nothing is saved.** Warnings
@@ -55,6 +67,9 @@ connector only receives structured rows.
       sign-in flow.
 - [ ] A dry run writes nothing; the same rows with the dry run off are saved, buys
       debiting and sells crediting the platform's cash.
+- [ ] A buy marked external books no cash leg; a USD buy funded with USDT debits
+      the USDT holding on its own platform; the dry run shows the funding per buy.
+- [ ] A stablecoin on a TRY-priced buy, or a funding source on a sell, is refused.
 - [ ] Re-sending recorded rows flags each as a likely duplicate (count-based).
 - [ ] A batch with an unknown asset is refused and saves nothing.
 - [ ] Summary totals equal the app's own calculation over the same data.

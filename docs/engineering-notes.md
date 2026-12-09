@@ -29,12 +29,11 @@ below.
   in the public bundle. Every edge function decides its caller itself:
   `authorizeRequest` for user-facing functions, the `X-Cron-Token` comparison
   for cron-only ones.
-- **The balance rule exists twice and has already drifted.** `holdings.balance`
+- **The balance rule exists twice.** `holdings.balance`
   is written by the client (`src/lib/balance.ts`, using `ADD_TYPES` /
   `SUBTRACT_TYPES`) and by the `bulk_insert_transactions` RPC, which carries its
-  own copy of the type lists. The RPC's copy does not subtract `tax`, so a
-  bulk-imported tax row leaves the stored balance too high until a later single
-  write recalculates it. Change both together.
+  own copy of the type lists (it missed `tax` until 2026-12-10). Change both
+  together.
 - **The home timezone is defined in four places:** `HOME_TIMEZONE` in
   `src/lib/config.ts`, in `supabase/functions/_shared/constants.ts`, and as a
   literal in the `price_cache_roll_baseline` trigger

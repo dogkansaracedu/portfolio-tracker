@@ -178,9 +178,10 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
     {
       description: [
         "Record a batch of transactions (e.g. read from a screenshot, broker statement or the user's text). Two steps, always:",
-        "1. Call with dry_run true (the default). It returns each row normalized — resolved asset, platform, type, quantity, unit price, currency (defaults to the asset's native currency), total, fee, date — with errors, warnings and likely_duplicate (already recorded).",
+        "1. Call with dry_run true (the default). It returns each row normalized — resolved asset, platform, type, quantity, unit price, currency (defaults to the asset's native currency), total, fee, date, and for buys the funding source — with errors, warnings and likely_duplicate (already recorded).",
         "2. Show that table to the user and ask for confirmation. Only after the user explicitly says yes, call again with the same rows and dry_run false. Drop rows the user says are duplicates or wrong before committing.",
-        "A batch with any error is refused as a whole; nothing is saved. Buys are paid from the platform's cash and sells credit it, like the app's bulk import. Assets and platforms must already exist (see list_platforms / list_holdings); unknown ones are errors.",
+        "A batch with any error is refused as a whole; nothing is saved. Sells always credit the platform's cash in the price currency. Assets and platforms must already exist (see list_platforms / list_holdings); unknown ones are errors.",
+        "Funding (buys only, per row): by default a buy is paid from its own platform's cash in the price currency. Set `funding` to \"external\" when the money came from outside the app (nothing is debited), or to a settlement stablecoin ticker (USDT) when a USD-priced buy was paid in that coin on the same platform. Funding from another platform is not possible. If the source (statement, screenshot, user text) does not make the funding clear — e.g. a crypto buy priced in USD on an exchange that holds USDT — ask the user before committing; show the funding column in the confirmation table.",
         `Types: ${USER_PICKABLE_TYPES.join(", ")} (deposit = transfer_in, withdrawal = transfer_out). Dates YYYY-MM-DD. At most ${MAX_BATCH_ROWS} rows.`,
       ].join("\n"),
       inputSchema: {
@@ -197,6 +198,12 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
               fee: z.union([z.string(), z.number()]).optional().describe("In the price currency"),
               notes: z.string().optional(),
               related_asset: z.string().optional().describe("For a dividend booked on a cash balance: the paying security"),
+              funding: z
+                .string()
+                .optional()
+                .describe(
+                  'Buys only. "cash" (default: the platform\'s cash in the price currency), "external" (paid from outside, no debit), or a settlement stablecoin ticker such as "USDT" (USD-priced buys only, same platform). Setting it on a non-buy is an error.',
+                ),
             }),
           )
           .min(1)

@@ -1,9 +1,15 @@
 import { bn } from "@/lib/config"
-import { assetNativeCurrency } from "@/lib/constants/assets"
+import {
+  assetNativeCurrency,
+  isSettlementStablecoin,
+  SETTLEMENT_STABLECOIN_TICKERS,
+} from "@/lib/constants/assets"
+import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
 import {
   ADD_TYPES,
   BALANCE_LIMITED_TYPES,
   SUBTRACT_TYPES,
+  TRANSACTION_TYPES,
 } from "@/lib/constants/transaction-types"
 import {
   buildAssetLookup,
@@ -35,7 +41,21 @@ export interface TransactionDraft {
   notes?: string
   /** For a dividend booked on a cash balance: the paying security. */
   related_asset?: string
+  /** A buy's funding source, as in the app's form: "cash" (default — the
+   *  trade platform's cash in the price currency), "external" (no debit), or
+   *  a settlement stablecoin ticker on the same platform (e.g. "USDT",
+   *  USD-priced buys only). Buys only. */
+  funding?: string
 }
+
+/** Values of {@link TransactionDraft.funding} besides a stablecoin ticker. */
+export const FUNDING_CASH = "cash"
+export const FUNDING_EXTERNAL = "external"
+const EXTERNAL_LABEL = "External cash (no deduction)"
+
+/** A resolved buy funding: external, or a cash leg on the trade's platform
+ *  (assetId null = the price-currency fiat, the bulk-import default). */
+type Funding = { external: true } | { external: false; assetId: string | null; ticker: string }
 
 export interface PrepareContext {
   assets: Asset[]
@@ -66,6 +86,8 @@ export interface PreparedRow {
     fee: string
     notes: string
     related_asset: string | null
+    /** Buys only: "<platform> — <ticker>" or the external label; null otherwise. */
+    funding: string | null
   }
 }
 
@@ -121,6 +143,33 @@ export function prepareTransactions(
       warnings.push(`Price currency ${currency} differs from the asset's native ${assetNativeCurrency(asset)}`)
     }
 
+    // Funding: buys only, mirroring the app's form — the trade platform's cash
+    // in the price currency, external, or a settlement stablecoin on the same
+    // platform. Never another platform.
+    const fundingRaw = str(d.funding)
+    const fundingKey = fundingRaw.toUpperCase()
+    let funding: Funding | null = null
+    if (type === TRANSACTION_TYPES.BUY) {
+      if (!fundingRaw || fundingKey === FUNDING_CASH.toUpperCase() || fundingKey === currency) {
+        funding = { external: false, assetId: null, ticker: currency }
+      } else if (fundingKey === FUNDING_EXTERNAL.toUpperCase()) {
+        funding = { external: true }
+      } else {
+        const coin = ctx.assets.find((a) => a.ticker.toUpperCase() === fundingKey && isSettlementStablecoin(a))
+        if (!coin) {
+          errors.push(
+            `funding: "${fundingRaw}" is not a funding source — use "${FUNDING_CASH}", "${FUNDING_EXTERNAL}" or a settlement stablecoin (${[...SETTLEMENT_STABLECOIN_TICKERS].join(", ")})`,
+          )
+        } else if (currency !== DEFAULT_CURRENCY) {
+          errors.push(`funding: ${coin.ticker} can only fund a ${DEFAULT_CURRENCY}-priced buy (this one is ${currency})`)
+        } else {
+          funding = { external: false, assetId: coin.id, ticker: coin.ticker }
+        }
+      }
+    } else if (type && fundingRaw) {
+      errors.push(`funding: only a buy has a funding source (this row is a ${type})`)
+    }
+
     const fields: ImportRowFields = {
       date: str(d.date).slice(0, 10),
       assetId,
@@ -168,16 +217,18 @@ export function prepareTransactions(
     }
 
     const total = bn(fields.amount || "0").times(bn(fields.unitPrice || "0"))
+    const platformName = platformById.get(platformId)?.name ?? null
     return {
       index,
       fields,
+      funding,
       errors,
       warnings,
       normalized: {
         date: fields.date,
         asset: asset?.ticker ?? null,
         asset_name: asset?.name ?? null,
-        platform: platformById.get(platformId)?.name ?? null,
+        platform: platformName,
         type: type ?? str(d.type),
         quantity: fields.amount,
         unit_price: fields.unitPrice,
@@ -186,6 +237,11 @@ export function prepareTransactions(
         fee: fields.fee,
         notes: fields.notes,
         related_asset: relatedAssetId ? (assetById.get(relatedAssetId)?.ticker ?? null) : null,
+        funding: !funding
+          ? null
+          : funding.external
+            ? EXTERNAL_LABEL
+            : `${platformName ?? str(d.platform)} — ${funding.ticker}`,
       },
     }
   })
@@ -208,10 +264,21 @@ export function prepareTransactions(
 
   return rows.map((r) => ({
     index: r.index,
-    payload: r.errors.length === 0 ? buildBulkPayload(r.fields) : null,
+    payload: r.errors.length === 0 ? withFunding(buildBulkPayload(r.fields), r.funding) : null,
     errors: r.errors,
     warnings: r.warnings,
     likely_duplicate: !keptIdx.has(r.index),
     normalized: r.normalized,
   }))
+}
+
+/** Apply a buy's funding choice to the bulk-import payload, which defaults a
+ *  buy to its own platform's price-currency cash. */
+function withFunding(
+  payload: BulkInsertRow,
+  funding: Funding | null,
+): BulkInsertRow {
+  if (!funding) return payload
+  if (funding.external) return { ...payload, funding_platform_id: null }
+  return funding.assetId ? { ...payload, funding_asset_id: funding.assetId } : payload
 }

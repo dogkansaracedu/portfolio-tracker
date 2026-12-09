@@ -8,10 +8,12 @@ const asset = (id: string, ticker: string, category: string) =>
 const AAPL = asset("a-aapl", "AAPL", "stock_us")
 const THYAO = asset("a-thy", "THYAO", "stock_bist")
 const BTC = asset("a-btc", "BTC", "crypto")
+const USDT = asset("a-usdt", "USDT", "crypto")
+const DOGE = asset("a-doge", "DOGE", "crypto")
 const IBKR = { id: "p-ibkr", name: "IBKR" } as unknown as Platform
 
 const ctx = (over: Partial<PrepareContext> = {}): PrepareContext => ({
-  assets: [AAPL, THYAO, BTC],
+  assets: [AAPL, THYAO, BTC, USDT, DOGE],
   platforms: [IBKR],
   balances: new Map(),
   existing: [],
@@ -93,5 +95,52 @@ describe("prepareTransactions", () => {
       ctx(),
     )
     expect(covered.warnings).toEqual([])
+  })
+
+  describe("funding", () => {
+    it("defaults a buy to its platform's cash; 'cash' and the price currency mean the same", () => {
+      const rows = prepareTransactions(
+        [draft(), draft({ funding: "cash" }), draft({ funding: "usd" })],
+        ctx(),
+      )
+      for (const r of rows) {
+        expect(r.errors).toEqual([])
+        expect(r.payload?.funding_platform_id).toBe("p-ibkr")
+        expect(r.payload?.funding_asset_id).toBeUndefined()
+        expect(r.normalized.funding).toBe("IBKR — USD")
+      }
+    })
+
+    it("external: no cash debit", () => {
+      const [row] = prepareTransactions([draft({ funding: "External" })], ctx())
+      expect(row.errors).toEqual([])
+      expect(row.payload?.funding_platform_id).toBeNull()
+      expect(row.normalized.funding).toBe("External cash (no deduction)")
+    })
+
+    it("settlement stablecoin: debits that coin on the same platform", () => {
+      const [row] = prepareTransactions([draft({ asset: "BTC", unit_price: 100, funding: "usdt" })], ctx())
+      expect(row.errors).toEqual([])
+      expect(row.payload?.funding_platform_id).toBe("p-ibkr")
+      expect(row.payload?.funding_asset_id).toBe("a-usdt")
+      expect(row.normalized.funding).toBe("IBKR — USDT")
+    })
+
+    it.each([
+      ["a stablecoin on a non-USD buy", { asset: "THYAO", unit_price: 300, funding: "USDT" }, "USD-priced"],
+      ["a coin that is not a settlement stablecoin", { asset: "BTC", funding: "DOGE" }, "not a funding source"],
+      ["an unknown source", { funding: "Midas" }, "not a funding source"],
+      ["another fiat currency", { funding: "TRY" }, "not a funding source"],
+      ["funding on a sell", { type: "sell", funding: "cash" }, "only a buy"],
+    ])("rejects %s", (_name, over, msg) => {
+      const [row] = prepareTransactions([draft(over)], ctx())
+      expect(row.errors.some((e) => e.startsWith("funding:") && e.includes(msg))).toBe(true)
+      expect(row.payload).toBeNull()
+    })
+
+    it("leaves non-buys without a funding column", () => {
+      const [row] = prepareTransactions([draft({ type: "dividend" })], ctx())
+      expect(row.normalized.funding).toBeNull()
+    })
   })
 })
