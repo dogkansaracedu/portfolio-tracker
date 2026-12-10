@@ -43,11 +43,11 @@ export default function OwnerViewSelector() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuRadioGroup value={view} onValueChange={(v) => setView(v)}>
-          <DropdownMenuRadioItem value={HANE_VIEW} className="max-lg:min-h-10">
+          <DropdownMenuRadioItem value={HANE_VIEW} closeOnClick className="max-lg:min-h-10">
             {HANE_LABEL}
           </DropdownMenuRadioItem>
           {owners.map((o) => (
-            <DropdownMenuRadioItem key={o.id} value={o.id} className="max-lg:min-h-10">
+            <DropdownMenuRadioItem key={o.id} value={o.id} closeOnClick className="max-lg:min-h-10">
               <span className="min-w-0 flex-1 truncate">{o.name}</span>
               <span className="text-xs text-muted-foreground">{o.short_label}</span>
             </DropdownMenuRadioItem>

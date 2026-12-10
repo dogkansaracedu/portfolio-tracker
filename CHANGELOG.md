@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.38.0] — 2026-12-10
+- **Owners and the household view.** Platforms can belong to an owner; a
+  header selector shows one owner's portfolio or the household (Hane) merged.
+  Dashboard, portfolio, asset detail, transactions, interest and foreign income
+  follow it; budget, retirement and vehicle stay household-wide.
+- **Cross-owner transfers** are an internal move in the household view and a
+  withdrawal/deposit (cost basis carried) in each owner's view; per-owner
+  history is derived from existing snapshots.
+- **Claude connector:** read tools take an optional owner (default household);
+  platforms resolve by name or household label ("Exchange X · A").
+
 ## [0.37.0] — 2026-12-09
 - **Select and delete several transactions at once.** Transactions page rows and
   cards get a checkbox; a bar shows the count, select-all, Clear and "Delete N"
