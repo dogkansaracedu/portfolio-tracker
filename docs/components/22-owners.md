@@ -133,11 +133,33 @@ Checks that protect the data always use the full set, whatever the view: balance
 checks when recording a transaction, the negative-balance alert, the platform
 delete guard, import lookups and the writer that keeps today's snapshot current.
 
+### Transactions and interest
+
+- In an owner view the transaction log, its platform filter and the interest
+  positions show only the owner's platforms. Forms offer the view's platforms
+  (plus any platform the row already sits on); a transfer between two owners is
+  recorded in Hane.
+- A transfer whose other side is on another owner's platform still shows that
+  side, with its owner marker (`Exchange X → Exchange X · B`), from either owner's
+  view — so it never reads as a move within one account.
+
 ### Foreign income
 
 Tax is per person: a saved reconciliation belongs to one owner. In an owner view
 the payments, threshold and comparisons are that owner's. In Hane the combined
-payment list is shown; the threshold and the comparison form ask for a person.
+payment list is shown; the threshold status, comparison form and history are
+replaced by one line with a button per owner that opens that owner's view.
+Payments on unassigned platforms count toward nobody's threshold. The dashboard
+threshold card checks each owner separately in Hane, names who crossed, and
+shows each crossing notice once per owner.
+
+### Settings
+
+Settings is household. An Owners card lists, adds, renames, relabels and deletes
+owners (delete asks first and says the owner's platforms become unassigned).
+The platform dialog sets a platform's owner and display name, shown only once an
+owner exists; a blank display name means none. Platform cards show the Hane
+label.
 
 ## Acceptance — tech-neutral
 
