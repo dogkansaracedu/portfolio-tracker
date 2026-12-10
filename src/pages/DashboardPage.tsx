@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { useDashboard } from "@/hooks/useDashboard"
 import { usePnLSummary } from "@/hooks/usePnLSummary"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
+import { OWNER_VIEW_COPY } from "@/lib/constants/ownerViewRoutes"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DashboardHero, AllocationChart } from "@/components/charts/LazyChart"
@@ -86,7 +87,7 @@ export default function DashboardPage() {
   const pnl = usePnLSummary()
   // Plan tracking stays household (Component 22): in an owner view it needs
   // the household live value too; in the household view it is `pnl` itself.
-  const { isHane } = useOwnerScope()
+  const { isHane, currentOwner, platforms: ownerPlatforms } = useOwnerScope()
   const householdPnl = usePnLSummary({ household: true, skip: isHane })
   const householdValueUsd = isHane ? pnl.totalValueUsd : householdPnl.totalValueUsd
 
@@ -139,6 +140,17 @@ export default function DashboardPage() {
           means a figure below is wrong until a transaction is fixed. */}
       <NegativeBalanceAlert />
       <InterestAlerts />
+      {currentOwner && ownerPlatforms.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {OWNER_VIEW_COPY.noPlatforms(currentOwner.name)}{" "}
+          <Link
+            to="/settings"
+            className="inline-flex items-center font-medium text-primary underline-offset-4 hover:underline max-lg:min-h-10"
+          >
+            {OWNER_VIEW_COPY.assignPlatforms}
+          </Link>
+        </p>
+      )}
 
       <Suspense fallback={<RouteSkeleton />}>
         <DashboardHero

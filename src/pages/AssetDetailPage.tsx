@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button"
 import { useAssetDetail } from "@/hooks/useAssetDetail"
 import { useTransactionLog } from "@/hooks/useTransactionLog"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
+import { useTransactionData } from "@/contexts/TransactionDataContext"
+import { HANE_VIEW } from "@/lib/constants/owners"
+import { OWNER_VIEW_COPY } from "@/lib/constants/ownerViewRoutes"
 import { useRealizedPnL } from "@/hooks/useRealizedPnL"
 import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { AssetDetailHeader } from "@/components/asset-detail/AssetDetailHeader"
@@ -40,7 +43,18 @@ export default function AssetDetailPage() {
   } = useTransactionLog(logScope)
   // The platform picker offers only the platforms this asset was ever on
   // (in the owner view's scope).
-  const { transactions: allTransactions } = useOwnerScope()
+  const {
+    transactions: allTransactions,
+    currentOwner,
+    setView,
+  } = useOwnerScope()
+  // In an owner view an asset only the household touched is not "missing":
+  // it belongs to another owner. Raw rows decide that.
+  const { transactions: householdTransactions } = useTransactionData()
+  const householdHasAsset = useMemo(
+    () => householdTransactions.some((t) => t.asset_id === assetId),
+    [householdTransactions, assetId],
+  )
   const assetPlatformIds = useMemo(
     () =>
       new Set(
@@ -76,6 +90,19 @@ export default function AssetDetailPage() {
     return (
       <div className="flex items-center justify-center py-12 text-muted-foreground">
         Loading asset...
+      </div>
+    )
+  }
+
+  if (detail.notFound && currentOwner && householdHasAsset) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 py-16">
+        <p className="text-muted-foreground">
+          {OWNER_VIEW_COPY.holdsNothing(currentOwner.name)}
+        </p>
+        <Button variant="outline" onClick={() => setView(HANE_VIEW)}>
+          {OWNER_VIEW_COPY.showHane}
+        </Button>
       </div>
     )
   }

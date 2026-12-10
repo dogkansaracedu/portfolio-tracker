@@ -55,8 +55,11 @@ portfolio.
 - It lists Hane, then each owner by name; picking one switches every figure at
   once, without reloading data.
 - On wide screens the control shows the current view's name; on a phone it
-  shows the short label (or "Hane") to fit beside the other header controls,
-  and the page title truncates to make room. The list always shows full names.
+  shows the short label (or "Hane") with a dropdown cue, and takes the page
+  title's place (the bottom navigation already names the page). The list always
+  shows full names.
+- An owner with no platforms yet: the dashboard says so in one line, with a
+  link to Settings to assign them.
 
 ### Labels
 
@@ -137,8 +140,8 @@ delete guard, import lookups and the writer that keeps today's snapshot current.
 
 - In an owner view the transaction log, its platform filter and the interest
   positions show only the owner's platforms. Forms offer the view's platforms
-  (plus any platform the row already sits on); a transfer between two owners is
-  recorded in Hane.
+  (plus any platform the row already sits on); a transfer's destination offers
+  every platform, so a move to another owner is recorded from the sender's view.
 - A transfer whose other side is on another owner's platform still shows that
   side, with its owner marker (`Exchange X → Exchange X · B`), from either owner's
   view — so it never reads as a move within one account.

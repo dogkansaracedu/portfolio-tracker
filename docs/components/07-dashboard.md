@@ -48,8 +48,10 @@ owner's, read from their derived snapshots and their own transactions. Hane is t
 stored data untouched. Platforms are shown with their owner-view label. Two things
 stay household whatever the view: the negative-balance alert (it checks every
 holding and names platforms with their Hane label) and the retirement plan
-tracking in the financial overview. An owner view with nothing in it shows the
-dashboard with empty cards, not the first-run welcome.
+tracking in the financial overview, whose card is tagged "Household" in an owner
+view. An owner view with nothing in it shows the dashboard with empty cards, not
+the first-run welcome; an owner with no platforms gets one line linking to
+Settings.
 
 **Net worth.** Show the portfolio total in the selected display currency (USD or
 TRY), with the other currency as a smaller secondary line. Both come straight from

@@ -2,10 +2,7 @@ import { useMemo } from "react"
 import { Link } from "react-router"
 import { ArrowRight, TriangleAlert } from "lucide-react"
 import { useHoldings } from "@/hooks/useHoldings"
-import { useOwners } from "@/hooks/useOwnerScope"
-import { usePlatforms } from "@/hooks/usePlatforms"
-import { HANE_VIEW } from "@/lib/constants/owners"
-import { platformLabel } from "@/lib/owners"
+import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import {
   NEGATIVE_BALANCE_ALERT_CLASS,
   NEGATIVE_BALANCE_ALERT_NAMED_LIMIT,
@@ -28,22 +25,13 @@ import { cn } from "@/lib/utils"
  * this is a data error — the live figures and the snapshots disagree about it
  * until it is fixed, so it stays until the balance does.
  *
- * Checks every holding whatever the owner view (Component 22), so platforms
- * carry their household label: in an owner view a row may sit on another
- * owner's platform.
+ * Checks every holding whatever the owner view (Component 22); a row on
+ * another owner's platform carries its household label.
  */
 export function NegativeBalanceAlert() {
   const { holdings } = useHoldings()
-  const { platforms } = usePlatforms()
-  const { owners } = useOwners()
+  const { labelById } = usePlatformLabels()
   const rows = useMemo(() => negativeHoldings(holdings), [holdings])
-  const labelOf = useMemo(() => {
-    const byId = new Map(platforms.map((p) => [p.id, p]))
-    return (id: string, fallback: string) => {
-      const p = byId.get(id)
-      return p ? platformLabel(p, HANE_VIEW, owners) : fallback
-    }
-  }, [platforms, owners])
 
   if (rows.length === 0) return null
 
@@ -65,7 +53,7 @@ export function NegativeBalanceAlert() {
         <ul className="space-y-0.5">
           {named.map((h) => {
             const name = holdingName(
-              labelOf(h.platform_id, h.platforms.name),
+              labelById(h.platform_id, h.platforms.name),
               h.assets.ticker,
             )
             return (

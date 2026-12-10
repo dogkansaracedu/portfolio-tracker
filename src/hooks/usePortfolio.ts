@@ -130,7 +130,7 @@ export function usePortfolio(): UsePortfolioReturn {
   const {
     holdings,
     snapshots,
-    platformLabelById,
+    platformLabelByName,
     loading: scopeLoading,
   } = useOwnerScope()
 
@@ -232,9 +232,10 @@ export function usePortfolio(): UsePortfolioReturn {
       dailyReturnLookups,
       totalCurrentValueUsd,
     })
-    // Platform groups are keyed by platform id; show the owner-view label.
+    // Platform groups carry the platform name as label; show the owner-view
+    // label instead (an unknown name comes back unchanged).
     return groupBy === "platform"
-      ? grouped.map((g) => ({ ...g, label: platformLabelById(g.key) }))
+      ? grouped.map((g) => ({ ...g, label: platformLabelByName(g.label) }))
       : grouped
   }, [
     groupBy,
@@ -243,7 +244,7 @@ export function usePortfolio(): UsePortfolioReturn {
     snapshotLookups,
     dailyReturnLookups,
     totalCurrentValueUsd,
-    platformLabelById,
+    platformLabelByName,
   ])
 
   const totalValueTry = totalCurrentValueUsd.times(bn(usdTryRate)).toNumber()

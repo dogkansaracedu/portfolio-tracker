@@ -15,7 +15,7 @@ import {
  * The global owner-view picker in the Header (Component 22): Hane plus one
  * entry per owner. Renders nothing with fewer than two owners. The trigger
  * shows the full name from `sm` up and the short label below it (the phone
- * header already holds five 40px controls beside the title).
+ * header already holds five 40px controls; the title gives way there).
  */
 export default function OwnerViewSelector() {
   const { hasOwnerViews, owners, view, setView, currentOwner } = useOwnerScope()
@@ -33,13 +33,13 @@ export default function OwnerViewSelector() {
             size="sm"
             aria-label={`${OWNER_VIEW_SELECTOR_LABEL}: ${name}`}
             title={OWNER_VIEW_SELECTOR_LABEL}
-            className="text-xs max-sm:min-w-10 max-sm:px-1.5"
+            className="text-xs max-sm:min-w-10 max-sm:gap-0.5 max-sm:px-2"
           />
         }
       >
         <span className="max-w-[8rem] truncate max-sm:hidden">{name}</span>
         <span className="sm:hidden">{short}</span>
-        <ChevronDown aria-hidden="true" className="opacity-60 max-sm:hidden" />
+        <ChevronDown aria-hidden="true" className="opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuRadioGroup value={view} onValueChange={(v) => setView(v)}>

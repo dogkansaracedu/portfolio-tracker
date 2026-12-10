@@ -54,8 +54,8 @@ to the Portfolio. It never renders a broken page.
 **Owner view.** The screen follows the [owner view](GLOSSARY.md#owner-view)
 (Component 22): position, P&L, income, history and the per-platform table use
 only the owner's holdings, transactions and derived snapshots, and platforms are
-shown with their owner-view label. An asset the owner never touched shows the
-not-found state; switching the view back reaches it again.
+shown with their owner-view label. An asset the owner never touched, but the
+household did, says the owner holds nothing in it and offers to switch to Hane.
 
 **Identity header.** Icon, ticker, full name, category, tags, and the current
 unit price in the asset's native currency with the USD equivalent (same

@@ -147,7 +147,7 @@ export function PortfolioRow({
 }: PortfolioRowProps) {
   const { currency, money, signedMoney, display, obfuscated } = useDisplayMoney()
   const { openTransactionModal } = useTransactionModal()
-  const { platformLabelById } = useOwnerScope()
+  const { platformLabelByName } = useOwnerScope()
   const o = (v: string) => obfuscate(v, obfuscated)
   const childRows = asset.children ?? []
   const hasChildren = childRows.length > 0
@@ -210,7 +210,7 @@ export function PortfolioRow({
                 className="inline-block size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: h.platformColor }}
               />
-              <span className="truncate text-xs">{platformLabelById(h.platformId)}</span>
+              <span className="truncate text-xs">{platformLabelByName(h.platformName)}</span>
             </div>
           ))}
           {asset.holdings.length === 0 && (
@@ -318,7 +318,7 @@ export function PortfolioRowCard({
 }: PortfolioRowProps) {
   const { currency, signedMoney, display, obfuscated } = useDisplayMoney()
   const { openTransactionModal } = useTransactionModal()
-  const { platformLabelById } = useOwnerScope()
+  const { platformLabelByName } = useOwnerScope()
   const o = (v: string) => obfuscate(v, obfuscated)
 
   // The card is the only layout below the table's width, so it carries the
@@ -385,7 +385,7 @@ export function PortfolioRowCard({
                     className="inline-block size-2 rounded-full"
                     style={{ backgroundColor: h.platformColor }}
                   />
-                  {platformLabelById(h.platformId)}
+                  {platformLabelByName(h.platformName)}
                 </span>
               ))}
             </div>

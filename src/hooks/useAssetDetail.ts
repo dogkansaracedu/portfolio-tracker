@@ -87,7 +87,7 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
   const {
     holdings,
     snapshots,
-    platformLabelById,
+    platformLabelByName,
     loading: scopeLoading,
   } = useOwnerScope()
   const realizedByTx = useRealizedPnL()
@@ -255,7 +255,7 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
       )
       slices.push({
         platformId: h.platform_id,
-        platformLabel: platformLabelById(h.platform_id),
+        platformLabel: platformLabelByName(h.platforms.name),
         platformColor: h.platforms.color,
         balance: h.balance,
         paidCostUsd: gain.paidCostUsd.toNumber(),
@@ -266,7 +266,7 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
       })
     }
     return slices.sort((a, b) => b.currentValueUsd - a.currentValueUsd)
-  }, [asset, assetHoldings, holdingPnLs, enriched, platformLabelById])
+  }, [asset, assetHoldings, holdingPnLs, enriched, platformLabelByName])
 
   return {
     loading,
