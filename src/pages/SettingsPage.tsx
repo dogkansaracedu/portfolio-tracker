@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { PageHeading } from "@/components/common/PageHeading";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlatformList } from "@/components/platforms/PlatformList";
+import { OwnersCard } from "@/components/settings/OwnersCard";
 import { SnapshotBackfillCard } from "@/components/settings/SnapshotBackfillCard";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { BULK_ADD_ROUTE, SETTINGS_COPY } from "@/lib/constants/app";
@@ -16,7 +17,7 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <PageHeading
         title="Settings"
-        subtitle="Manage your platforms and snapshots."
+        subtitle="Manage your owners, platforms and snapshots."
       />
 
       <Tabs defaultValue="platforms">
@@ -25,7 +26,8 @@ export default function SettingsPage() {
           <TabsTrigger value="snapshots">Snapshots</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="platforms">
+        <TabsContent value="platforms" className="space-y-6">
+          <OwnersCard />
           <PlatformList />
         </TabsContent>
 

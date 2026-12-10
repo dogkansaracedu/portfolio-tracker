@@ -22,3 +22,38 @@ export const MIN_OWNERS_FOR_VIEWS = 2
 
 /** Length bounds of an owner's short label (enforced by the database too). */
 export const OWNER_SHORT_LABEL_MAX = 3
+
+/** Select value standing for "no owner" (a platform's owner_id = null). */
+export const OWNER_UNASSIGNED_VALUE = "__unassigned__"
+
+/** Settings copy: the Owners card and the platform form's owner fields. */
+export const OWNERS_COPY = {
+  cardTitle: "Owners",
+  cardDescription:
+    "The people whose accounts live in this login. Owners enable the owner view once there are two.",
+  empty: "No owners yet.",
+  add: "Add Owner",
+  addTitle: "Add Owner",
+  editTitle: "Edit Owner",
+  fieldName: "Name",
+  fieldNamePlaceholder: "Owner name",
+  fieldShortLabel: "Short label",
+  fieldShortLabelHint: `1-${OWNER_SHORT_LABEL_MAX} characters, shown next to platforms in ${HANE_LABEL} (e.g. "Exchange X · A").`,
+  nameRequired: "Name is required",
+  shortLabelInvalid: `Short label must be 1-${OWNER_SHORT_LABEL_MAX} characters`,
+  saveFailed: "Failed to save owner",
+  deleteFailed: "Failed to delete owner",
+  save: "Save Changes",
+  saving: "Saving...",
+  cancel: "Cancel",
+  edit: "Edit",
+  delete: "Delete",
+  actions: "Actions",
+  deleteTitle: "Delete Owner",
+  deleteBody: (name: string) =>
+    `Delete "${name}"? Its platforms become unassigned and are shown only in ${HANE_LABEL}. This action cannot be undone.`,
+  platformOwner: "Owner",
+  platformUnassigned: "Unassigned",
+  platformDisplayName: "Display name",
+  platformDisplayNamePlaceholder: 'Plain institution name, e.g. "Exchange X"',
+} as const

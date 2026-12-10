@@ -13,6 +13,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useOwners } from "@/contexts/OwnersContext";
+import { OWNERS_COPY, OWNER_UNASSIGNED_VALUE } from "@/lib/constants/owners";
 
 const PRESET_NAMES = [
   "IBKR",
@@ -41,7 +50,12 @@ interface PlatformFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   platform?: Platform | null;
-  onSubmit: (data: { name: string; color: string }) => Promise<void>;
+  onSubmit: (data: {
+    name: string;
+    color: string;
+    owner_id?: string | null;
+    display_name?: string | null;
+  }) => Promise<void>;
 }
 
 export function PlatformForm({
@@ -52,6 +66,9 @@ export function PlatformForm({
 }: PlatformFormProps) {
   const [name, setName] = useState("");
   const [color, setColor] = useState(PRESET_COLORS[0]);
+  const { owners } = useOwners();
+  const [ownerId, setOwnerId] = useState(OWNER_UNASSIGNED_VALUE);
+  const [displayName, setDisplayName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,9 +78,14 @@ export function PlatformForm({
     if (open) {
       setName(platform?.name ?? "");
       setColor(platform?.color ?? PRESET_COLORS[0]);
+      setOwnerId(platform?.owner_id ?? OWNER_UNASSIGNED_VALUE);
+      setDisplayName(platform?.display_name ?? "");
       setError(null);
     }
   }, [open, platform]);
+
+  const hasOwners = owners.length > 0;
+  const selectedOwner = owners.find((o) => o.id === ownerId);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -75,7 +97,16 @@ export function PlatformForm({
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit({ name: trimmed, color });
+      await onSubmit({
+        name: trimmed,
+        color,
+        // Owner fields exist in the form only once owners do; without
+        // them nothing new is sent (single-portfolio users unchanged).
+        ...(hasOwners && {
+          owner_id: ownerId === OWNER_UNASSIGNED_VALUE ? null : ownerId,
+          display_name: displayName.trim() || null,
+        }),
+      });
       onOpenChange(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save platform");
@@ -126,6 +157,45 @@ export function PlatformForm({
                 </div>
               )}
             </div>
+
+            {hasOwners && (
+              <>
+                <div className="grid gap-2">
+                  <Label>{OWNERS_COPY.platformOwner}</Label>
+                  <Select
+                    value={ownerId}
+                    onValueChange={(v) => setOwnerId(v as string)}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue>
+                        {selectedOwner?.name ?? OWNERS_COPY.platformUnassigned}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={OWNER_UNASSIGNED_VALUE}>
+                        {OWNERS_COPY.platformUnassigned}
+                      </SelectItem>
+                      {owners.map((o) => (
+                        <SelectItem key={o.id} value={o.id}>
+                          {o.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="platform-display-name">
+                    {OWNERS_COPY.platformDisplayName}
+                  </Label>
+                  <Input
+                    id="platform-display-name"
+                    placeholder={OWNERS_COPY.platformDisplayNamePlaceholder}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                  />
+                </div>
+              </>
+            )}
 
             <div className="grid gap-2">
               <Label>Color</Label>

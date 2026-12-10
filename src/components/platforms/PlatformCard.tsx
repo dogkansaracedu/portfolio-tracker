@@ -7,6 +7,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
+import { useOwners } from "@/contexts/OwnersContext";
+import { HANE_VIEW } from "@/lib/constants/owners";
+import { platformLabel } from "@/lib/owners";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 interface PlatformCardProps {
@@ -22,16 +25,19 @@ export function PlatformCard({
   onEdit,
   onDelete,
 }: PlatformCardProps) {
+  const { owners } = useOwners();
+  // Settings is household: the Hane-style label, whatever view is chosen.
+  const label = platformLabel(platform, HANE_VIEW, owners);
   return (
     <Card size="sm">
       <CardContent className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <span
             className="size-3 shrink-0 rounded-full"
             style={{ backgroundColor: platform.color }}
           />
-          <div>
-            <p className="font-medium leading-tight">{platform.name}</p>
+          <div className="min-w-0">
+            <p className="truncate font-medium leading-tight">{label}</p>
             <p className="text-xs text-muted-foreground">
               {assetCount} {assetCount === 1 ? "asset" : "assets"}
             </p>
@@ -41,7 +47,7 @@ export function PlatformCard({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button variant="ghost" size="icon-sm">
+              <Button variant="ghost" size="icon-sm" className="shrink-0">
                 <MoreHorizontal className="size-4" />
                 <span className="sr-only">Actions</span>
               </Button>
