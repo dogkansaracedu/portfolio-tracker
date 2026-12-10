@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { useOwnerScope } from "@/contexts/OwnerScopeContext"
 import { isFiatCurrency } from "@/lib/constants/currencies"
 import { FOREIGN_INCOME_THRESHOLD_SOURCE_URL } from "@/lib/constants/tax"
 import {
@@ -61,6 +62,9 @@ interface Props {
   platforms: Platform[]
   year: number
   thresholdTry: number | null
+  /** False in the household view with several owners: the threshold is
+   *  per person, so it is not shown next to the combined list. */
+  showThreshold?: boolean
 }
 
 export function IncomeLedger({
@@ -69,7 +73,9 @@ export function IncomeLedger({
   platforms,
   year,
   thresholdTry,
+  showThreshold = true,
 }: Props) {
+  const { platformLabel } = useOwnerScope()
   const assetById = useMemo(
     () => new Map(assets.map((asset) => [asset.id, asset])),
     [assets],
@@ -94,23 +100,30 @@ export function IncomeLedger({
             <CardTitle>Included payments</CardTitle>
             <CardDescription>
               The transaction-level trail behind the recorded TRY total.
-              Thresholds are informational; verify them with{" "}
-              <a
-                href={FOREIGN_INCOME_THRESHOLD_SOURCE_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-2 hover:text-foreground"
-              >
-                GİB
-              </a>
-              .
+              {showThreshold && (
+                <>
+                  {" "}
+                  Thresholds are informational; verify them with{" "}
+                  <a
+                    href={FOREIGN_INCOME_THRESHOLD_SOURCE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    GİB
+                  </a>
+                  .
+                </>
+              )}
             </CardDescription>
           </div>
-          <Badge variant="outline">
-            {thresholdTry === null
-              ? "Threshold not configured"
-              : `Threshold ${formatCurrency(thresholdTry, "TRY")}`}
-          </Badge>
+          {showThreshold && (
+            <Badge variant="outline">
+              {thresholdTry === null
+                ? "Threshold not configured"
+                : `Threshold ${formatCurrency(thresholdTry, "TRY")}`}
+            </Badge>
+          )}
         </div>
       </CardHeader>
       <CardContent className="p-0">
@@ -153,7 +166,7 @@ export function IncomeLedger({
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
                         {formatDay(transaction.date)} ·{" "}
-                        {platform?.name ?? "Unknown platform"}
+                        {platform ? platformLabel(platform) : "Unknown platform"}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {originalAmount(
@@ -209,7 +222,7 @@ export function IncomeLedger({
                           </span>
                         </TableCell>
                         <TableCell>
-                          {platform?.name ?? "Unknown platform"}
+                          {platform ? platformLabel(platform) : "Unknown platform"}
                         </TableCell>
                         <TableCell className="capitalize">
                           {transaction.type}

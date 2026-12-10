@@ -28,8 +28,28 @@ export type TransactionType =
 export interface Platform {
   id: string;
   user_id: string;
+  /** Unique per user and the KEY everywhere (snapshot by_platform/by_asset,
+   *  `${ticker}|${platformName}` lookups, imports, MCP). Never replace it with
+   *  a display label. */
   name: string;
   color: string;
+  /** The owner this platform's account belongs to (Component 22). Null =
+   *  unassigned: shown only in the household view. Optional at runtime: rows
+   *  read before the owners migration lack the column. */
+  owner_id?: string | null;
+  /** Plain institution name shown in an owner view. Null → `name`. */
+  display_name?: string | null;
+  created_at: string;
+}
+
+/** A person inside this login's data (Component 22). */
+export interface Owner {
+  id: string;
+  user_id: string;
+  name: string;
+  /** 1–3 chars; the household view's platform marker ("Exchange X · A"). */
+  short_label: string;
+  sort_order: number;
   created_at: string;
 }
 
@@ -170,15 +190,19 @@ export interface Snapshot {
   created_at: string;
 }
 
-/** A totals-only intraday point. The hourly cron writes one per hour and prunes
- *  rows older than 24h, so the client only ever sees a rolling ~24h window.
- *  Distinct from `Snapshot`: timestamp-keyed (`captured_at`), no breakdown. */
+/** An intraday point: totals, plus per-platform totals on newer rows. The
+ *  hourly cron writes one per hour and prunes rows older than 24h, so the
+ *  client only ever sees a rolling ~24h window. Distinct from `Snapshot`:
+ *  timestamp-keyed (`captured_at`), no asset/category breakdown. */
 export interface IntradaySnapshot {
   id: string;
   user_id: string;
   captured_at: string;
   total_usd: number | null;
   total_try: number | null;
+  /** Per-platform totals keyed by platform NAME (Component 22). Null/absent
+   *  on rows written before the column existed; owner views drop those. */
+  by_platform?: Record<string, { usd: number; try: number }> | null;
 }
 
 export interface ExchangeRate {
@@ -284,6 +308,9 @@ export interface ForeignIncomeReconciliation {
   /** Deterministic digest of every contributing transaction and FX result. */
   recorded_fingerprint: string;
   note: string | null;
+  /** The person this comparison is for (tax is per person). Null = saved
+   *  before owners existed. Optional at runtime (pre-migration rows). */
+  owner_id?: string | null;
   reconciled_at: string;
   created_at: string;
 }
@@ -429,8 +456,15 @@ export interface SnapshotBreakdown {
 // JS Number (15-17 sig figs). Writes use BigNumber.toFixed() strings;
 // reads come back as Number via supabase-js.
 
+// owner_id / display_name stay optional (on Platform itself), so existing
+// call sites send nothing new.
 export type PlatformInsert = Omit<Platform, "id" | "created_at">;
 export type PlatformUpdate = Partial<Omit<Platform, "id" | "user_id" | "created_at">>;
+
+export type OwnerInsert = Omit<Owner, "id" | "created_at" | "sort_order"> & {
+  sort_order?: number;
+};
+export type OwnerUpdate = Partial<Omit<Owner, "id" | "user_id" | "created_at">>;
 
 // price_id is optional on insert: when omitted, fetch sites fall back to
 // `price_id ?? ticker`, so a new asset behaves like the old ticker-as-key.

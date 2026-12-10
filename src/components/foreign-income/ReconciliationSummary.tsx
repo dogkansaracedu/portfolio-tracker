@@ -7,6 +7,7 @@ import {
 } from "@/lib/foreign-income-reconciliation"
 import { formatCurrency } from "@/lib/prices"
 import { cn } from "@/lib/utils"
+import { FOREIGN_INCOME_OWNER_COPY } from "@/lib/constants/owners"
 import type { ForeignIncomeReconciliation } from "@/types/database"
 
 const STATUS_COPY: Record<
@@ -56,6 +57,11 @@ interface Props {
   fingerprint: string
   paymentCount: number
   reconciliation: ForeignIncomeReconciliation | null
+  /** False in the household view with several owners: comparisons are per
+   *  person, so only the combined app total is shown. */
+  showReconciliation?: boolean
+  /** The owner whose figures these are (an owner view); null otherwise. */
+  ownerName?: string | null
 }
 
 export function ReconciliationSummary({
@@ -64,6 +70,8 @@ export function ReconciliationSummary({
   fingerprint,
   paymentCount,
   reconciliation,
+  showReconciliation = true,
+  ownerName = null,
 }: Props) {
   const state = foreignIncomeReconciliationState(
     reconciliation,
@@ -72,11 +80,12 @@ export function ReconciliationSummary({
   )
 
   return (
-    <div className="grid gap-3 md:grid-cols-3">
+    // Without the reconciliation cards the total stands alone, full width.
+    <div className={cn("grid gap-3", showReconciliation && "md:grid-cols-3")}>
       <Card size="sm">
         <CardContent>
           <p className="text-xs font-medium text-muted-foreground">
-            App total · {year}
+            {FOREIGN_INCOME_OWNER_COPY.appTotal(year, ownerName)}
           </p>
           <p className="mt-1 text-xl font-semibold tabular-nums">
             {formatCurrency(recordedTry, "TRY")}
@@ -87,58 +96,62 @@ export function ReconciliationSummary({
         </CardContent>
       </Card>
 
-      <Card size="sm">
-        <CardContent>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-muted-foreground">
-              Reconciliation
-            </p>
-            <Badge variant="outline" className={statusStyle(state.status)}>
-              {state.status === "matched" ? (
-                <CheckCircle2 data-icon="inline-start" />
-              ) : state.status === "not-started" ? (
-                <Clock3 data-icon="inline-start" />
-              ) : (
-                <CircleAlert data-icon="inline-start" />
-              )}
-              {STATUS_COPY[state.status].label}
-            </Badge>
-          </div>
-          <p className="mt-2 text-sm font-medium">
-            {reconciliation
-              ? `Checked ${formatCheckedAt(reconciliation.reconciled_at)}`
-              : "No saved comparison"}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {STATUS_COPY[state.status].detail}
-          </p>
-        </CardContent>
-      </Card>
+      {showReconciliation && (
+        <>
+          <Card size="sm">
+            <CardContent>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Reconciliation
+                </p>
+                <Badge variant="outline" className={statusStyle(state.status)}>
+                  {state.status === "matched" ? (
+                    <CheckCircle2 data-icon="inline-start" />
+                  ) : state.status === "not-started" ? (
+                    <Clock3 data-icon="inline-start" />
+                  ) : (
+                    <CircleAlert data-icon="inline-start" />
+                  )}
+                  {STATUS_COPY[state.status].label}
+                </Badge>
+              </div>
+              <p className="mt-2 text-sm font-medium">
+                {reconciliation
+                  ? `Checked ${formatCheckedAt(reconciliation.reconciled_at)}`
+                  : "No saved comparison"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {STATUS_COPY[state.status].detail}
+              </p>
+            </CardContent>
+          </Card>
 
-      <Card size="sm">
-        <CardContent>
-          <p className="text-xs font-medium text-muted-foreground">
-            Current difference
-          </p>
-          <p
-            className={cn(
-              "mt-1 text-xl font-semibold tabular-nums",
-              state.status === "matched"
-                ? "text-emerald-600"
-                : state.status === "difference" || state.status === "stale"
-                  ? "text-amber-600"
-                  : "text-muted-foreground",
-            )}
-          >
-            {reconciliation
-              ? formatCurrency(state.differenceTry.toNumber(), "TRY")
-              : "—"}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Statement total minus current app total
-          </p>
-        </CardContent>
-      </Card>
+          <Card size="sm">
+            <CardContent>
+              <p className="text-xs font-medium text-muted-foreground">
+                Current difference
+              </p>
+              <p
+                className={cn(
+                  "mt-1 text-xl font-semibold tabular-nums",
+                  state.status === "matched"
+                    ? "text-emerald-600"
+                    : state.status === "difference" || state.status === "stale"
+                      ? "text-amber-600"
+                      : "text-muted-foreground",
+                )}
+              >
+                {reconciliation
+                  ? formatCurrency(state.differenceTry.toNumber(), "TRY")
+                  : "—"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Statement total minus current app total
+              </p>
+            </CardContent>
+          </Card>
+        </>
+      )}
     </div>
   )
 }

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 import { IMPORT_LABEL } from "@/lib/constants/transaction-types"
 import { ClipboardPaste } from "lucide-react"
 import { parseClipboard, type ParseSummary } from "./parseImport"
+import { useOwners } from "@/contexts/OwnersContext"
 import type { Asset, Platform } from "@/types/database"
 import type { SheetSnapshot } from "./types"
 
@@ -37,6 +38,9 @@ export function ImportPopover({
   labelled,
 }: Props) {
   const [open, setOpen] = useState(false)
+  // Pasted platform cells may carry household labels; matched against the
+  // full platform list, whatever the owner view.
+  const { owners } = useOwners()
   const [text, setText] = useState("")
   const [summary, setSummary] = useState<ParseSummary | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -52,7 +56,7 @@ export function ImportPopover({
   }
 
   const handleParse = (raw: string) => {
-    const s = parseClipboard(raw, assets, platforms, { lockedAssetId })
+    const s = parseClipboard(raw, assets, platforms, { lockedAssetId, owners })
     setSummary(s)
     if (s.errors.length > 0) {
       toast.error(s.errors[0])

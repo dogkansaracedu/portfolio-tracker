@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select"
 import { PlatformDot } from "@/components/common/PlatformDot"
 import { useHoldings } from "@/hooks/useHoldings"
+import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { isSettlementStablecoin } from "@/lib/constants/assets"
 import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
 import { formatAmount } from "@/lib/prices"
@@ -69,6 +70,7 @@ export function FundingSourceSelect({
   existingChildAssetId,
 }: Props) {
   const { holdings } = useHoldings()
+  const { labelById } = usePlatformLabels()
   const fiatAsset = assets.find(
     (a) => a.category === "fiat" && a.ticker === priceCurrency,
   )
@@ -163,7 +165,7 @@ export function FundingSourceSelect({
       <SelectItem key={encode(source)} value={encode(source)}>
         <span className="flex items-center gap-2">
           <PlatformDot color={p.color} />
-          {p.name} — {base} {ticker}
+          {labelById(p.id)} — {base} {ticker}
           {offset !== "0" && (
             <span className="text-xs text-muted-foreground">
               {" "}(+{offset} from this edit)
@@ -196,7 +198,7 @@ export function FundingSourceSelect({
             return (
               <span className="flex items-center gap-2">
                 <PlatformDot color={p.color} />
-                {p.name} — {ticker}
+                {labelById(p.id)} — {ticker}
               </span>
             )
           }}

@@ -2,6 +2,9 @@ import { useState, useMemo } from "react";
 import type { Platform } from "@/types/database";
 import { usePlatforms } from "@/hooks/usePlatforms";
 import { useHoldings } from "@/hooks/useHoldings";
+import { useOwners } from "@/contexts/OwnersContext";
+import { HANE_VIEW } from "@/lib/constants/owners";
+import { platformLabel } from "@/lib/owners";
 import { PlatformCard } from "@/components/platforms/PlatformCard";
 import { PlatformForm } from "@/components/platforms/PlatformForm";
 import { Button } from "@/components/ui/button";
@@ -21,6 +24,7 @@ export function PlatformList() {
   const { platforms, loading, error, addPlatform, editPlatform, removePlatform } =
     usePlatforms();
   const { holdings } = useHoldings();
+  const { owners } = useOwners();
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingPlatform, setEditingPlatform] = useState<Platform | null>(null);
@@ -63,6 +67,11 @@ export function PlatformList() {
     setEditingPlatform(null);
     setFormOpen(true);
   }
+
+  // The dialog quotes the platform as its card shows it (the Hane label).
+  const deletingLabel = deletingPlatform
+    ? platformLabel(deletingPlatform, HANE_VIEW, owners)
+    : "";
 
   const deletingHasAssets =
     deletingPlatform != null &&
@@ -142,8 +151,8 @@ export function PlatformList() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deletingHasAssets
-                ? `"${deletingPlatform?.name}" has ${assetCountByPlatform[deletingPlatform!.id]} active asset(s). Remove or reassign all assets before deleting this platform.`
-                : `Are you sure you want to delete "${deletingPlatform?.name}"? This action cannot be undone.`}
+                ? `"${deletingLabel}" has ${assetCountByPlatform[deletingPlatform!.id]} active asset(s). Remove or reassign all assets before deleting this platform.`
+                : `Are you sure you want to delete "${deletingLabel}"? This action cannot be undone.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deleteError && (

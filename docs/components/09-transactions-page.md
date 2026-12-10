@@ -52,6 +52,14 @@ and portfolio views exactly.
   (no counterpart) keep their signed, directional single-row rendering, labelled
   **Deposit** (transfer-in) / **Withdrawal** (transfer-out) — a pair side rendered
   alone under a filter carries the same directional label.
+- **[Owner view](GLOSSARY.md#owner-view)** (Component 22). The log lists only the
+  rows on the view's platforms, platforms are shown with the view's label, and the
+  platform filter offers only the view's platforms (a remembered platform filter
+  outside the view counts as no filter). A transfer whose other side sits on another
+  owner's platform still reads `source → destination`, that side labelled with its
+  owner (`Exchange X → Exchange X · B`): on the sender's side as the combined row, on
+  the receiver's side as the incoming row with its source, labelled Transfer. With
+  fewer than two owners nothing changes.
 - **Native + converted.** A row's unit price and total are shown in the
   transaction's native price currency; when the display currency differs, an
   approximate converted figure (using the [exchange rate](GLOSSARY.md#exchange-rate)

@@ -22,7 +22,8 @@ import {
 } from "@/components/interest/display"
 import { useCampaignsContext } from "@/contexts/CampaignsContext"
 import { useInterestContext } from "@/contexts/InterestContext"
-import { usePlatformsContext } from "@/contexts/PlatformsContext"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
+import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { usePricesContext } from "@/contexts/PricesContext"
 import { isExpired } from "@/lib/campaigns"
 import { homeDayIso } from "@/lib/config"
@@ -56,9 +57,10 @@ import type { Asset, InterestPosition } from "@/types/database"
  * shows the "Auto" cue and the last booked day.
  */
 export function AssetInterestSection({ asset }: { asset: Asset }) {
-  const { positions, error, closePosition, deletePosition } =
-    useInterestContext()
-  const { platforms } = usePlatformsContext()
+  const { error, closePosition, deletePosition } = useInterestContext()
+  // Positions follow the owner view (Component 22); labels too.
+  const { interestPositions: positions } = useOwnerScope()
+  const { labelById } = usePlatformLabels()
   const { prices } = usePricesContext()
   const { campaigns } = useCampaignsContext()
 
@@ -95,8 +97,7 @@ export function AssetInterestSection({ asset }: { asset: Asset }) {
     [campaigns, asset.ticker, today],
   )
 
-  const platformName = (id: string) =>
-    platforms.find((p) => p.id === id)?.name ?? "—"
+  const platformName = (id: string) => labelById(id, "—")
 
   function openAdd() {
     setEditing(null)

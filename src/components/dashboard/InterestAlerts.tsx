@@ -7,8 +7,7 @@ import {
   formatPositionRate,
 } from "@/components/interest/display"
 import { useAssetsContext } from "@/contexts/AssetsContext"
-import { useInterestContext } from "@/contexts/InterestContext"
-import { usePlatformsContext } from "@/contexts/PlatformsContext"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { homeDayIso } from "@/lib/config"
 import {
   INTEREST_ALERT_CLASSES,
@@ -35,9 +34,9 @@ import type { Asset, InterestPosition } from "@/types/database"
  * tab.
  */
 export function InterestAlerts() {
-  const { positions } = useInterestContext()
+  // Follows the owner view (Component 22).
+  const { interestPositions: positions, platformLabelById } = useOwnerScope()
   const { assets } = useAssetsContext()
-  const { platforms } = usePlatformsContext()
 
   const [dismissed, setDismissed] = useState(
     () => sessionStorage.getItem(INTEREST_ALERT_DISMISS_KEY) === "true",
@@ -67,7 +66,7 @@ export function InterestAlerts() {
   const assetOf = (p: InterestPosition) =>
     assets.find((a) => a.id === p.asset_id)
   const platformOf = (p: InterestPosition) =>
-    platforms.find((pl) => pl.id === p.platform_id)?.name ?? "—"
+    platformLabelById(p.platform_id)
 
   return (
     <div className="space-y-2">

@@ -45,9 +45,11 @@ Capture the portfolio's value and composition once per day as a frozen [snapshot
 5. **Automatic rebuild after a back-dated write** — when a transaction dated before today is added, edited or deleted (from any path: the app, import, the Claude connector, scheduled jobs, direct edits), the same replay runs by itself in the background a few minutes later (after the edits have been quiet for about 2 minutes, so a burst of edits becomes one rebuild). It rewrites the portfolio's **existing** snapshots from the earliest affected day through **yesterday**: it never adds or deletes a date and never touches today's row. A date it cannot price keeps its existing row. A run that fails (a write error, or a price source error that left a date unpriced) is retried, up to 5 times; a new back-dated write resets the retries. An edit that cannot change a balance (e.g. notes only) or a write dated today triggers nothing.
 6. **Hourly intraday (rolling 24h)** — a scheduled job captures the portfolio's
    **total value** every hour into a separate intraday store, keeping only the
-   last ~24 hours; older hourly points are pruned automatically. These points are
-   totals-only (no breakdown) and exist solely to render intraday detail in the
-   1-day view. The permanent record of each day remains the daily snapshot — the
+   last ~24 hours; older hourly points are pruned automatically. Each point holds
+   the totals plus a total per platform (no other breakdown); an
+   [owner view](GLOSSARY.md#owner-view) derives its intraday value from the
+   per-platform totals (Component 22). They exist solely to render intraday
+   detail in the 1-day view. The permanent record of each day remains the daily snapshot — the
    intraday store is never an authoritative history.
 
 ### Backfill density

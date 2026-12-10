@@ -101,7 +101,10 @@ export function useRetirementPlanner(): RetirementPlanner {
     useRetirementScenarios()
   const { holdings, loading: holdingsLoading } = useHoldings()
   const { prices } = usePrices()
-  const { totalCurrentValueUsd, loading: pnlLoading } = usePnL(holdings, prices)
+  // Household figure: retirement ignores the owner view (Component 22).
+  const { totalCurrentValueUsd, loading: pnlLoading } = usePnL(holdings, prices, {
+    household: true,
+  })
   const liveValueReady = !holdingsLoading && !pnlLoading
 
   const [activeId, setActiveId] = useState<string | null>(null)

@@ -41,6 +41,12 @@ All math is in the [USD anchor](GLOSSARY.md#usd-anchor). FIFO runs per
 **(asset, platform)** pair (lots only match within a single holding); results
 roll up to the asset and portfolio level.
 
+**Owner view.** The engine runs unchanged on whatever set it is given: in an
+[owner view](GLOSSARY.md#owner-view) the pages that follow it feed it the owner's
+holdings, transactions and derived snapshots (Component 22); Hane, retirement,
+the vehicle page and plan tracking always feed it the full set. Because lots are
+per (asset, platform), a transaction's realized P&L is the same in every view.
+
 ### 1. FIFO lots / cost basis
 
 See [FIFO lots and cost basis](GLOSSARY.md#fifo-lots-and-cost-basis). Replay a

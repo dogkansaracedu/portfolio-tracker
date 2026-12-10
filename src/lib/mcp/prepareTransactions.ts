@@ -14,11 +14,15 @@ import {
 import {
   buildAssetLookup,
   buildBulkPayload,
-  buildPlatformLookup,
   normalizeCurrency,
   normalizeType,
+  platformMatchError,
+  resolvePlatform,
   type ImportRowFields,
 } from "@/lib/transactions/importRows"
+import { HANE_VIEW } from "@/lib/constants/owners"
+import { platformLabel } from "@/lib/owners"
+import { ownerNameOf } from "./ownerScope"
 import { validateRow } from "@/components/transactions/sheet/validation"
 import {
   dedupeImportedRows,
@@ -26,7 +30,7 @@ import {
 } from "@/components/transactions/sheet/dedupeImportedRows"
 import type { SheetRow } from "@/components/transactions/sheet/types"
 import type { BulkInsertRow } from "@/lib/queries/transactions"
-import type { Asset, Platform } from "@/types/database"
+import type { Asset, Owner, Platform } from "@/types/database"
 
 /** One transaction as the MCP client sends it: names, not ids. */
 export interface TransactionDraft {
@@ -60,6 +64,9 @@ type Funding = { external: true } | { external: false; assetId: string | null; t
 export interface PrepareContext {
   assets: Asset[]
   platforms: Platform[]
+  /** The user's owners: platform references may then be household labels
+   *  ("Exchange X · A"), and each row reports its platform's owner. */
+  owners?: Owner[]
   /** Current balance per `assetId|platformId`. */
   balances: Map<string, string>
   /** Already-recorded transactions in the batch's date range (dedup). */
@@ -77,7 +84,10 @@ export interface PreparedRow {
     date: string
     asset: string | null
     asset_name: string | null
+    /** The platform's household label (its name without owners). */
     platform: string | null
+    /** The platform's owner — the new transaction's owner; null without owners. */
+    owner: string | null
     type: string
     quantity: string
     unit_price: string
@@ -109,7 +119,7 @@ export function prepareTransactions(
   ctx: PrepareContext,
 ): PreparedRow[] {
   const assetLookup = buildAssetLookup(ctx.assets)
-  const platformLookup = buildPlatformLookup(ctx.platforms)
+  const owners = ctx.owners ?? []
   const assetById = new Map(ctx.assets.map((a) => [a.id, a]))
   const platformById = new Map(ctx.platforms.map((p) => [p.id, p]))
   const running = new Map(ctx.balances)
@@ -122,8 +132,10 @@ export function prepareTransactions(
     if (!assetId) errors.push(`Unknown asset "${str(d.asset)}" — not in the catalog`)
     const asset = assetById.get(assetId)
 
-    const platformId = platformLookup.get(str(d.platform).toLowerCase()) ?? ""
-    if (!platformId) errors.push(`Unknown platform "${str(d.platform)}"`)
+    const platformMatch = resolvePlatform(str(d.platform), ctx.platforms, owners)
+    const platformId = platformMatch.id ?? ""
+    const platformError = platformMatchError(str(d.platform), platformMatch)
+    if (platformError) errors.push(platformError)
 
     const type = normalizeType(str(d.type))
     if (!type) errors.push(`Unknown type "${str(d.type)}"`)
@@ -217,7 +229,8 @@ export function prepareTransactions(
     }
 
     const total = bn(fields.amount || "0").times(bn(fields.unitPrice || "0"))
-    const platformName = platformById.get(platformId)?.name ?? null
+    const platform = platformById.get(platformId)
+    const platformName = platform ? platformLabel(platform, HANE_VIEW, owners) : null
     return {
       index,
       fields,
@@ -229,6 +242,7 @@ export function prepareTransactions(
         asset: asset?.ticker ?? null,
         asset_name: asset?.name ?? null,
         platform: platformName,
+        owner: ownerNameOf(platform, owners),
         type: type ?? str(d.type),
         quantity: fields.amount,
         unit_price: fields.unitPrice,

@@ -8,6 +8,8 @@ import { CampaignsProvider } from "@/contexts/CampaignsContext"
 import { DisplayProvider } from "@/contexts/DisplayContext"
 import { HoldingsProvider } from "@/contexts/HoldingsContext"
 import { InterestProvider } from "@/contexts/InterestContext"
+import { OwnerScopeProvider } from "@/contexts/OwnerScopeContext"
+import { OwnersProvider } from "@/contexts/OwnersContext"
 import { PlatformsProvider } from "@/contexts/PlatformsContext"
 import { PricesProvider } from "@/contexts/PricesContext"
 import { RetirementScenarioProvider } from "@/contexts/RetirementScenarioContext"
@@ -31,28 +33,32 @@ createRoot(document.getElementById("root")!).render(
           <AuthProvider>
             <AssetsProvider>
               <PlatformsProvider>
-                <PricesProvider>
-                  <TransactionDataProvider>
-                    <TransactionProvider>
-                      <HoldingsProvider>
-                        <SnapshotsProvider>
-                          <RetirementScenarioProvider>
-                            <BudgetProvider>
-                              <CampaignsProvider>
-                                <InterestProvider>
-                                  <VehicleProvider>
-                                    <App />
-                                    <Toaster />
-                                  </VehicleProvider>
-                                </InterestProvider>
-                              </CampaignsProvider>
-                            </BudgetProvider>
-                          </RetirementScenarioProvider>
-                        </SnapshotsProvider>
-                      </HoldingsProvider>
-                    </TransactionProvider>
-                  </TransactionDataProvider>
-                </PricesProvider>
+                <OwnersProvider>
+                  <PricesProvider>
+                    <TransactionDataProvider>
+                      <TransactionProvider>
+                        <HoldingsProvider>
+                          <SnapshotsProvider>
+                            <RetirementScenarioProvider>
+                              <BudgetProvider>
+                                <CampaignsProvider>
+                                  <InterestProvider>
+                                    <OwnerScopeProvider>
+                                      <VehicleProvider>
+                                        <App />
+                                        <Toaster />
+                                      </VehicleProvider>
+                                    </OwnerScopeProvider>
+                                  </InterestProvider>
+                                </CampaignsProvider>
+                              </BudgetProvider>
+                            </RetirementScenarioProvider>
+                          </SnapshotsProvider>
+                        </HoldingsProvider>
+                      </TransactionProvider>
+                    </TransactionDataProvider>
+                  </PricesProvider>
+                </OwnersProvider>
               </PlatformsProvider>
             </AssetsProvider>
           </AuthProvider>

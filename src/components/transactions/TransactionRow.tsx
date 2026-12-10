@@ -28,7 +28,8 @@ export function TransactionRow(props: SelectableTransactionRowProps) {
     selected,
     onSelectedChange,
   } = props
-  const { transferPair, display: d } = useTransactionRowDisplay(props)
+  const { route, labelById, display: d } =
+    useTransactionRowDisplay(props)
 
   return (
     <TableRow data-state={selected ? "selected" : undefined}>
@@ -54,12 +55,12 @@ export function TransactionRow(props: SelectableTransactionRowProps) {
 
       {/* Platform — a linked transfer pair shows source → destination */}
       <TableCell>
-        {transferPair && linkedChild ? (
-          <TransferRoute source={tx} destination={linkedChild} />
+        {route ? (
+          <TransferRoute {...route} />
         ) : tx.platforms ? (
           <div className="flex items-center gap-1.5">
             <PlatformDot color={tx.platforms.color} />
-            <span className="text-sm">{tx.platforms.name}</span>
+            <span className="text-sm">{labelById(tx.platform_id)}</span>
           </div>
         ) : (
           <span className="text-muted-foreground">--</span>
@@ -70,7 +71,7 @@ export function TransactionRow(props: SelectableTransactionRowProps) {
       <TableCell>
         <TransactionTypeBadge
           type={tx.type}
-          display={transferPair ? TRANSFER_PAIR_DISPLAY : undefined}
+          display={route ? TRANSFER_PAIR_DISPLAY : undefined}
         />
       </TableCell>
 

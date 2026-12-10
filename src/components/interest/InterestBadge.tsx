@@ -5,7 +5,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { useInterestContext } from "@/contexts/InterestContext"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { homeDayIso } from "@/lib/config"
 import {
   INTEREST_COPY,
@@ -37,7 +37,8 @@ import {
  * that meaning. Rows with no open position render nothing at all.
  */
 export function InterestBadge({ assetId }: { assetId: string }) {
-  const { positions } = useInterestContext()
+  // Follows the owner view (Component 22).
+  const { interestPositions: positions } = useOwnerScope()
   const today = homeDayIso()
   const summary = summarizeAssetInterest(positions, assetId, today)
   if (!summary) return null

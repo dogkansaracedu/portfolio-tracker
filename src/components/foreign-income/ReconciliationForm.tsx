@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { formatCurrency } from "@/lib/prices"
 import { cn } from "@/lib/utils"
+import { FOREIGN_INCOME_OWNER_COPY } from "@/lib/constants/owners"
 import type {
   ForeignIncomeReconciliation,
   ForeignIncomeReconciliationInsert,
@@ -30,6 +31,8 @@ interface Props {
       "user_id" | "tax_year"
     >,
   ) => Promise<ForeignIncomeReconciliation>
+  /** The owner these comparisons belong to (an owner view); null otherwise. */
+  ownerName?: string | null
 }
 
 export function ReconciliationForm({
@@ -39,6 +42,7 @@ export function ReconciliationForm({
   saving,
   error,
   save,
+  ownerName = null,
 }: Props) {
   const [statementAmount, setStatementAmount] = useState(
     reconciliation ? String(reconciliation.statement_amount_try) : "",
@@ -70,7 +74,7 @@ export function ReconciliationForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Compare with your records</CardTitle>
+        <CardTitle>{FOREIGN_INCOME_OWNER_COPY.formTitle(ownerName)}</CardTitle>
         <CardDescription>
           Enter the verified TRY total from your statement or tax worksheet.
         </CardDescription>
@@ -118,7 +122,9 @@ export function ReconciliationForm({
 
           <div className="rounded-lg border bg-muted/30 p-3">
             <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-muted-foreground">App total</span>
+              <span className="text-muted-foreground">
+                {FOREIGN_INCOME_OWNER_COPY.appTotalRow(ownerName)}
+              </span>
               <span className="font-medium tabular-nums">
                 {formatCurrency(recordedTry, "TRY")}
               </span>

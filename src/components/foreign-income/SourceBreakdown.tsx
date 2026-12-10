@@ -6,6 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { useOwnerScope } from "@/contexts/OwnerScopeContext"
 import type { ForeignIncomeEntry } from "@/lib/pnl/foreign-income"
 import { formatCurrency } from "@/lib/prices"
 import type { Platform } from "@/types/database"
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function SourceBreakdown({ entries, platforms, year }: Props) {
+  const { platformLabel } = useOwnerScope()
   const rows = useMemo(() => {
     const platformById = new Map(platforms.map((platform) => [platform.id, platform]))
     const grouped = new Map<
@@ -28,7 +30,7 @@ export function SourceBreakdown({ entries, platforms, year }: Props) {
       const key = entry.transaction.platform_id
       const current = grouped.get(key) ?? {
         id: key,
-        name: platform?.name ?? "Unknown platform",
+        name: platform ? platformLabel(platform) : "Unknown platform",
         color: platform?.color ?? "#94a3b8",
         count: 0,
         amountTry: 0,
@@ -38,7 +40,7 @@ export function SourceBreakdown({ entries, platforms, year }: Props) {
       grouped.set(key, current)
     }
     return [...grouped.values()].sort((a, b) => b.amountTry - a.amountTry)
-  }, [entries, platforms])
+  }, [entries, platforms, platformLabel])
 
   return (
     <Card>

@@ -122,6 +122,7 @@ affects. This component only defines their behaviour.
   same shape as the import pointer. Other users see nothing there.
 - **Export status** — **not built**; show nothing actionable, or an explicit
   "not available yet" affordance. Never imply a download exists.
+- **Owners card** — above the platform list: each [owner](GLOSSARY.md#owner) as a row (name, truncated if long, plus its 1–3 character short label) with an actions menu (Edit / Delete), and an Add Owner action. Add and edit share one dialog (name, short label); a duplicate name shows the database error inline. New owners go after existing ones. Delete asks for confirmation and says the owner's platforms become unassigned (shown only in Hane). Settings itself is household: platforms here carry the Hane-style label whatever owner view is chosen (see [Component 22](22-owners.md)).
 - **Snapshot backfill control** — granularity selector, an overwrite toggle with
   a clear warning about deletion, a run button with a busy state, and a result
   panel (targets / written / priced / warnings) after a run.
@@ -136,6 +137,7 @@ affects. This component only defines their behaviour.
       state, and reports a result summary (incl. warnings) on completion.
 - [ ] Overwrite-on visibly warns that existing snapshots will be replaced;
       overwrite-off reconciles in place without duplicating dates.
+- [ ] Owners can be added, renamed, relabelled and deleted from Settings; deleting leaves their platforms unassigned.
 - [ ] Data **export is explicitly absent** — nothing on the page claims to export.
 - [ ] Import is reachable from Settings as a one-line link to Component 4's bulk
       surface (not duplicated here).

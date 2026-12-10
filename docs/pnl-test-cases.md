@@ -2,7 +2,7 @@
 
 Companion to `docs/pnl-methodology.md` (definitions, return-% methodology, and known issues).
 
-Purpose: a verifiable, case-by-case description of how the P&L engine **must** behave. Each case lists concrete inputs and the exact expected outputs. Use it to (a) hand the engine off to anyone (or future-you), (b) manually verify on prod, and (c) drive the automated tests. These cases are now wired as **Vitest** tests against the real engine (`computePortfolioPnL`): `src/lib/pnl/cases.test.ts`, `totals.test.ts`, and `src/lib/portfolio/daily.test.ts`. The time-weighted-return cases at the end run against `computeTWRSeries` in `src/lib/twr.test.ts`. Run `npm test`.
+Purpose: a verifiable, case-by-case description of how the P&L engine **must** behave. Each case lists concrete inputs and the exact expected outputs. Use it to (a) hand the engine off to anyone (or future-you), (b) manually verify on prod, and (c) drive the automated tests. These cases (incl. the cross-owner Cases 37–38) are wired as **Vitest** tests against the real engine (`computePortfolioPnL`): `src/lib/pnl/cases.test.ts`, `totals.test.ts`, and `src/lib/portfolio/daily.test.ts`. The time-weighted-return cases at the end run against `computeTWRSeries` in `src/lib/twr.test.ts`. Run `npm test`.
 
 ---
 
@@ -312,6 +312,27 @@ model (asset row, platform rows, group subtotal), `src/lib/portfolio/gain.test.t
 Case 33's income total stays $100 (full history); only the row's held income
 drops. Known limitation: the origin does not survive a platform-to-platform
 transfer — the destination lot is ordinary principal.
+
+### Cases 37–38 — Cross-owner transfers
+With several [owners](components/GLOSSARY.md#owner), an owner view runs the
+**unchanged** engine on the rows of that owner's platforms only (Component 22).
+A transfer from owner A's platform to owner B's therefore needs no special case:
+in Hane the legs cancel; for A the `transfer_out` is a withdrawal, for B the
+`transfer_in` a deposit, both at the carried cost. Run in `cases.test.ts`
+(C37, C37b, C38), scoped with the app's own platform filter.
+
+| Case | Inputs | Hane | Owner A | Owner B |
+|---|---|---|---|---|
+| **37** Non-fiat | A buys 1 unit at $100; moves it to B (both legs $100/unit, carried cost); price now $150 | invested **$100**, value $150, unrealized $50, realized **$0** | invested **$0**, value $0, realized $0 | invested **$100** (deposit at cost), value $150, unrealized $50 |
+| **37b** …then B sells | A buys 2 at $100, moves 1 to B; B sells 0.5 at $200; price $200 | realized $50 | realized $0 | realized **$50** |
+| **38** Fiat (TRY) | A deposits ₺30,000 at 30 ($1,000); moves all to B at 40 (legs 1 TRY/unit = $750); today 50 → $600 | invested **$1,000**, value $600, realized −$250, unrealized −$150 | invested **$250** (1,000 − 750), value $0, realized −$250 | invested **$750**, value $600, unrealized −$150 |
+
+- Every case: invested(A) + invested(B) = invested(Hane); value(A) + value(B) =
+  value(Hane); each view reconciles on its own.
+- Realized and unrealized add up across owners too: cost lots are kept per
+  (asset, platform), so scoping to platforms never splits a lot pool.
+- Case 38's realized −$250 appears in Hane as well — the known fiat-transfer
+  behaviour (legs record market-at-date, see *Known, intentional behaviors*).
 
 ### Case 10 — Reconciliation invariant (master check)
 For **any** mix of the above, the engine must hold:

@@ -10,7 +10,7 @@ export default function PlatformBreakdown({
 }: PlatformBreakdownProps) {
   const largest = byPlatform[0]
   const description = largest
-    ? `${largest.percentage >= 50 ? "Concentrated" : "Largest platform"}: ${largest.platformName} at ${largest.percentage.toFixed(1)}%`
+    ? `${largest.percentage >= 50 ? "Concentrated" : "Largest platform"}: ${largest.label} at ${largest.percentage.toFixed(1)}%`
     : undefined
 
   return (
@@ -21,7 +21,8 @@ export default function PlatformBreakdown({
       actionTo="/portfolio?groupBy=platform"
       emptyText="No platforms to display."
       rows={byPlatform.map((platform) => ({
-        label: platform.platformName,
+        id: platform.platformName,
+        label: platform.label,
         // Each platform carries its own colour, the one the dots use everywhere.
         color: platform.color,
         valueUsd: platform.valueUsd,

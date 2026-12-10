@@ -49,7 +49,7 @@ export function AssetPlatformTable({ slices, category, ticker }: Props) {
                   className="inline-block size-2 rounded-full"
                   style={{ backgroundColor: s.platformColor }}
                 />
-                {s.platformName}
+                {s.platformLabel}
               </div>
               <div className="flex flex-wrap items-baseline gap-x-2 text-xs tabular-nums">
                 <span className="text-muted-foreground">
@@ -86,7 +86,7 @@ export function AssetPlatformTable({ slices, category, ticker }: Props) {
                       className="inline-block size-2 rounded-full"
                       style={{ backgroundColor: s.platformColor }}
                     />
-                    {s.platformName}
+                    {s.platformLabel}
                   </div>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">

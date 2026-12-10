@@ -75,12 +75,15 @@ Deno.serve(async (req) => {
     byUser.set(h.user_id, arr)
   }
 
-  // ── Value each user, totals only ───────────────────────────────────
+  // ── Value each user: totals + per-platform totals ──────────────────
+  // by_platform is keyed by platform NAME (the unique key, never a label) so
+  // owner views can re-sum their own platforms (Component 22).
   const inserts: Array<{
     user_id: string
     captured_at: string
     total_usd: number
     total_try: number
+    by_platform: Record<string, { usd: number; try: number }>
   }> = []
   for (const [userId, userHoldings] of byUser) {
     const v = valueHoldings(userHoldings, prices, rates, nowMs)
@@ -99,6 +102,9 @@ Deno.serve(async (req) => {
       captured_at: capturedAt,
       total_usd: v.totalUsd,
       total_try: v.totalTry,
+      by_platform: Object.fromEntries(
+        Object.entries(v.byPlatform).map(([name, p]) => [name, { usd: p.usd, try: p.try }]),
+      ),
     })
   }
 

@@ -2,6 +2,7 @@ import { CircleAlert, RefreshCw } from "lucide-react"
 import { useSearchParams } from "react-router"
 import { PageHeading } from "@/components/common/PageHeading"
 import { IncomeLedger } from "@/components/foreign-income/IncomeLedger"
+import { PerPersonHint } from "@/components/foreign-income/PerPersonHint"
 import { ReconciliationForm } from "@/components/foreign-income/ReconciliationForm"
 import { ReconciliationHistory } from "@/components/foreign-income/ReconciliationHistory"
 import { ReconciliationSummary } from "@/components/foreign-income/ReconciliationSummary"
@@ -19,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useAssets } from "@/hooks/useAssets"
 import { useForeignIncomeReconciliation } from "@/hooks/useForeignIncomeReconciliation"
 import { useForeignIncomeForYear } from "@/hooks/useForeignIncomeYtd"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { usePlatforms } from "@/hooks/usePlatforms"
 import { homeDayIso } from "@/lib/config"
 
@@ -45,6 +47,11 @@ export default function ForeignIncomePage() {
     error: incomeError,
     retry: retryIncome,
   } = useForeignIncomeForYear(year)
+  const { isHane, hasOwnerViews, owners, currentOwner, setView } = useOwnerScope()
+  // Tax is per person. Household view with 2+ owners: combined payments only,
+  // no threshold or comparisons. Fewer than two owners: every comparison
+  // row, saved without an owner (single-portfolio behaviour).
+  const perPerson = !(isHane && hasOwnerViews)
   const { assets } = useAssets()
   const {
     platforms,
@@ -60,8 +67,12 @@ export default function ForeignIncomePage() {
     saveError,
     retry: retryReconciliation,
     save,
-  } = useForeignIncomeReconciliation(year)
-  const loading = incomeLoading || reconciliationLoading
+  } = useForeignIncomeReconciliation(
+    year,
+    currentOwner?.id ?? null,
+    perPerson,
+  )
+  const loading = incomeLoading || (perPerson && reconciliationLoading)
   const blockingError = incomeError ?? platformsError ?? loadError
   const yearOptions = [...new Set([...availableYears, year])].sort(
     (a, b) => b - a,
@@ -141,30 +152,42 @@ export default function ForeignIncomePage() {
         </Card>
       ) : (
         <>
+          {!perPerson && <PerPersonHint owners={owners} setView={setView} />}
+
           <ReconciliationSummary
             year={year}
             recordedTry={ytdTry}
             fingerprint={fingerprint}
             paymentCount={entries.length}
             reconciliation={reconciliation}
+            showReconciliation={perPerson}
+            ownerName={currentOwner?.name ?? null}
           />
 
-          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.72fr)]">
-            <SourceBreakdown
-              entries={entries}
-              platforms={platforms}
-              year={year}
-            />
-            <ReconciliationForm
-              key={reconciliation?.id ?? `${year}-new`}
-              reconciliation={reconciliation}
-              recordedTry={ytdTry}
-              recordedFingerprint={fingerprint}
-              saving={saving}
-              error={saveError}
-              save={save}
-            />
-          </div>
+          {perPerson ? (
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.72fr)]">
+              <SourceBreakdown
+                entries={entries}
+                platforms={platforms}
+                year={year}
+              />
+              <ReconciliationForm
+                key={
+                  reconciliation?.id ??
+                  `${year}-${currentOwner?.id ?? "all"}-new`
+                }
+                reconciliation={reconciliation}
+                recordedTry={ytdTry}
+                recordedFingerprint={fingerprint}
+                saving={saving}
+                error={saveError}
+                save={save}
+                ownerName={currentOwner?.name ?? null}
+              />
+            </div>
+          ) : (
+            <SourceBreakdown entries={entries} platforms={platforms} year={year} />
+          )}
 
           <IncomeLedger
             entries={entries}
@@ -172,9 +195,10 @@ export default function ForeignIncomePage() {
             platforms={platforms}
             year={year}
             thresholdTry={threshold}
+            showThreshold={perPerson}
           />
 
-          <ReconciliationHistory reconciliations={reconciliations} />
+          {perPerson && <ReconciliationHistory reconciliations={reconciliations} />}
         </>
       )}
     </div>

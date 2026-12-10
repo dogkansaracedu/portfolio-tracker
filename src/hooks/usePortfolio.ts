@@ -5,7 +5,7 @@ import { useAssets } from "@/hooks/useAssets"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePrices } from "@/hooks/usePrices"
 import { usePnL } from "@/hooks/usePnL"
-import { useSnapshots } from "@/hooks/useSnapshots"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { summarizePnLTotals } from "@/lib/pnl/totals"
 import { computeLifetimeMwrCumulativePct } from "@/lib/mwr"
 import {
@@ -123,9 +123,16 @@ interface UsePortfolioReturn {
  */
 export function usePortfolio(): UsePortfolioReturn {
   const { assets, loading: assetsLoading, error, refetch: refetchAssets } = useAssets()
-  const { holdings, loading: holdingsLoading, refetch: refetchHoldings } = useHoldings()
+  const { loading: holdingsLoading, refetch: refetchHoldings } = useHoldings()
   const { prices, rates, loading: pricesLoading } = usePrices()
-  const { snapshots } = useSnapshots()
+  // Holdings and snapshots follow the owner view (Component 22); usePnL
+  // scopes the transactions the same way.
+  const {
+    holdings,
+    snapshots,
+    platformLabelByName,
+    loading: scopeLoading,
+  } = useOwnerScope()
 
   const {
     assetPnLs,
@@ -158,7 +165,8 @@ export function usePortfolio(): UsePortfolioReturn {
     "total",
   )
 
-  const loading = assetsLoading || holdingsLoading || pricesLoading || pnlLoading
+  const loading =
+    assetsLoading || holdingsLoading || pricesLoading || scopeLoading || pnlLoading
   const usdTryRate = rates?.usd_try ?? 0
 
   const activeAssets = useMemo(
@@ -218,22 +226,26 @@ export function usePortfolio(): UsePortfolioReturn {
     [filteredAssets, sortBy],
   )
 
-  const groups = useMemo(
-    () =>
-      groupAssets(groupBy, sortedAssets, holdingPnLs, {
-        snapshotLookups,
-        dailyReturnLookups,
-        totalCurrentValueUsd,
-      }),
-    [
-      groupBy,
-      sortedAssets,
-      holdingPnLs,
+  const groups = useMemo(() => {
+    const grouped = groupAssets(groupBy, sortedAssets, holdingPnLs, {
       snapshotLookups,
       dailyReturnLookups,
       totalCurrentValueUsd,
-    ],
-  )
+    })
+    // Platform groups carry the platform name as label; show the owner-view
+    // label instead (an unknown name comes back unchanged).
+    return groupBy === "platform"
+      ? grouped.map((g) => ({ ...g, label: platformLabelByName(g.label) }))
+      : grouped
+  }, [
+    groupBy,
+    sortedAssets,
+    holdingPnLs,
+    snapshotLookups,
+    dailyReturnLookups,
+    totalCurrentValueUsd,
+    platformLabelByName,
+  ])
 
   const totalValueTry = totalCurrentValueUsd.times(bn(usdTryRate)).toNumber()
   const totalUnrealizedPnlPct = totalCostBasisUsd.isZero()

@@ -3,16 +3,22 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2"
 import { z } from "zod"
 import { authorizeRequest, getCallerClient } from "../_shared/auth.ts"
-import { loadAssets, loadHoldings, loadPlatforms, loadPortfolioData } from "./data.ts"
+import { loadAssets, loadHoldings, loadOwners, loadPlatforms, loadPortfolioData } from "./data.ts"
 // The app's own code (src/lib/mcp/index.ts), bundled by `npm run build:mcp`.
 import {
   buildAssetLookup,
-  buildPlatformLookup,
   CASH_LEG_TYPES,
+  connectorScope,
+  describeOwners,
+  resolveOwnerArg,
+  HANE_VIEW,
+  hasOwnerViews,
   homeDayIso,
   listHoldings,
   MAX_BATCH_ROWS,
   normalizeType,
+  platformLabel,
+  platformMatchError,
   portfolioSummary,
   prepareTransactions,
   USER_PICKABLE_TYPES,
@@ -48,20 +54,49 @@ const failure = (value: unknown) => ({ ...result(value), isError: true })
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD")
 
+/** Read tools' owner view (Component 22). Default: the household. */
+const ownerArg = z
+  .string()
+  .optional()
+  .describe(
+    "Whose figures: an owner's name or short label (see list_platforms). Omit (default) for Hane — the whole household, everyone merged.",
+  )
+const OWNER_NOTE =
+  " Default is the whole household (Hane); pass `owner` for one person's figures. In the household, platforms are labelled with their owner (\"Exchange X · A\"); in an owner view, by their plain name."
+const PLATFORM_ARG = "Platform name or label as list_platforms / this tool's output shows it, case-insensitive"
+
 function buildServer(db: SupabaseClient, userId: string): McpServer {
   const server = new McpServer({ name: "portfolio-tracker", version: "1.0.0" })
+
+  /** The caller's owner view for one call, or an error naming the owners
+   *  (an unknown owner never falls back to the household). */
+  async function scopeFor(owner?: string) {
+    const [platforms, owners] = await Promise.all([loadPlatforms(db, userId), loadOwners(db, userId)])
+    const resolved = resolveOwnerArg(owner, owners)
+    if (resolved.error !== null) return { scope: null, error: resolved.error }
+    return { scope: connectorScope(platforms, owners, resolved.view), error: null }
+  }
 
   server.registerTool(
     "list_platforms",
     {
       description:
-        "List the user's platforms (brokers, exchanges, banks — the accounts transactions are recorded on). Use the exact platform names returned here when adding transactions.",
+        "List the user's platforms (brokers, exchanges, banks — the accounts transactions are recorded on). Use a platform's name (or, with owners, its label) when adding transactions. When the household has several owners (people), also lists the owners: each platform belongs to one, and its label (\"Exchange X · A\") carries the owner's short label. Pass an owner's name or short label as `owner` to the read tools for that person's figures; the default is the whole household (Hane).",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
     async () => {
-      const platforms = await loadPlatforms(db, userId)
-      return result(platforms.map((p) => ({ name: p.name })))
+      const [platforms, owners] = await Promise.all([loadPlatforms(db, userId), loadOwners(db, userId)])
+      if (!hasOwnerViews(owners)) return result(platforms.map((p) => ({ name: p.name })))
+      const ownerName = new Map(owners.map((o) => [String(o.id), String(o.name)]))
+      return result({
+        owners: describeOwners(owners),
+        platforms: platforms.map((p) => ({
+          name: p.name,
+          label: platformLabel(p, HANE_VIEW, owners),
+          owner: ownerName.get(p.owner_id as string) ?? null,
+        })),
+      })
     },
   )
 
@@ -69,21 +104,27 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
     "list_holdings",
     {
       description:
-        "List current holdings: one row per asset per platform with quantity, current value in USD, cost basis and unrealized P&L, valued by the app's P&L engine. Optionally filter by asset ticker/name or platform name. Use for questions like 'how much BTC do I hold' or 'what do I have at Midas'.",
+        "List current holdings: one row per asset per platform with quantity, current value in USD, cost basis and unrealized P&L, valued by the app's P&L engine. Optionally filter by asset ticker/name or platform. Use for questions like 'how much BTC do I hold' or 'what do I have at Midas'." +
+        OWNER_NOTE,
       inputSchema: {
         asset: z.string().optional().describe("Ticker or name, case-insensitive"),
-        platform: z.string().optional().describe("Platform name, case-insensitive"),
+        platform: z.string().optional().describe(PLATFORM_ARG),
+        owner: ownerArg,
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ asset, platform }: { asset?: string; platform?: string }) => {
-      const data = await loadPortfolioData(db, userId)
+    async ({ asset, platform, owner }: { asset?: string; platform?: string; owner?: string }) => {
+      const [{ scope, error }, data] = await Promise.all([scopeFor(owner), loadPortfolioData(db, userId)])
+      if (!scope) return failure({ error })
+      let platformId: string | undefined
+      if (platform) {
+        const match = scope.resolvePlatform(platform)
+        if (!match.id) return failure({ error: platformMatchError(platform, match) })
+        platformId = match.id
+      }
       const a = asset?.toLowerCase()
-      const p = platform?.toLowerCase()
-      const rows = listHoldings(data).filter(
-        (h) =>
-          (!a || h.asset.toLowerCase() === a || h.name.toLowerCase() === a) &&
-          (!p || h.platform.toLowerCase() === p),
+      const rows = listHoldings(scope.scopeData(data), { label: scope.label, platformId }).filter(
+        (h) => !a || h.asset.toLowerCase() === a || h.name.toLowerCase() === a,
       )
       return result(rows)
     },
@@ -93,16 +134,20 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
     "portfolio_summary",
     {
       description:
-        "Portfolio totals from the app's own calculation: total value (USD and TRY), net invested, Total P&L (value − net invested), unrealized, realized and income, plus allocation by group. Pass `from` (and optionally `to`) for the P&L over a period: the change in (value − net invested), so deposits and withdrawals in the period do not count as gain. Example: P&L this month → from = first day of the month.",
+        "Portfolio totals from the app's own calculation: total value (USD and TRY), net invested, Total P&L (value − net invested), unrealized, realized and income, plus allocation by group. Pass `from` (and optionally `to`) for the P&L over a period: the change in (value − net invested), so deposits and withdrawals in the period do not count as gain. Example: P&L this month → from = first day of the month." +
+        OWNER_NOTE,
       inputSchema: {
         from: isoDate.optional().describe("Period start, YYYY-MM-DD (inclusive)"),
         to: isoDate.optional().describe("Period end, YYYY-MM-DD; omit for now"),
+        owner: ownerArg,
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ from, to }: { from?: string; to?: string }) => {
-      const data = await loadPortfolioData(db, userId)
-      return result(portfolioSummary(data, from ? { from, to } : undefined))
+    async ({ from, to, owner }: { from?: string; to?: string; owner?: string }) => {
+      const [{ scope, error }, data] = await Promise.all([scopeFor(owner), loadPortfolioData(db, userId)])
+      if (!scope) return failure({ error })
+      const summary = portfolioSummary(scope.scopeData(data), from ? { from, to } : undefined)
+      return result(scope.ownerViews ? { view: scope.viewName, ...summary } : summary)
     },
   )
 
@@ -110,28 +155,33 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
     "list_transactions",
     {
       description:
-        "Search recorded transactions, newest first. Filters: date range, platform name, asset ticker/name, type (buy, sell, transfer_in = deposit, transfer_out = withdrawal, dividend, interest, fee, tax). System-created cash legs of trades are not listed. Example: 'what did I buy at Midas in November' → platform 'Midas', type 'buy', from/to the month.",
+        "Search recorded transactions, newest first. Filters: date range, platform name, asset ticker/name, type (buy, sell, transfer_in = deposit, transfer_out = withdrawal, dividend, interest, fee, tax). System-created cash legs of trades are not listed. Example: 'what did I buy at Midas in November' → platform 'Midas', type 'buy', from/to the month." +
+        OWNER_NOTE,
       inputSchema: {
         from: isoDate.optional(),
         to: isoDate.optional(),
-        platform: z.string().optional(),
+        platform: z.string().optional().describe(PLATFORM_ARG),
         asset: z.string().optional(),
         type: z.string().optional(),
         limit: z.number().int().min(1).max(500).optional().describe("Default 100"),
+        owner: ownerArg,
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ from, to, platform, asset, type, limit }: {
+    async ({ from, to, platform, asset, type, limit, owner }: {
       from?: string
       to?: string
       platform?: string
       asset?: string
       type?: string
       limit?: number
+      owner?: string
     }) => {
+      const { scope, error: ownerError } = await scopeFor(owner)
+      if (!scope) return failure({ error: ownerError })
       let q = db
         .from("transactions")
-        .select("date, type, amount, unit_price, price_currency, total_cost, fee, notes, assets!transactions_asset_id_fkey(ticker, name), platforms(name)")
+        .select("date, type, amount, unit_price, price_currency, total_cost, fee, notes, platform_id, assets!transactions_asset_id_fkey(ticker, name), platforms(name)")
         .eq("user_id", userId)
         .not("type", "in", `(${[...CASH_LEG_TYPES].join(",")})`)
         .order("date", { ascending: false })
@@ -145,9 +195,12 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
         q = q.eq("type", t)
       }
       if (platform) {
-        const id = buildPlatformLookup(await loadPlatforms(db, userId)).get(platform.toLowerCase())
-        if (!id) return failure({ error: `Unknown platform "${platform}"` })
-        q = q.eq("platform_id", id)
+        const match = scope.resolvePlatform(platform)
+        if (!match.id) return failure({ error: platformMatchError(platform, match) })
+        q = q.eq("platform_id", match.id)
+      } else if (scope.view !== HANE_VIEW) {
+        if (scope.platformIds.size === 0) return result([])
+        q = q.in("platform_id", [...scope.platformIds])
       }
       if (asset) {
         const id = buildAssetLookup(await loadAssets(db)).get(asset.toLowerCase())
@@ -161,7 +214,7 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
           date: String(t.date).slice(0, 10),
           type: t.type,
           asset: (t.assets as { ticker?: string } | null)?.ticker ?? null,
-          platform: (t.platforms as { name?: string } | null)?.name ?? null,
+          platform: scope.label(String(t.platform_id)) ?? (t.platforms as { name?: string } | null)?.name ?? null,
           quantity: t.amount,
           unit_price: t.unit_price,
           currency: t.price_currency,
@@ -178,9 +231,9 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
     {
       description: [
         "Record a batch of transactions (e.g. read from a screenshot, broker statement or the user's text). Two steps, always:",
-        "1. Call with dry_run true (the default). It returns each row normalized — resolved asset, platform, type, quantity, unit price, currency (defaults to the asset's native currency), total, fee, date, and for buys the funding source — with errors, warnings and likely_duplicate (already recorded).",
+        "1. Call with dry_run true (the default). It returns each row normalized — resolved asset, platform, owner (with several owners), type, quantity, unit price, currency (defaults to the asset's native currency), total, fee, date, and for buys the funding source — with errors, warnings and likely_duplicate (already recorded).",
         "2. Show that table to the user and ask for confirmation. Only after the user explicitly says yes, call again with the same rows and dry_run false. Drop rows the user says are duplicates or wrong before committing.",
-        "A batch with any error is refused as a whole; nothing is saved. Sells always credit the platform's cash in the price currency. Assets and platforms must already exist (see list_platforms / list_holdings); unknown ones are errors.",
+        "A batch with any error is refused as a whole; nothing is saved. Sells always credit the platform's cash in the price currency. Assets and platforms must already exist (see list_platforms / list_holdings); unknown ones are errors. With several owners, give a platform by name or label (\"Exchange X · A\"); a plain name two owners share is an error listing the labels — ask the user whose account it was. A new transaction belongs to its platform's owner (the owner column).",
         "Funding (buys only, per row): by default a buy is paid from its own platform's cash in the price currency. Set `funding` to \"external\" when the money came from outside the app (nothing is debited), or to a settlement stablecoin ticker (USDT) when a USD-priced buy was paid in that coin on the same platform. Funding from another platform is not possible. If the source (statement, screenshot, user text) does not make the funding clear — e.g. a crypto buy priced in USD on an exchange that holds USDT — ask the user before committing; show the funding column in the confirmation table.",
         `Types: ${USER_PICKABLE_TYPES.join(", ")} (deposit = transfer_in, withdrawal = transfer_out). Dates YYYY-MM-DD. At most ${MAX_BATCH_ROWS} rows.`,
       ].join("\n"),
@@ -190,7 +243,7 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
             z.object({
               date: isoDate,
               asset: z.string().describe("Ticker or name as in the catalog, e.g. BTC, THYAO, AAPL"),
-              platform: z.string().describe("Platform name, e.g. Midas"),
+              platform: z.string().describe("Platform name or label, e.g. Midas or \"Exchange X · A\""),
               type: z.string().describe("buy, sell, transfer_in, transfer_out, dividend, interest, fee, tax"),
               quantity: z.union([z.string(), z.number()]),
               unit_price: z.union([z.string(), z.number()]).optional(),
@@ -216,9 +269,10 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
     async ({ transactions, dry_run }: { transactions: Record<string, unknown>[]; dry_run: boolean }) => {
       const drafts = transactions
       const dates = drafts.map((d) => d.date).sort()
-      const [assets, platforms, holdings, existing] = await Promise.all([
+      const [assets, platforms, owners, holdings, existing] = await Promise.all([
         loadAssets(db),
         loadPlatforms(db, userId),
+        loadOwners(db, userId),
         loadHoldings(db, userId),
         db
           .from("transactions")
@@ -233,6 +287,7 @@ function buildServer(db: SupabaseClient, userId: string): McpServer {
       const prepared: { payload: unknown; errors: string[]; likely_duplicate: boolean }[] = prepareTransactions(drafts, {
         assets,
         platforms,
+        owners,
         balances: new Map(holdings.map((h) => [`${h.asset_id}|${h.platform_id}`, String(h.balance)])),
         existing: (existing.data ?? []).map((t) => ({
           date: String(t.date).slice(0, 10),

@@ -44,6 +44,17 @@ The component is an audit aid, not tax advice and not a tax filing surface.
 8. If transactions, rates, assets, platforms, or saved comparisons fail to
    load, the page shows an error and disables the comparison workflow. An
    unverified empty data set must never look like a valid zero total.
+9. Tax is per person ([Owner](GLOSSARY.md#owner), Component 22). In an
+   [owner view](GLOSSARY.md#owner-view) the payments, threshold, comparisons
+   and history are that owner's, and a saved comparison belongs to that owner.
+   In [Hane](GLOSSARY.md#hane) with two or more owners the combined payment
+   list and app total are shown; the threshold, comparison status, form and
+   history are replaced by one line with a button per owner that switches to
+   that owner's view. Payments on unassigned platforms count for no owner's
+   threshold. In an owner view the app total and the comparison form name
+   the owner; in Hane the threshold note and badge are hidden with the
+   threshold, and the combined total stands alone. With fewer than two owners nothing changes: all payments, all
+   comparisons, saved without an owner.
 
 ## UI contract
 
@@ -58,6 +69,10 @@ The component is an audit aid, not tax advice and not a tax filing surface.
   total, difference, note, and latest marker.
 - The dashboard uses cautious copy ("Threshold crossed — review filing
   requirement"), never an unconditional filing conclusion.
+- Dashboard with two or more owners: in Hane each owner is checked on their
+  own payments; the card shows the owner closest to (or furthest over) the
+  threshold by name and names any other owner over it. The one-time crossing
+  notice is per owner. An owner view checks that owner only.
 
 ## Acceptance criteria
 
@@ -68,7 +83,10 @@ The component is an audit aid, not tax advice and not a tax filing surface.
   aggregate TRY total is unchanged.
 - Failed source loads block saving and expose a Retry action.
 - The 390 px layout has no horizontal overflow and keeps controls at accessible
-  touch sizes.
+  touch sizes; the Hane owner line wraps.
+- With two owners, A over and B under the threshold: the Hane dashboard warns
+  about A by name; B's view shows no warning; a comparison saved in A's view
+  is absent from B's history.
 
 ## Boundary rule
 

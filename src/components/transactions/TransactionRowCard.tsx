@@ -27,7 +27,8 @@ export function TransactionRowCard(props: SelectableTransactionRowProps) {
     selected,
     onSelectedChange,
   } = props
-  const { transferPair, display: d } = useTransactionRowDisplay(props)
+  const { route, labelById, display: d } =
+    useTransactionRowDisplay(props)
 
   return (
     <div
@@ -51,7 +52,7 @@ export function TransactionRowCard(props: SelectableTransactionRowProps) {
         <div className="flex items-center gap-1">
           <TransactionTypeBadge
             type={tx.type}
-            display={transferPair ? TRANSFER_PAIR_DISPLAY : undefined}
+            display={route ? TRANSFER_PAIR_DISPLAY : undefined}
           />
           <TransactionRowActions tx={tx} linkedChild={linkedChild ?? null} />
         </div>
@@ -60,12 +61,12 @@ export function TransactionRowCard(props: SelectableTransactionRowProps) {
       {/* Middle: asset · platform (source → destination for a transfer pair) */}
       <div className="mt-2 flex items-center justify-between gap-2">
         <TransactionAssetLabel tx={tx} linkedChild={linkedChild ?? null} />
-        {transferPair && linkedChild ? (
-          <TransferRoute source={tx} destination={linkedChild} />
+        {route ? (
+          <TransferRoute {...route} />
         ) : tx.platforms ? (
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
             <PlatformDot color={tx.platforms.color} />
-            <span className="text-sm">{tx.platforms.name}</span>
+            <span className="truncate text-sm">{labelById(tx.platform_id)}</span>
           </div>
         ) : (
           <span className="text-muted-foreground">--</span>

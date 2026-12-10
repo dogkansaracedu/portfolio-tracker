@@ -19,25 +19,27 @@ Define the persistent data model and the authentication boundary the whole app s
 
 ### Data model (what is stored)
 
-- The system persists seven user-facing entity kinds. Follow each link for fields and relationships:
+- The system persists eight user-facing entity kinds. Follow each link for fields and relationships:
   - [Platform](GLOSSARY.md#platform) — per-user; where assets are held.
+  - [Owner](GLOSSARY.md#owner) — per-user; a person inside the login's data. A platform optionally belongs to one owner (Component 22).
   - [Asset](GLOSSARY.md#asset) — a single **global catalog** shared by all users (one row per ticker; no platform on the asset itself). All authenticated users read it; only the [admin](GLOSSARY.md#admin) writes it.
   - [Holding](GLOSSARY.md#holding) — per-user; the balance of one asset on one platform, derived from its transactions, never entered directly.
   - [Transaction](GLOSSARY.md#transaction) — per-user; the dated events that drive holding balances.
   - [Snapshot](GLOSSARY.md#snapshot) — per-user; one frozen aggregation per user per date.
   - [Price](GLOSSARY.md#price) — shared/global cache of the latest unit price per asset key; readable by any signed-in user, written only by the system's price-fetch path.
   - [Exchange rate](GLOSSARY.md#exchange-rate) — shared/global historical FX by date; readable by any signed-in user, written only by the system.
-- **Intraday snapshots** — a transient, totals-only record of the portfolio's value
+- **Intraday snapshots** — a transient record of the portfolio's total value
   captured roughly hourly and kept only for about the last day (older points are
   pruned). They exist solely to draw the intraday (single-day) value view; the daily
-  snapshot remains the authoritative per-day record.
+  snapshot remains the authoritative per-day record. Each point may also carry
+  per-platform totals, so an [owner view](GLOSSARY.md#owner-view) can sum its own.
 - A separate **benchmark price** series (daily-close history of the comparison choices — two US stock indices and gram gold) is also stored globally and readable by any signed-in user; it backs the "performance vs market" overlay and is written only by the system.
 - An **[audit log](GLOSSARY.md#audit-log)** records every insert, edit and delete of transactions and interest positions (before/after, when, who). It is written only by the data layer, readable only by the row's owner, and cannot be edited or deleted from the app.
 - A **signup allowlist** (set of permitted emails, each with an optional note and an added-at timestamp) exists purely to gate account creation. It is operator-managed and is **not** readable or writable by ordinary users.
 
 ### Per-user data isolation (the core invariant)
 
-- Every row of every **per-user** entity (platforms, holdings, transactions, snapshots, intraday snapshots) carries an owning user. A signed-in user can read and write **only their own** rows; another user's rows are invisible and unmodifiable, enforced at the data layer (not merely in the UI).
+- Every row of every **per-user** entity (platforms, owners, holdings, transactions, snapshots, intraday snapshots) carries the user it belongs to. A signed-in user can read and write **only their own** rows; another user's rows are invisible and unmodifiable, enforced at the data layer (not merely in the UI).
 - **Assets are the exception:** they are a single **global catalog** shared by every user — all authenticated users read the same asset rows, and only the [admin](GLOSSARY.md#admin) account may create/edit/deactivate them. The admin-write restriction is enforced at the data layer, not merely in the UI. Which account is admin is stored as data (a list of admin accounts that nobody can change from the app), so no account identity lives in the code.
 - Other global/shared data (prices, exchange rates, benchmark series) is **read-only** to users: any signed-in user may read it; none may write it. Only the system's background fetch path writes it.
 - Deleting a user cascades to all of that user's owned rows.

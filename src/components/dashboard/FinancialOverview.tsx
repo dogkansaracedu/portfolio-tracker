@@ -4,6 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useBudget } from "@/hooks/useBudget"
 import { usePlanTracking } from "@/hooks/usePlanTracking"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
+import { OWNER_VIEW_COPY } from "@/lib/constants/ownerViewRoutes"
 import { useRetirementScenarios } from "@/hooks/useRetirementScenarios"
 import { bn } from "@/lib/config"
 import { formatPlanDay } from "@/components/retirement/display"
@@ -59,6 +61,9 @@ export default function FinancialOverview({
   liveValueUsd,
 }: FinancialOverviewProps) {
   const { currency, obfuscated } = useDisplayCurrency()
+  // Budget and retirement ignore the owner view (Component 22): say so when
+  // the rest of the dashboard shows one owner.
+  const { isHane } = useOwnerScope()
   const { rows, currentMonth, loading: budgetLoading } = useBudget()
   const { defaultScenario, loading: retirementLoading } =
     useRetirementScenarios()
@@ -118,7 +123,14 @@ export default function FinancialOverview({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Plan &amp; progress</CardTitle>
+        <CardTitle>
+          Plan &amp; progress
+          {!isHane && (
+            <span className="ml-2 text-xs font-normal text-muted-foreground">
+              {OWNER_VIEW_COPY.householdTag}
+            </span>
+          )}
+        </CardTitle>
         <CardDescription>
           The decisions beyond today's portfolio value.
         </CardDescription>

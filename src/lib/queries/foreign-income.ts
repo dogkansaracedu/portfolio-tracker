@@ -6,15 +6,20 @@ import type {
 
 const TABLE = "foreign_income_reconciliations"
 
+/** One owner's comparisons when `ownerId` is given (tax is per person);
+ *  otherwise every row for the year, as with fewer than two owners. */
 export async function fetchForeignIncomeReconciliations(
   userId: string,
   taxYear: number,
+  ownerId: string | null = null,
 ): Promise<ForeignIncomeReconciliation[]> {
-  const { data, error } = await supabase
+  let query = supabase
     .from(TABLE)
     .select("*")
     .eq("user_id", userId)
     .eq("tax_year", taxYear)
+  if (ownerId) query = query.eq("owner_id", ownerId)
+  const { data, error } = await query
     .order("reconciled_at", { ascending: false })
     .order("created_at", { ascending: false })
 

@@ -14,6 +14,7 @@ import {
 import { PlatformDot } from "@/components/common/PlatformDot"
 import { Check } from "lucide-react"
 import { CellShell } from "./CellShell"
+import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import type { Platform } from "@/types/database"
 
 interface Props {
@@ -25,7 +26,10 @@ interface Props {
 
 export function PlatformCell({ value, platforms, error, onChange }: Props) {
   const [open, setOpen] = useState(false)
+  // `platforms` is the raw list (a loaded row on another owner's platform
+  // still resolves); the options follow the owner view (Component 22).
   const selected = platforms.find((p) => p.id === value)
+  const { label, options } = usePlatformLabels()
 
   return (
     <CellShell error={error} className="w-[180px]">
@@ -34,7 +38,7 @@ export function PlatformCell({ value, platforms, error, onChange }: Props) {
           {selected ? (
             <span className="flex items-center gap-1.5 truncate">
               <PlatformDot color={selected.color} />
-              <span className="truncate">{selected.name}</span>
+              <span className="truncate">{label(selected)}</span>
             </span>
           ) : (
             <span className="text-muted-foreground">Pick platform…</span>
@@ -45,10 +49,11 @@ export function PlatformCell({ value, platforms, error, onChange }: Props) {
             <CommandInput placeholder="Search platforms…" />
             <CommandList>
               <CommandEmpty>No platform found.</CommandEmpty>
-              {platforms.map((p) => (
+              {options(value).map((p) => (
                 <CommandItem
                   key={p.id}
                   value={p.name}
+                  keywords={[label(p)]}
                   onSelect={() => {
                     onChange(p.id)
                     setOpen(false)
@@ -60,7 +65,7 @@ export function PlatformCell({ value, platforms, error, onChange }: Props) {
                     }`}
                   />
                   <PlatformDot color={p.color} />
-                  <span className="ml-2">{p.name}</span>
+                  <span className="ml-2">{label(p)}</span>
                 </CommandItem>
               ))}
             </CommandList>

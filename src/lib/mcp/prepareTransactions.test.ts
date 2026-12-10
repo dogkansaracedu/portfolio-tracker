@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { prepareTransactions, type PrepareContext, type TransactionDraft } from "./prepareTransactions"
-import type { Asset, Platform } from "@/types/database"
+import type { Asset, Owner, Platform } from "@/types/database"
 
 const asset = (id: string, ticker: string, category: string) =>
   ({ id, ticker, name: `${ticker} Name`, category }) as unknown as Asset
@@ -141,6 +141,44 @@ describe("prepareTransactions", () => {
     it("leaves non-buys without a funding column", () => {
       const [row] = prepareTransactions([draft({ type: "dividend" })], ctx())
       expect(row.normalized.funding).toBeNull()
+    })
+  })
+
+  describe("owners", () => {
+    const owner = (id: string, short: string) =>
+      ({ id, name: `Owner ${short}`, short_label: short, sort_order: 0 }) as unknown as Owner
+    const owners = [owner("oa", "A"), owner("ob", "B")]
+    const xA = { id: "p-xa", name: "Exchange X A", owner_id: "oa", display_name: "Exchange X" } as unknown as Platform
+    const xB = { id: "p-xb", name: "Exchange X B", owner_id: "ob", display_name: "Exchange X" } as unknown as Platform
+    const withOwners = () => ctx({ platforms: [IBKR, xA, xB], owners })
+
+    it("resolves a household label; the row reports the label and its platform's owner", () => {
+      const [row] = prepareTransactions([draft({ platform: "exchange x · b" })], withOwners())
+      expect(row.errors).toEqual([])
+      expect(row.payload?.platform_id).toBe("p-xb")
+      expect(row.normalized.platform).toBe("Exchange X · B")
+      expect(row.normalized.owner).toBe("Owner B")
+      expect(row.normalized.funding).toBe("Exchange X · B — USD")
+    })
+
+    it("still resolves the unique name", () => {
+      const [row] = prepareTransactions([draft({ platform: "Exchange X A" })], withOwners())
+      expect(row.payload?.platform_id).toBe("p-xa")
+      expect(row.normalized.owner).toBe("Owner A")
+    })
+
+    it("refuses a plain name two owners share, naming the labels", () => {
+      const [row] = prepareTransactions([draft({ platform: "Exchange X" })], withOwners())
+      expect(row.payload).toBeNull()
+      expect(row.errors).toEqual([
+        'Platform "Exchange X" is ambiguous — which owner\'s? One of: "Exchange X · A", "Exchange X · B"',
+      ])
+    })
+
+    it("without owners: no owner column, the name as before", () => {
+      const [row] = prepareTransactions([draft()], ctx())
+      expect(row.normalized.owner).toBeNull()
+      expect(row.normalized.platform).toBe("IBKR")
     })
   })
 })

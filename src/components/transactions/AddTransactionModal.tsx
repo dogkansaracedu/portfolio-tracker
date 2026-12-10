@@ -30,6 +30,7 @@ import { TransactionTypeSelector } from "./TransactionTypeSelector"
 import { AssetSearchSelect } from "./AssetSearchSelect"
 import { FundingSourceSelect, type FundingSource } from "./FundingSourceSelect"
 import { PlatformDot } from "@/components/common/PlatformDot"
+import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { useTransactionModal } from "@/contexts/TransactionContext"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { useTransactionMutations } from "@/hooks/useTransactions"
@@ -120,6 +121,9 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
   const { holdings, getTotalBalance, getHoldingsForAsset } = useHoldings()
   const { transactions, rates } = useTransactionData()
   const { prices } = usePrices()
+  // Pickers follow the owner view; `platforms` (raw) stays the source for
+  // balance checks and validation (Component 22).
+  const { labelById, options: platformOptions } = usePlatformLabels()
 
   const editing = modalState.editingTransaction
   const isEdit = Boolean(editing)
@@ -323,8 +327,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
         h.platform_id === fundingSource.platformId,
     )
     const cashOnFunding = String(fundingHolding?.balance ?? "0")
-    const fundingPlatformName =
-      platforms.find((p) => p.id === fundingSource.platformId)?.name ?? "platform"
+    const fundingPlatformName = labelById(fundingSource.platformId, "platform")
     const offset =
       existingChild &&
       existingChild.platformId === fundingSource.platformId &&
@@ -356,6 +359,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
     platforms,
     existingChild,
     holdings,
+    labelById,
   ])
 
   // Funding default (buy only, until the user touches the select): the trade's
@@ -659,7 +663,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
     return projectNegativeBalances(holdings, changes).map((n) => {
       const asset = assets.find((a) => a.id === n.assetId)
       const ticker = asset?.ticker ?? ""
-      const platformName = platforms.find((p) => p.id === n.platformId)?.name ?? ""
+      const platformName = labelById(n.platformId, "")
       return NEGATIVE_BALANCE_COPY.formItem(
         holdingName(platformName, ticker),
         formatAmount(n.balance.toNumber(), asset?.category ?? "", ticker),
@@ -858,18 +862,18 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
                     return (
                       <span className="flex items-center gap-2">
                         <PlatformDot color={p.color} />
-                        {p.name}
+                        {labelById(p.id)}
                       </span>
                     )
                   }}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {platforms.map((p) => (
+                {platformOptions(platformId).map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     <span className="flex items-center gap-2">
                       <PlatformDot color={p.color} />
-                      {p.name}
+                      {labelById(p.id)}
                     </span>
                   </SelectItem>
                 ))}
@@ -900,20 +904,22 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
                       return (
                         <span className="flex items-center gap-2">
                           <PlatformDot color={p.color} />
-                          {p.name}
+                          {labelById(p.id)}
                         </span>
                       )
                     }}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
+                  {/* Every platform, even in an owner view: a move to another
+                      owner's account is recorded from the sender's view. */}
                   {platforms
                     .filter((p) => p.id !== platformId)
                     .map((p) => (
                       <SelectItem key={p.id} value={p.id}>
                         <span className="flex items-center gap-2">
                           <PlatformDot color={p.color} />
-                          {p.name}
+                          {labelById(p.id)}
                         </span>
                       </SelectItem>
                     ))}
@@ -1151,7 +1157,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
               Sale proceeds:{" "}
               {formatSettlementAmount(sellProceeds.toNumber(), proceedsTicker)}{" "}
               → credited to{" "}
-              {platforms.find((p) => p.id === platformId)?.name ?? "the trading platform"}{" "}
+              {labelById(platformId, "the trading platform")}{" "}
               {proceedsTicker}
             </div>
           )}

@@ -46,6 +46,7 @@ Build in order — each builds on the previous.
 | 19 | Watchlist (Takip listesi) | [spec](19-watchlist.md) | Done |
 | 20 | Stock Exposure (ETF look-through) | [spec](20-stock-exposure.md) | Done |
 | 21 | Claude connector (MCP) | [spec](21-claude-connector.md) | Done |
+| 22 | Owners (household views) | [spec](22-owners.md) | In progress — data model, scoping and derived history built; selector and page wiring pending |
 
 ## Dependency graph
 
@@ -76,6 +77,8 @@ Build in order — each builds on the previous.
                                              an asset, never in holdings, total value or P&L; feeds the widget)
 20 Stock exposure         → 3, 7, 10        (global weekly index member lists; reads snapshot values, writes nothing
                                              of the user's; surfaces on 7)
+22 Owners                 → 3, 6, 10        (people inside one login; each platform belongs to one; owner views
+                                             scope 6–9, 12, 16, 18, 20; household-only elsewhere)
 ```
 
 (6 and 10 are mutually referential at runtime: snapshots store the values the P&L

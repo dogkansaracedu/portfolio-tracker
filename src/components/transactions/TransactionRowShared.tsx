@@ -33,35 +33,33 @@ import {
   type TransactionDisplay,
 } from "./transactionRowModel"
 import { formatSettlementAmount } from "@/components/transactions/settlementAmount"
+import { usePlatformLabels } from "@/hooks/usePlatformLabels"
+import type { TransferRouteIds } from "@/hooks/useTransactionRowDisplay"
 
-// Source → destination platform readout for a combined transfer row. Wraps on
-// narrow cells; each platform keeps its dot + name together.
+// Source → destination platform readout for a transfer row. Wraps on narrow
+// cells; each platform keeps its dot + label together. Labels follow the owner
+// view, and a leg on another owner's platform keeps its owner marker.
 export function TransferRoute({
-  source,
-  destination,
-}: {
-  source: TransactionWithDetails
-  destination: TransactionWithDetails
-}) {
+  sourcePlatformId,
+  destinationPlatformId,
+}: TransferRouteIds) {
+  const { labelById, platformById } = usePlatformLabels()
+  const leg = (id: string) => {
+    const platform = platformById(id)
+    return (
+      <span className="flex min-w-0 items-center gap-1.5">
+        {platform && <PlatformDot color={platform.color} />}
+        <span className="truncate text-sm">{labelById(id)}</span>
+      </span>
+    )
+  }
   // min-w-0 + per-name truncate: the route must never win the space fight
   // against the asset ticker sitting beside it in the mobile card.
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-      <span className="flex min-w-0 items-center gap-1.5">
-        {source.platforms && <PlatformDot color={source.platforms.color} />}
-        <span className="truncate text-sm">
-          {source.platforms?.name ?? "--"}
-        </span>
-      </span>
+      {leg(sourcePlatformId)}
       <span className="text-muted-foreground">→</span>
-      <span className="flex min-w-0 items-center gap-1.5">
-        {destination.platforms && (
-          <PlatformDot color={destination.platforms.color} />
-        )}
-        <span className="truncate text-sm">
-          {destination.platforms?.name ?? "--"}
-        </span>
-      </span>
+      {leg(destinationPlatformId)}
     </div>
   )
 }
@@ -77,6 +75,7 @@ export function TransactionRowActions({
 }) {
   const { openTransactionModal } = useTransactionModal()
   const { removeTransaction } = useTransactionMutations()
+  const { labelById } = usePlatformLabels()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -130,8 +129,8 @@ export function TransactionRowActions({
             <AlertDialogDescription>
               {isTransferPair(tx, linkedChild)
                 ? `This permanently removes the transfer of ${formatTxQuantity(tx.amount)} ` +
-                  `${tx.assets?.ticker ?? ""} from ${tx.platforms?.name ?? "--"} ` +
-                  `to ${linkedChild?.platforms?.name ?? "--"} on ` +
+                  `${tx.assets?.ticker ?? ""} from ${labelById(tx.platform_id)} ` +
+                  `to ${labelById(linkedChild?.platform_id)} on ` +
                   `${formatTxDate(tx.date)} — both the outgoing and incoming ` +
                   `rows. Holdings will be recalculated. This cannot be undone.`
                 : `This permanently removes the ${tx.type} of ${formatTxQuantity(tx.amount)} ` +
@@ -166,6 +165,7 @@ export function TransactionAssetLabel({
   tx: TransactionWithDetails
   linkedChild: TransactionWithDetails | null
 }) {
+  const { labelById } = usePlatformLabels()
   return (
     <div className="flex min-w-0 items-center gap-2">
       {tx.assets && <AssetIcon asset={tx.assets} size="sm" />}
@@ -185,7 +185,7 @@ export function TransactionAssetLabel({
                 Number(linkedChild.amount),
                 unit,
               )
-              const platform = linkedChild.platforms?.name ?? "platform"
+              const platform = labelById(linkedChild.platform_id, "platform")
               return linkedChild.type === TRANSACTION_TYPES.CASH_CREDIT
                 ? `${amount} ${unit} → ${platform}`
                 : `-${amount} ${unit} from ${platform}`

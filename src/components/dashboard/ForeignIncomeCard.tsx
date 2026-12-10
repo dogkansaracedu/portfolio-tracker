@@ -4,26 +4,55 @@ import { Link } from "react-router"
 import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { formatCurrency } from "@/lib/prices"
-import { useForeignIncomeYtd } from "@/hooks/useForeignIncomeYtd"
+import {
+  useForeignIncomeByOwner,
+  useForeignIncomeYtd,
+} from "@/hooks/useForeignIncomeYtd"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { cn } from "@/lib/utils"
+import { FOREIGN_INCOME_OWNER_COPY as COPY } from "@/lib/constants/owners"
 
 export default function ForeignIncomeCard() {
-  const { ytdTry, threshold, year, pct, crossed, loading, error } =
-    useForeignIncomeYtd()
+  const yearTotal = useForeignIncomeYtd()
+  const { threshold, year, loading, error } = yearTotal
+  const { hasOwnerViews, currentOwner } = useOwnerScope()
+  // The threshold is per person. Household view with 2+ owners: show the
+  // owner closest to (or furthest over) it, by name; an owner view is
+  // already that owner's payments; fewer than two owners, everything.
+  const byOwner = useForeignIncomeByOwner(year)
+  const lead = byOwner?.[0] ?? null
+  const { ytdTry, pct, crossed } = lead ?? yearTotal
+  const ownerName = lead?.owner.name ?? null
+  const othersCrossed = (byOwner ?? [])
+    .slice(1)
+    .filter((o) => o.crossed)
+    .map((o) => o.owner.name)
 
-  // One-shot per tax year per browser: nudge the first time the threshold is
-  // crossed, then remember so we don't re-toast on every render/visit.
+  // One-shot per tax year (per owner once there are owner views) per
+  // browser: nudge the first time the threshold is crossed, then remember so
+  // we don't re-toast on every render/visit.
   useEffect(() => {
-    if (loading || !crossed || threshold === null) return
-    const key = `foreign-income-notified-${year}`
-    if (localStorage.getItem(key)) return
-    localStorage.setItem(key, "1")
-    toast.warning(`Foreign income over ₺${threshold.toLocaleString("tr-TR")}`, {
-      description:
-        `Your ${year} foreign dividends + interest crossed the declaration ` +
-        `threshold. Review whether it needs to be included in your filing.`,
-    })
-  }, [loading, crossed, year, threshold])
+    if (loading || threshold === null) return
+    const crossers = byOwner
+      ? byOwner.filter((o) => o.crossed).map((o) => o.owner)
+      : crossed
+        ? [hasOwnerViews ? currentOwner : null]
+        : []
+    for (const owner of crossers) {
+      const key = owner
+        ? `foreign-income-notified-${year}-${owner.id}`
+        : `foreign-income-notified-${year}`
+      if (localStorage.getItem(key)) continue
+      localStorage.setItem(key, "1")
+      toast.warning(
+        COPY.crossedToastTitle(
+          `₺${threshold.toLocaleString("tr-TR")}`,
+          owner?.name ?? null,
+        ),
+        { description: COPY.crossedToastBody(year, owner?.name ?? null) },
+      )
+    }
+  }, [loading, crossed, year, threshold, byOwner, hasOwnerViews, currentOwner])
 
   const thresholdPct = pct ?? 0
   const barColor = crossed
@@ -61,7 +90,9 @@ export default function ForeignIncomeCard() {
         <CardContent className="space-y-2">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-sm font-medium">Foreign income · {year}</p>
+              <p className="text-sm font-medium">
+                {COPY.cardTitle(year, ownerName)}
+              </p>
               <p className="text-xs text-muted-foreground">
                 Foreign dividends + interest; PPF and other at-source-taxed
                 income excluded
@@ -102,7 +133,7 @@ export default function ForeignIncomeCard() {
     >
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>Foreign income · {year}</CardTitle>
+          <CardTitle>{COPY.cardTitle(year, ownerName)}</CardTitle>
           <span
             className={cn(
               "rounded-full px-2 py-1 text-xs font-medium",
@@ -138,6 +169,7 @@ export default function ForeignIncomeCard() {
             : threshold === null
               ? "The legal threshold for this tax year has not been configured. Review the recorded payments directly."
               : `USD cash interest + US stock dividends are compared with the ${formatCurrency(threshold, "TRY")} threshold. Crypto, gold and at-source-taxed income are excluded.`}
+          {othersCrossed.length > 0 && ` ${COPY.alsoCrossed(othersCrossed)}`}
         </p>
         <Link
           to="/foreign-income"
