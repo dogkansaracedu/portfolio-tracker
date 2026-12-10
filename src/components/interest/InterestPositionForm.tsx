@@ -23,6 +23,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { useAssetsContext } from "@/contexts/AssetsContext"
 import { useInterestContext } from "@/contexts/InterestContext"
+import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { usePlatformsContext } from "@/contexts/PlatformsContext"
 import { bn, homeDayIso } from "@/lib/config"
 import {
@@ -131,7 +132,10 @@ export function InterestPositionForm({
 }: Props) {
   const { assets } = useAssetsContext()
   const { platforms } = usePlatformsContext()
+  // Raw positions for the auto-booking conflict check; the platform picker
+  // follows the owner view (Component 22).
   const { positions, addPosition, updatePosition } = useInterestContext()
+  const { labelById, options: platformOptions } = usePlatformLabels()
 
   const [form, setForm] = useState<FormState>(emptyForm)
   const [submitting, setSubmitting] = useState(false)
@@ -298,14 +302,15 @@ export function InterestPositionForm({
               >
                 <SelectTrigger className="w-full">
                   <SelectValue>
-                    {selectedPlatform?.name ??
-                      INTEREST_COPY.fieldPlatformPlaceholder}
+                    {selectedPlatform
+                      ? labelById(selectedPlatform.id)
+                      : INTEREST_COPY.fieldPlatformPlaceholder}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {platforms.map((p) => (
+                  {platformOptions(form.platformId).map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.name}
+                      {labelById(p.id)}
                     </SelectItem>
                   ))}
                 </SelectContent>

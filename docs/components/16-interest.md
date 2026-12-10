@@ -213,6 +213,13 @@ Four surfaces, each with one job:
    management happens on the asset.
 4. **Dashboard — the warnings.** See below.
 
+The Portfolio indicator, the Asset detail section and the dashboard warnings
+follow the [owner view](GLOSSARY.md#owner-view) (Component 22): only positions
+on the view's platforms, platforms shown with the view's label. The add/edit
+form offers the view's platforms (plus the one already chosen); the
+one-auto-booking-position-per-asset-and-platform check always looks at every
+position.
+
 ### Dashboard warnings — both levels
 
 Open positions in either loud status raise a compact banner above the fold, one

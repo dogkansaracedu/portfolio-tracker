@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from "react"
 import { useSearchParams } from "react-router"
 import { useTransactions } from "@/hooks/useTransactions"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
+import { filterByPlatformIds } from "@/lib/owners"
 import { normalizeToUsd } from "@/lib/pnl/currency"
 import {
   collapseLinkedTransferIns,
@@ -91,15 +93,26 @@ export function useTransactionLog(scope?: TransactionLogScope) {
   // URL, so the first (and only) server fetch already carries `dateFrom`.
   // Seeding it via the effect below alone would fire an unfiltered full-history
   // fetch first, then refetch once the param lands — two requests for one view.
+  const {
+    isHane,
+    platformIds: ownerPlatformIds,
+    loading: ownerScopeLoading,
+  } = useOwnerScope()
+
   const filters = useMemo(() => {
     const fromParams = filtersFromParams(searchParams)
     // A scoped log's asset is fixed by the caller; an assetId in the URL is ignored.
     if (scopedAssetId) fromParams.assetId = undefined
+    // A platform outside the owner view (a link kept across a view switch)
+    // counts as no platform filter — never an empty list under "All platforms".
+    if (fromParams.platformId && !isHane && !ownerPlatformIds.has(fromParams.platformId)) {
+      fromParams.platformId = undefined
+    }
     if (!initialized.current && searchParams.toString() === "") {
       return { ...fromParams, ...defaultFilters(Boolean(scopedAssetId)) }
     }
     return fromParams
-  }, [searchParams, scopedAssetId])
+  }, [searchParams, scopedAssetId, isHane, ownerPlatformIds])
   const setFilters = (next: TransactionLogFilters) =>
     setSearchParams(filtersToParams(next), { replace: true })
   const { rates, transactions: allTransactions } = useTransactionData()
@@ -128,8 +141,20 @@ export function useTransactionLog(scope?: TransactionLogScope) {
     [filters.dateFrom, filters.dateTo, serverAssetId, filters.platformId],
   )
 
-  const { transactions: rawTransactions, loading, error, refetch } =
-    useTransactions(serverFilters)
+  const {
+    transactions: fetchedTransactions,
+    loading: fetchLoading,
+    error,
+    refetch,
+  } = useTransactions(serverFilters)
+  // The owner view (Component 22): only rows on the view's platforms. The
+  // fetch is paged to the end, so filtering here never shortens a page.
+  const rawTransactions = useMemo(
+    () =>
+      isHane ? fetchedTransactions : filterByPlatformIds(fetchedTransactions, ownerPlatformIds),
+    [isHane, fetchedTransactions, ownerPlatformIds],
+  )
+  const loading = fetchLoading || ownerScopeLoading
 
   // Which transfer_outs own a transfer_in child, derived from the *global*
   // history rather than the fetched slice — a date or platform filter can drop

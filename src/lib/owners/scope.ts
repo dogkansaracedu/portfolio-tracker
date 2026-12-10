@@ -80,3 +80,34 @@ export function filterByPlatformIds<T extends { platform_id: string }>(
 ): T[] {
   return rows.filter((r) => platformIds.has(r.platform_id))
 }
+
+/**
+ * Label for a platform that may sit OUTSIDE the current view — the other leg
+ * of a cross-owner transfer, an already-chosen platform in a picker. Inside
+ * the view it is the view's label; another owner's (or an unassigned)
+ * platform keeps the household label ("Exchange X · B"), so a transfer
+ * between two owners' accounts at the same institution never reads
+ * "Exchange X → Exchange X".
+ */
+export function platformLabelAcrossOwners(
+  platform: OwnedPlatform,
+  view: OwnerView,
+  owners: readonly Owner[],
+): string {
+  const outside = view !== HANE_VIEW && platform.owner_id !== view
+  return platformLabel(platform, outside ? HANE_VIEW : view, owners)
+}
+
+/** Picker options: the in-scope platforms, plus any already-selected platform
+ *  outside the view (editing a cross-owner transfer must not drop its other
+ *  side), in the raw list's order. Same array back when nothing is missing. */
+export function pickerPlatforms<P extends OwnedPlatform>(
+  scoped: P[],
+  raw: P[],
+  selectedIds: readonly (string | null | undefined)[],
+): P[] {
+  const inScope = new Set(scoped.map((p) => p.id))
+  const extra = new Set(selectedIds.filter((id): id is string => !!id && !inScope.has(id)))
+  if (extra.size === 0) return scoped
+  return raw.filter((p) => inScope.has(p.id) || extra.has(p.id))
+}

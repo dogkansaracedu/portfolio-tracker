@@ -14,12 +14,14 @@ vi.mock("@/contexts/AssetsContext", () => ({
   useAssetsContext: () => ({ assets: context.assets }),
 }))
 
-vi.mock("@/contexts/PlatformsContext", () => ({
-  usePlatformsContext: () => ({ platforms: context.platforms }),
-}))
-
-vi.mock("@/contexts/InterestContext", () => ({
-  useInterestContext: () => ({ positions: context.positions }),
+// The alerts follow the owner view; with no owners that is every position,
+// labelled by platform name.
+vi.mock("@/hooks/useOwnerScope", () => ({
+  useOwnerScope: () => ({
+    interestPositions: context.positions,
+    platformLabelById: (id: string) =>
+      context.platforms.find((p) => p.id === id)?.name ?? id,
+  }),
 }))
 
 vi.mock("@/lib/config", async (importOriginal) => {

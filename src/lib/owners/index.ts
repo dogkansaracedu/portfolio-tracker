@@ -5,6 +5,8 @@ export {
   resolveOwnerView,
   ownerOfPlatform,
   platformLabel,
+  platformLabelAcrossOwners,
+  pickerPlatforms,
   platformsInScope,
   filterByPlatformIds,
 } from "./scope"

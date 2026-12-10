@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useAssets } from "@/hooks/useAssets"
-import { usePlatforms } from "@/hooks/usePlatforms"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { Button } from "@/components/ui/button"
 import { SegmentedControl } from "@/components/common/SegmentedControl"
 import { Disclosure } from "@/components/common/Disclosure"
@@ -82,10 +82,11 @@ export function TransactionFilters({
   platformIds,
 }: Props) {
   const { assets } = useAssets()
-  const { platforms: allPlatforms } = usePlatforms()
+  // Options follow the owner view (Component 22), labelled for it.
+  const { platforms: scopedPlatforms, platformLabel } = useOwnerScope()
   const platforms = platformIds
-    ? allPlatforms.filter((p) => platformIds.has(p.id))
-    : allPlatforms
+    ? scopedPlatforms.filter((p) => platformIds.has(p.id))
+    : scopedPlatforms
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [dateFromOpen, setDateFromOpen] = useState(false)
   const [dateToOpen, setDateToOpen] = useState(false)
@@ -297,7 +298,7 @@ export function TransactionFilters({
                 return (
                   <span className="flex items-center gap-2">
                     <PlatformDot color={p.color} />
-                    {p.name}
+                    {platformLabel(p)}
                   </span>
                 )
               }}
@@ -308,7 +309,7 @@ export function TransactionFilters({
             {platforms.map((platform) => (
               <SelectItem key={platform.id} value={platform.id}>
                 <PlatformDot color={platform.color} />
-                {platform.name}
+                {platformLabel(platform)}
               </SelectItem>
             ))}
           </SelectContent>
