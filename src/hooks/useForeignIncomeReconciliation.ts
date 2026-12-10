@@ -9,7 +9,18 @@ import type {
   ForeignIncomeReconciliationInsert,
 } from "@/types/database"
 
-export function useForeignIncomeReconciliation(taxYear: number) {
+/**
+ * Saved comparisons for a tax year. `ownerId` set (an owner view): only that
+ * owner's rows, and new rows are saved for that owner. `ownerId` null (fewer
+ * than two owners): every row, and new rows carry no owner — exactly the
+ * single-portfolio behaviour. `enabled` false (the household view with two or
+ * more owners): nothing is loaded or saved.
+ */
+export function useForeignIncomeReconciliation(
+  taxYear: number,
+  ownerId: string | null,
+  enabled = true,
+) {
   const { user } = useAuth()
   const [reconciliations, setReconciliations] = useState<
     ForeignIncomeReconciliation[]
@@ -19,20 +30,29 @@ export function useForeignIncomeReconciliation(taxYear: number) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const loadRequest = useRef(0)
+  // Which (year, owner) the rows belong to: until the effect has reloaded
+  // after a switch, report loading instead of the previous owner's rows.
+  const key = `${taxYear}|${ownerId ?? ""}|${enabled}`
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const request = ++loadRequest.current
-    if (!user) {
+    if (!user || !enabled) {
       setReconciliations([])
       setLoading(false)
       setLoadError(null)
+      setLoadedKey(key)
       return
     }
 
     setLoading(true)
     setLoadError(null)
     try {
-      const rows = await fetchForeignIncomeReconciliations(user.id, taxYear)
+      const rows = await fetchForeignIncomeReconciliations(
+        user.id,
+        taxYear,
+        ownerId,
+      )
       if (request === loadRequest.current) setReconciliations(rows)
     } catch (err) {
       if (request === loadRequest.current) {
@@ -43,9 +63,12 @@ export function useForeignIncomeReconciliation(taxYear: number) {
         )
       }
     } finally {
-      if (request === loadRequest.current) setLoading(false)
+      if (request === loadRequest.current) {
+        setLoading(false)
+        setLoadedKey(key)
+      }
     }
-  }, [taxYear, user])
+  }, [taxYear, user, ownerId, enabled, key])
 
   useEffect(() => {
     void load()
@@ -62,6 +85,7 @@ export function useForeignIncomeReconciliation(taxYear: number) {
       >,
     ) => {
       if (!user) throw new Error("Not authenticated")
+      if (!enabled) throw new Error("Choose an owner before saving a comparison")
       setSaving(true)
       setSaveError(null)
       try {
@@ -69,6 +93,8 @@ export function useForeignIncomeReconciliation(taxYear: number) {
           ...data,
           user_id: user.id,
           tax_year: taxYear,
+          // Without owners the key is left out, so the request is unchanged.
+          ...(ownerId ? { owner_id: ownerId } : {}),
         })
         setReconciliations((current) => [row, ...current])
         return row
@@ -83,13 +109,13 @@ export function useForeignIncomeReconciliation(taxYear: number) {
         setSaving(false)
       }
     },
-    [taxYear, user],
+    [taxYear, user, ownerId, enabled],
   )
 
   return {
     reconciliation: reconciliations[0] ?? null,
     reconciliations,
-    loading,
+    loading: loading || loadedKey !== key,
     saving,
     loadError,
     saveError,

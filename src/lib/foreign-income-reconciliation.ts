@@ -1,6 +1,20 @@
 import BigNumber from "bignumber.js"
-import { bn } from "@/lib/config"
-import type { ForeignIncomeReconciliation } from "@/types/database"
+import { BN_ZERO, bn } from "@/lib/config"
+import {
+  filterByPlatformIds,
+  platformsInScope,
+  type OwnedPlatform,
+} from "@/lib/owners"
+import {
+  foreignIncomeEntries,
+  type ForeignIncomeEntry,
+} from "@/lib/pnl/foreign-income"
+import type {
+  ExchangeRate,
+  ForeignIncomeReconciliation,
+  Owner,
+  Transaction,
+} from "@/types/database"
 
 const CENT_TOLERANCE = new BigNumber(0.01)
 
@@ -45,4 +59,61 @@ export function foreignIncomeReconciliationState(
     status: differenceTry.abs().lt(CENT_TOLERANCE) ? "matched" : "difference",
     differenceTry,
   }
+}
+
+/** Where a year's foreign income stands against the legal threshold. */
+export interface ForeignIncomeThresholdStatus {
+  ytdTry: number
+  /** Share of the threshold in percent; null when no threshold is configured. */
+  pct: number | null
+  crossed: boolean
+}
+
+export function foreignIncomeThresholdStatus(
+  entries: ForeignIncomeEntry[],
+  threshold: number | null,
+): ForeignIncomeThresholdStatus {
+  const ytdTry = entries
+    .reduce((sum, entry) => sum.plus(entry.amountTry), BN_ZERO)
+    .toNumber()
+  return {
+    ytdTry,
+    pct: threshold && threshold > 0 ? (ytdTry / threshold) * 100 : null,
+    crossed: threshold !== null && ytdTry > threshold,
+  }
+}
+
+export interface OwnerForeignIncome extends ForeignIncomeThresholdStatus {
+  owner: Owner
+}
+
+/**
+ * The threshold is per person (Component 22): evaluate each owner on the
+ * payments booked on that owner's platforms. Payments on unassigned platforms
+ * belong to nobody and count for no owner. Sorted by total, highest first, so
+ * the first entry is the owner closest to (or furthest over) the threshold.
+ */
+export function foreignIncomeByOwner(input: {
+  owners: readonly Owner[]
+  platforms: OwnedPlatform[]
+  transactions: Transaction[]
+  rates: ExchangeRate[]
+  year: number
+  declarableAssetIds: Set<string>
+  threshold: number | null
+}): OwnerForeignIncome[] {
+  return input.owners
+    .map((owner) => {
+      const ids = new Set(
+        platformsInScope(input.platforms, owner.id, input.owners).map((p) => p.id),
+      )
+      const entries = foreignIncomeEntries(
+        filterByPlatformIds(input.transactions, ids),
+        input.rates,
+        input.year,
+        input.declarableAssetIds,
+      )
+      return { owner, ...foreignIncomeThresholdStatus(entries, input.threshold) }
+    })
+    .sort((a, b) => b.ytdTry - a.ytdTry)
 }

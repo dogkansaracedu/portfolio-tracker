@@ -57,3 +57,7 @@ export const OWNERS_COPY = {
   platformDisplayName: "Display name",
   platformDisplayNamePlaceholder: 'Plain institution name, e.g. "Exchange X"',
 } as const
+
+/** Foreign income in the household view (Component 18): the threshold and
+ *  comparisons belong to one person, so the page asks which one. */
+export const FOREIGN_INCOME_PER_PERSON_HINT = "Threshold and comparisons are per person:"
