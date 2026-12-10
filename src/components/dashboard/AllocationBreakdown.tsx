@@ -11,8 +11,10 @@ import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { formatMoney } from "@/lib/prices"
 
 export interface AllocationBreakdownRow {
-  /** The row's visible name; also its key, so it must be unique in the list. */
+  /** The row's visible name; also its key unless `id` is given. */
   label: string
+  /** Stable key when labels may repeat (platform labels in an owner view). */
+  id?: string
   color: string
   valueUsd: number
   valueTry: number
@@ -82,7 +84,7 @@ export function AllocationBreakdown({
         {rows.map((row) => {
           const value = currency === "USD" ? row.valueUsd : row.valueTry
           return (
-            <div key={row.label} className="space-y-1">
+            <div key={row.id ?? row.label} className="space-y-1">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <span

@@ -2,6 +2,10 @@ import { useMemo } from "react"
 import { Link } from "react-router"
 import { ArrowRight, TriangleAlert } from "lucide-react"
 import { useHoldings } from "@/hooks/useHoldings"
+import { useOwners } from "@/hooks/useOwnerScope"
+import { usePlatforms } from "@/hooks/usePlatforms"
+import { HANE_VIEW } from "@/lib/constants/owners"
+import { platformLabel } from "@/lib/owners"
 import {
   NEGATIVE_BALANCE_ALERT_CLASS,
   NEGATIVE_BALANCE_ALERT_NAMED_LIMIT,
@@ -23,10 +27,23 @@ import { cn } from "@/lib/utils"
  * No dismissal, unlike the interest and maintenance banners: those are nudges,
  * this is a data error — the live figures and the snapshots disagree about it
  * until it is fixed, so it stays until the balance does.
+ *
+ * Checks every holding whatever the owner view (Component 22), so platforms
+ * carry their household label: in an owner view a row may sit on another
+ * owner's platform.
  */
 export function NegativeBalanceAlert() {
   const { holdings } = useHoldings()
+  const { platforms } = usePlatforms()
+  const { owners } = useOwners()
   const rows = useMemo(() => negativeHoldings(holdings), [holdings])
+  const labelOf = useMemo(() => {
+    const byId = new Map(platforms.map((p) => [p.id, p]))
+    return (id: string, fallback: string) => {
+      const p = byId.get(id)
+      return p ? platformLabel(p, HANE_VIEW, owners) : fallback
+    }
+  }, [platforms, owners])
 
   if (rows.length === 0) return null
 
@@ -47,7 +64,10 @@ export function NegativeBalanceAlert() {
         <p className="text-xs opacity-80">{NEGATIVE_BALANCE_COPY.bannerGuidance}</p>
         <ul className="space-y-0.5">
           {named.map((h) => {
-            const name = holdingName(h.platforms.name, h.assets.ticker)
+            const name = holdingName(
+              labelOf(h.platform_id, h.platforms.name),
+              h.assets.ticker,
+            )
             return (
               <li key={h.id}>
                 {/* The whole row is the tap target — same rule as the

@@ -86,7 +86,8 @@ export interface VehicleView {
 export function useVehicle(vehicleId?: string): VehicleView {
   const { vehicles, items, entries, loading, error } = useVehicleContext()
   const { transactions, rates, loading: txLoading } = useTransactionData()
-  const { totalValueUsd, loading: pnlLoading } = usePnLSummary()
+  // Household figure: the vehicle page ignores the owner view (Component 22).
+  const { totalValueUsd, loading: pnlLoading } = usePnLSummary({ household: true })
 
   const today = homeDayIso()
 

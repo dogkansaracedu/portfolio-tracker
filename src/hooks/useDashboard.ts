@@ -3,6 +3,7 @@ import { useAssets } from "@/hooks/useAssets"
 import { usePrices } from "@/hooks/usePrices"
 import { useSnapshots } from "@/hooks/useSnapshots"
 import { useHoldings } from "@/hooks/useHoldings"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { usePnL } from "@/hooks/usePnL"
 import { assetNativeCurrency } from "@/lib/constants/assets"
 import {
@@ -26,7 +27,10 @@ import type {
 // ─── Types ──────────────────────────────────────────────────────────
 
 export interface PlatformAllocation {
+  /** Key (snapshot by_platform) — never shown. */
   platformName: string
+  /** What the card shows: the platform's label in the current owner view. */
+  label: string
   color: string
   valueUsd: number
   valueTry: number
@@ -109,13 +113,23 @@ function deriveByCurrency(
  *
  * Top movers' cost side comes from the P&L engine (usePnL) — the same
  * per-asset cost basis and held income the Portfolio row reads.
+ *
+ * Follows the owner view (Component 22): snapshots, intraday points and
+ * holdings are the scoped ones, so an owner's breakdowns come from their
+ * derived snapshot. The household view gets the stored rows untouched.
  */
 export function useDashboard(): DashboardData {
   const { assets, loading: assetsLoading } = useAssets()
   const { prices, rates, loading: pricesLoading } = usePrices()
-  const { snapshots, intradaySnapshots, loading: snapshotsLoading } =
-    useSnapshots()
-  const { holdings, loading: holdingsLoading } = useHoldings()
+  const { loading: snapshotsLoading } = useSnapshots()
+  const { loading: holdingsLoading } = useHoldings()
+  const {
+    snapshots,
+    intradaySnapshots,
+    holdings,
+    platformLabelByName,
+    loading: scopeLoading,
+  } = useOwnerScope()
   const { assetPnLs, loading: pnlLoading } = usePnL(holdings, prices)
   const constituents = useIndexConstituents()
 
@@ -126,6 +140,7 @@ export function useDashboard(): DashboardData {
     pricesLoading ||
     snapshotsLoading ||
     holdingsLoading ||
+    scopeLoading ||
     pnlLoading ||
     constituents === null
   const usdTry = rates?.usd_try ?? 1
@@ -164,6 +179,7 @@ export function useDashboard(): DashboardData {
     const byPlatform: PlatformAllocation[] = Object.entries(breakdown.by_platform)
       .map(([platformName, vals]) => ({
         platformName,
+        label: platformLabelByName(platformName),
         color: vals.color,
         valueUsd: vals.usd,
         valueTry: vals.try,
@@ -188,7 +204,7 @@ export function useDashboard(): DashboardData {
       topMovers,
       stockExposure,
     }
-  }, [latest, assets, assetPnLs, constituents])
+  }, [latest, assets, assetPnLs, constituents, platformLabelByName])
 
   return { ...result, snapshots, intradaySnapshots, usdTry, loading }
 }

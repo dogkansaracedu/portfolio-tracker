@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import { useAssetDetail } from "@/hooks/useAssetDetail"
 import { useTransactionLog } from "@/hooks/useTransactionLog"
-import { useTransactionData } from "@/contexts/TransactionDataContext"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { useRealizedPnL } from "@/hooks/useRealizedPnL"
 import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { AssetDetailHeader } from "@/components/asset-detail/AssetDetailHeader"
@@ -38,8 +38,9 @@ export default function AssetDetailPage() {
     defaultDatePreset,
     filtered,
   } = useTransactionLog(logScope)
-  // The platform picker offers only the platforms this asset was ever on.
-  const { transactions: allTransactions } = useTransactionData()
+  // The platform picker offers only the platforms this asset was ever on
+  // (in the owner view's scope).
+  const { transactions: allTransactions } = useOwnerScope()
   const assetPlatformIds = useMemo(
     () =>
       new Set(

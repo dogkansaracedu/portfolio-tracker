@@ -2,7 +2,8 @@ import { useMemo } from "react"
 import { bn } from "@/lib/config"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePrices } from "@/hooks/usePrices"
-import { usePnL } from "@/hooks/usePnL"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
+import { usePnL, type PnLScopeOptions } from "@/hooks/usePnL"
 import { summarizePnLTotals } from "@/lib/pnl/totals"
 
 export interface PnLSummary {
@@ -20,9 +21,13 @@ export interface PnLSummary {
  * Shared current-day P&L surface for the Portfolio summary and Dashboard hero.
  * Built on usePnL: unrealized (current holdings) + realized (full history).
  * The Dashboard chart stays snapshot-derived; only the "now" figure uses this.
+ * Follows the owner view unless `household` is set (holdings and
+ * transactions switch together).
  */
-export function usePnLSummary(): PnLSummary {
-  const { holdings, loading: holdingsLoading } = useHoldings()
+export function usePnLSummary(options: PnLScopeOptions = {}): PnLSummary {
+  const { holdings: rawHoldings, loading: holdingsLoading } = useHoldings()
+  const { holdings: scopedHoldings } = useOwnerScope()
+  const holdings = options.household ? rawHoldings : scopedHoldings
   const { prices, rates, loading: pricesLoading } = usePrices()
   const {
     totalCurrentValueUsd,
@@ -31,7 +36,7 @@ export function usePnLSummary(): PnLSummary {
     totalIncomeUsd,
     totalInvestedUsd,
     loading: pnlLoading,
-  } = usePnL(holdings, prices)
+  } = usePnL(holdings, prices, options)
 
   const usdTry = rates?.usd_try ?? 0
 

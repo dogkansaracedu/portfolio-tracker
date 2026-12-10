@@ -4,7 +4,7 @@ import { useAssets } from "@/hooks/useAssets"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePrices } from "@/hooks/usePrices"
 import { usePnL } from "@/hooks/usePnL"
-import { useSnapshots } from "@/hooks/useSnapshots"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { useRealizedPnL } from "@/hooks/useRealizedPnL"
 import {
   buildSnapshotLookups,
@@ -29,7 +29,8 @@ import type { EnrichedAsset } from "@/hooks/usePortfolio"
 
 export interface AssetPlatformSlice {
   platformId: string
-  platformName: string
+  /** The platform's label in the current owner view (display only). */
+  platformLabel: string
   platformColor: string
   balance: number
   /** Paid cost (GLOSSARY.md#paid-cost) of this platform's lots, USD. */
@@ -76,13 +77,19 @@ interface UseAssetDetailReturn {
  * Asset-detail view model. Composes the same shared data sources and pure
  * transforms as the Portfolio page (enrichAsset + snapshot/daily lookups), plus
  * per-asset sums (income, taxes, fees, realized) and the snapshot-sourced
- * history series. No new P&L math.
+ * history series. No new P&L math. Follows the owner view (Component 22):
+ * holdings, snapshots and (through usePnL) transactions are the scoped ones.
  */
 export function useAssetDetail(assetId: string | undefined): UseAssetDetailReturn {
   const { assets, loading: assetsLoading } = useAssets()
-  const { holdings, loading: holdingsLoading } = useHoldings()
+  const { loading: holdingsLoading } = useHoldings()
   const { prices, rates, loading: pricesLoading } = usePrices()
-  const { snapshots } = useSnapshots()
+  const {
+    holdings,
+    snapshots,
+    platformLabelById,
+    loading: scopeLoading,
+  } = useOwnerScope()
   const realizedByTx = useRealizedPnL()
 
   const {
@@ -94,7 +101,8 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
     loading: pnlLoading,
   } = usePnL(holdings, prices)
 
-  const loading = assetsLoading || holdingsLoading || pricesLoading || pnlLoading
+  const loading =
+    assetsLoading || holdingsLoading || pricesLoading || scopeLoading || pnlLoading
 
   const asset = useMemo(
     () => assets.find((a) => a.id === assetId) ?? null,
@@ -247,7 +255,7 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
       )
       slices.push({
         platformId: h.platform_id,
-        platformName: h.platforms.name,
+        platformLabel: platformLabelById(h.platform_id),
         platformColor: h.platforms.color,
         balance: h.balance,
         paidCostUsd: gain.paidCostUsd.toNumber(),
@@ -258,7 +266,7 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
       })
     }
     return slices.sort((a, b) => b.currentValueUsd - a.currentValueUsd)
-  }, [asset, assetHoldings, holdingPnLs, enriched])
+  }, [asset, assetHoldings, holdingPnLs, enriched, platformLabelById])
 
   return {
     loading,

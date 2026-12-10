@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import {
   filterByTimeRange,
   computePnLTimeSeries,
@@ -188,7 +189,10 @@ export function useDashboardHero({
   benchmarkTicker = null,
   benchmarkSeries = [],
 }: UseDashboardHeroArgs): DashboardHeroData {
-  const { transactions, rates } = useTransactionData()
+  // Transactions follow the owner view, like the snapshots the caller passes
+  // in (Component 22): invested, flows and returns are the owner's own.
+  const { rates } = useTransactionData()
+  const { transactions } = useOwnerScope()
 
   // Benchmark overlay only applies in P&L mode. Value mode keeps the
   // existing cost-basis secondary line. Memoise the "is benchmark active"

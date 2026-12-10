@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import { Link } from "react-router"
 import { useDashboard } from "@/hooks/useDashboard"
 import { usePnLSummary } from "@/hooks/usePnLSummary"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DashboardHero, AllocationChart } from "@/components/charts/LazyChart"
@@ -83,8 +84,13 @@ export default function DashboardPage() {
   // Current-day value + total P&L come from the one P&L engine (same numbers as
   // the Portfolio page). The breakdowns/chart below stay snapshot-derived.
   const pnl = usePnLSummary()
+  // Plan tracking stays household (Component 22): in an owner view it needs
+  // the household live value too; in the household view it is `pnl` itself.
+  const { isHane } = useOwnerScope()
+  const householdPnl = usePnLSummary({ household: true, skip: isHane })
+  const householdValueUsd = isHane ? pnl.totalValueUsd : householdPnl.totalValueUsd
 
-  if (loading || pnl.loading) {
+  if (loading || pnl.loading || (!isHane && householdPnl.loading)) {
     return (
       <div className="space-y-4">
         <SkeletonHero />
@@ -100,8 +106,10 @@ export default function DashboardPage() {
     )
   }
 
+  // The first-run welcome is for an empty account, not for an owner view
+  // that holds nothing (that one shows the dashboard with its empty cards).
   const hasNoAssets =
-    byAllocation.length === 0 && byPlatform.length === 0
+    isHane && byAllocation.length === 0 && byPlatform.length === 0
 
   if (hasNoAssets) {
     return (
@@ -181,7 +189,7 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <FinancialOverview liveValueUsd={pnl.totalValueUsd} />
+      <FinancialOverview liveValueUsd={householdValueUsd} />
     </div>
   )
 }

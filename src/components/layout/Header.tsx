@@ -4,6 +4,8 @@ import CurrencyToggle from "@/components/common/CurrencyToggle"
 import ThemeToggle from "@/components/common/ThemeToggle"
 import PriceRefreshButton from "@/components/prices/PriceRefreshButton"
 import UserMenu from "@/components/layout/UserMenu"
+import OwnerViewSelector from "@/components/layout/OwnerViewSelector"
+import { followsOwnerView } from "@/lib/constants/ownerViewRoutes"
 import { navItems, moreNavItem } from "@/lib/constants/navigation"
 import { APP_NAME } from "@/lib/constants/app"
 import { usePrices } from "@/hooks/usePrices"
@@ -41,13 +43,16 @@ export default function Header() {
 
   return (
     <header className="flex h-14 items-center justify-between gap-1 border-b px-4 sm:gap-2 md:px-6">
-      <h1 className="truncate text-base font-semibold sm:text-lg lg:hidden">
+      <h1 className="min-w-0 truncate text-base font-semibold sm:text-lg lg:hidden">
         {title}
       </h1>
       <div className="hidden lg:block" />
-      {/* Tight gaps below `sm`: the five controls are 40px tap targets there
-          (M-07) and the row still has to hold the page title beside them. */}
+      {/* Tight gaps below `sm`: the controls are 40px tap targets there
+          (M-07) and the row still has to hold the page title beside them.
+          The owner-view selector (only with 2+ owners, only on pages that
+          follow it) makes a sixth; the title truncates to make room. */}
       <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+        {followsOwnerView(location.pathname) && <OwnerViewSelector />}
         <Tooltip>
           <TooltipTrigger
             render={
