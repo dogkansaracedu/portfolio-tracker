@@ -26,6 +26,8 @@ interface OwnersContextValue {
   owners: Owner[]
   loading: boolean
   error: string | null
+  /** The remembered choice as stored (may name an owner that is gone). */
+  storedView: string
   /** The view in force: the stored choice, or the household view when there
    *  are fewer than two owners or the stored owner is gone. */
   view: OwnerView
@@ -41,6 +43,9 @@ interface OwnersContextValue {
 }
 
 const OwnersContext = createContext<OwnersContextValue | null>(null)
+
+const bySortOrder = (a: Owner, b: Owner) =>
+  a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at)
 
 /**
  * The owners inside this login's data (Component 22) and the chosen owner
@@ -87,7 +92,7 @@ export function OwnersProvider({ children }: { children: ReactNode }) {
     async (data: Omit<OwnerInsert, "user_id">) => {
       if (!user) throw new Error("Not authenticated")
       const owner = await createOwner({ ...data, user_id: user.id })
-      setOwners((prev) => [...prev, owner])
+      setOwners((prev) => [...prev, owner].sort(bySortOrder))
       return owner
     },
     [user],
@@ -95,7 +100,7 @@ export function OwnersProvider({ children }: { children: ReactNode }) {
 
   const editOwner = useCallback(async (id: string, data: OwnerUpdate) => {
     const owner = await updateOwner(id, data)
-    setOwners((prev) => prev.map((o) => (o.id === id ? owner : o)))
+    setOwners((prev) => prev.map((o) => (o.id === id ? owner : o)).sort(bySortOrder))
     return owner
   }, [])
 
@@ -117,6 +122,7 @@ export function OwnersProvider({ children }: { children: ReactNode }) {
       owners,
       loading,
       error,
+      storedView,
       view,
       setView: setStoredView,
       hasOwnerViews: hasOwnerViews(owners),
@@ -125,7 +131,7 @@ export function OwnersProvider({ children }: { children: ReactNode }) {
       removeOwner,
       refetch,
     }),
-    [owners, loading, error, view, setStoredView, addOwner, editOwner, removeOwner, refetch],
+    [owners, loading, error, storedView, view, setStoredView, addOwner, editOwner, removeOwner, refetch],
   )
 
   return <OwnersContext.Provider value={value}>{children}</OwnersContext.Provider>

@@ -190,9 +190,10 @@ export interface Snapshot {
   created_at: string;
 }
 
-/** A totals-only intraday point. The hourly cron writes one per hour and prunes
- *  rows older than 24h, so the client only ever sees a rolling ~24h window.
- *  Distinct from `Snapshot`: timestamp-keyed (`captured_at`), no breakdown. */
+/** An intraday point: totals, plus per-platform totals on newer rows. The
+ *  hourly cron writes one per hour and prunes rows older than 24h, so the
+ *  client only ever sees a rolling ~24h window. Distinct from `Snapshot`:
+ *  timestamp-keyed (`captured_at`), no asset/category breakdown. */
 export interface IntradaySnapshot {
   id: string;
   user_id: string;

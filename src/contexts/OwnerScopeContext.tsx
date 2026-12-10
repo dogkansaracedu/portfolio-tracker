@@ -37,6 +37,11 @@ export interface OwnerScope {
   /** The view in force (the household view or an owner id). */
   view: OwnerView
   setView: (view: OwnerView) => void
+  /** True while a remembered owner view cannot be resolved yet (owners or
+   *  platforms still loading). Gate owner-view figures on it so the
+   *  household figures (or zeros) do not flash first. Always false when the
+   *  remembered view is the household view. */
+  loading: boolean
   /** True in the household view — and always with fewer than two owners. */
   isHane: boolean
   /** Owner views exist (2+ owners): only then show a selector. */
@@ -77,8 +82,15 @@ const OwnerScopeContext = createContext<OwnerScope | null>(null)
  * view is exactly today's app. Mounted inside every provider it reads.
  */
 export function OwnerScopeProvider({ children }: { children: ReactNode }) {
-  const { owners, view, setView, hasOwnerViews } = useOwners()
-  const { platforms } = usePlatformsContext()
+  const {
+    owners,
+    view,
+    setView,
+    hasOwnerViews,
+    storedView,
+    loading: ownersLoading,
+  } = useOwners()
+  const { platforms, loading: platformsLoading } = usePlatformsContext()
   const { assets } = useAssetsContext()
   const { holdings } = useHoldingsContext()
   const { transactions } = useTransactionData()
@@ -86,6 +98,7 @@ export function OwnerScopeProvider({ children }: { children: ReactNode }) {
   const { positions } = useInterestContext()
 
   const isHane = view === HANE_VIEW
+  const loading = storedView !== HANE_VIEW && (ownersLoading || platformsLoading)
 
   const scopedPlatforms = useMemo(
     () => platformsInScope(platforms, view, owners),
@@ -158,6 +171,7 @@ export function OwnerScopeProvider({ children }: { children: ReactNode }) {
     () => ({
       view,
       setView,
+      loading,
       isHane,
       hasOwnerViews,
       owners,
@@ -177,6 +191,7 @@ export function OwnerScopeProvider({ children }: { children: ReactNode }) {
     [
       view,
       setView,
+      loading,
       isHane,
       hasOwnerViews,
       owners,
