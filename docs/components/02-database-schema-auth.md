@@ -28,7 +28,7 @@ Define the persistent data model and the authentication boundary the whole app s
   - [Snapshot](GLOSSARY.md#snapshot) — per-user; one frozen aggregation per user per date.
   - [Price](GLOSSARY.md#price) — shared/global cache of the latest unit price per asset key; readable by any signed-in user, written only by the system's price-fetch path.
   - [Exchange rate](GLOSSARY.md#exchange-rate) — shared/global historical FX by date; readable by any signed-in user, written only by the system.
-- **Intraday snapshots** — a transient, totals-only record of the portfolio's value
+- **Intraday snapshots** — a transient record of the portfolio's total value
   captured roughly hourly and kept only for about the last day (older points are
   pruned). They exist solely to draw the intraday (single-day) value view; the daily
   snapshot remains the authoritative per-day record. Each point may also carry
