@@ -17,7 +17,17 @@ Where assets are held — a broker, exchange, bank, or "physical" bucket (e.g.
 cash in hand, a safe). Fields: `name`, `color` (a display color used across
 charts and dots). A [vehicle](#vehicle) is **not** held on a platform: it is not
 an asset at all.
-Platforms are per-user.
+Platforms are per-user. A platform may belong to an [Owner](#owner) and carry a
+`display_name` — the plain institution name shown in an [owner view](#owner-view);
+`name` stays the unique key; a label never replaces it where a key is expected.
+
+### Owner
+A person whose money lives inside one login's data (a household). Fields: `name`
+(unique per user), `short_label` (1–3 characters, the marker in [Hane](#hane)
+labels: "Exchange X · A"), `sort_order`. Each platform belongs to at most one
+owner; an unassigned platform shows only in Hane. Owners are per-user. Only
+from **two** owners up does the app show owner views; below that it is one
+portfolio. See [Component 22](22-owners.md).
 
 ### Asset
 A tradable or held thing, **global: one row per ticker, shared by every user and
@@ -142,8 +152,28 @@ transactions.
   transfer) via `linked_tx_id`.
 - A **Snapshot** embeds the full breakdown for a date; **Exchange rates** anchor
   every USD conversion.
+- An **Owner** has many **Platforms**; what an owner holds or did is whatever
+  sits on their platforms (nothing is stored per owner on holdings,
+  transactions or snapshots).
 
 ## Terms
+
+### Owner view
+Which part of the household the app shows: one [owner](#owner), or [Hane](#hane).
+Chosen once, app-wide, and remembered; the first open is Hane, and a remembered
+owner that no longer exists falls back to Hane. In an owner view every figure
+that follows the view is computed from the rows on that owner's platforms only,
+with the unchanged engine — so a transfer between two owners' platforms is a
+withdrawal for the sender and a deposit for the receiver at the carried cost
+basis. Budgeting, retirement, vehicle, watchlist, campaigns and settings ignore
+it. See [Component 22](22-owners.md).
+
+### Hane
+The household [owner view](#owner-view): every owner merged, plus unassigned
+platforms — exactly the single-portfolio figures. A transfer between two
+owners' platforms is internal here (the legs cancel). Platform labels carry the
+owner's short label ("Exchange X · A"). With fewer than two owners Hane is the
+only view and has no name on screen.
 
 ### USD anchor
 All P&L is measured in **USD**, regardless of an asset's native currency. A holding

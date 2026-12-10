@@ -51,6 +51,14 @@ below.
   enabled in the dashboard (it is off by default), with the consent path
   `/oauth/consent` and dynamic client registration on; `site_url` must be the
   production app URL, since the consent redirect is built from it.
+- **Owner views scope by platform; the shared providers stay raw.** Holdings,
+  transactions, snapshots and interest providers always hold everything: the
+  snapshot writer, balance checks, the negative-balance alert, the platform
+  delete guard, imports and household-only pages need it. In-scope hooks read
+  `useOwnerScope()` instead, which in Hane (or with < 2 owners) hands back the
+  providers' own arrays. `platforms.name` is the key (snapshot `by_platform` /
+  `by_asset[].platform`, `${ticker}|${platformName}`, imports, MCP); the
+  owner-aware label is display only and must never be used as a key.
 
 ## Scheduled jobs
 

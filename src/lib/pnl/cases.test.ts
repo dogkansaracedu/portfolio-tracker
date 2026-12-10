@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
 import { computePortfolioPnL } from "@/lib/pnl/portfolio"
 import { computePositionGain } from "@/lib/pnl/heldIncome"
+import { filterByPlatformIds } from "@/lib/owners"
 import type { PortfolioPnL } from "@/lib/pnl/types"
 import type { Transaction, PriceCache, ExchangeRate } from "@/types/database"
 import type { HoldingWithDetails } from "@/lib/queries/holdings"
@@ -631,5 +632,142 @@ describe("P&L cases — held income and the row's gain", () => {
     expect(r.gainUsd).toBeCloseTo(625, 9)
     expect(r.pct).toBeCloseTo(31.25, 9)
     expectReconciles(pnl)
+  })
+})
+
+describe("P&L cases — cross-owner transfers (owner views, Component 22)", () => {
+  // Owner A owns platform pA, owner B owns pB. An owner view is the engine
+  // run on the rows of that owner's platforms only — scoped with the same
+  // helper the app uses. Nothing in the engine knows about owners.
+  const A = new Set(["pA"])
+  const B = new Set(["pB"])
+
+  function runScoped(
+    transactions: Transaction[],
+    holdings: HoldingWithDetails[],
+    priceMap: Record<string, PriceCache>,
+    rates: ExchangeRate[],
+    scope: ReadonlySet<string> | null,
+    currencyAssetIds?: ReadonlySet<string>,
+  ): PortfolioPnL {
+    return computePortfolioPnL({
+      holdings: scope ? filterByPlatformIds(holdings, scope) : holdings,
+      prices: priceMap,
+      transactions: scope ? filterByPlatformIds(transactions, scope) : transactions,
+      rates,
+      snapshots: [],
+      currencyAssetIds,
+    })
+  }
+
+  it("C37 — non-fiat moved A → B: internal in Hane, withdrawal/deposit per owner", () => {
+    // A buys 1 unit at $100, then moves it to B at carried cost ($100/unit,
+    // the FIFO average the app pre-fills on both legs). Price now $150.
+    const txs = [
+      buy(1, 100, { platform_id: "pA", date: "2026-01-01" }),
+      transferOut(1, 100, { id: "c37-out", platform_id: "pA", date: "2026-02-01", linked_tx_id: "c37-in" }),
+      transferIn(1, 100, { id: "c37-in", platform_id: "pB", date: "2026-02-01", linked_tx_id: "c37-out" }),
+    ]
+    const hs = [holding({ balance: 1, platformId: "pB" })]
+    const px = prices({ ASSET: 150 })
+
+    const hane = runScoped(txs, hs, px, [], null)
+    const a = runScoped(txs, hs, px, [], A)
+    const b = runScoped(txs, hs, px, [], B)
+
+    // Hane: the move is internal — net invested is the buy only, no realized.
+    expect(hane.totalInvestedUsd.toNumber()).toBe(100)
+    expect(hane.totalCurrentValueUsd.toNumber()).toBe(150)
+    expect(hane.totalRealizedPnlUsd.toNumber()).toBe(0)
+    expect(hane.totalUnrealizedPnlUsd.toNumber()).toBe(50)
+
+    // A: bought $100, withdrew $100 at carried cost → nothing invested, no P&L.
+    expect(a.totalInvestedUsd.toNumber()).toBe(0)
+    expect(a.totalCurrentValueUsd.toNumber()).toBe(0)
+    expect(a.totalRealizedPnlUsd.toNumber()).toBe(0)
+
+    // B: a $100 deposit at carried cost, now worth $150.
+    expect(b.totalInvestedUsd.toNumber()).toBe(100)
+    expect(b.totalCurrentValueUsd.toNumber()).toBe(150)
+    expect(b.totalUnrealizedPnlUsd.toNumber()).toBe(50)
+
+    // Owners add up to the household.
+    expect(a.totalInvestedUsd.plus(b.totalInvestedUsd).toNumber()).toBe(100)
+    expect(a.totalCurrentValueUsd.plus(b.totalCurrentValueUsd).toNumber()).toBe(150)
+    for (const p of [hane, a, b]) expectReconciles(p)
+  })
+
+  it("C37b — B sells after the move: realized lands on B, owners still add up", () => {
+    const txs = [
+      buy(2, 100, { platform_id: "pA", date: "2026-01-01" }),
+      transferOut(1, 100, { platform_id: "pA", date: "2026-02-01" }),
+      transferIn(1, 100, { platform_id: "pB", date: "2026-02-01" }),
+      sell(0.5, 200, { platform_id: "pB", date: "2026-03-01" }),
+    ]
+    const hs = [
+      holding({ balance: 1, platformId: "pA" }),
+      holding({ balance: 0.5, platformId: "pB" }),
+    ]
+    const px = prices({ ASSET: 200 })
+
+    const hane = runScoped(txs, hs, px, [], null)
+    const a = runScoped(txs, hs, px, [], A)
+    const b = runScoped(txs, hs, px, [], B)
+
+    expect(hane.totalRealizedPnlUsd.toNumber()).toBe(50) // 0.5 × (200 − 100)
+    expect(a.totalRealizedPnlUsd.toNumber()).toBe(0)
+    expect(b.totalRealizedPnlUsd.toNumber()).toBe(50)
+    // FIFO lots are per (asset, platform), so the split is additive too.
+    for (const key of [
+      "totalInvestedUsd",
+      "totalCurrentValueUsd",
+      "totalRealizedPnlUsd",
+      "totalUnrealizedPnlUsd",
+    ] as const) {
+      expect(a[key].plus(b[key]).toNumber()).toBeCloseTo(hane[key].toNumber(), 9)
+    }
+    for (const p of [hane, a, b]) expectReconciles(p)
+  })
+
+  it("C38 — TRY moved A → B: invested and value add up; the FX realizes at the move", () => {
+    // A deposits ₺30,000 at 30 ($1,000), moves all of it to B when USD/TRY
+    // is 40 (legs at 1 TRY/unit = $750). Today USD/TRY is 50 → $600.
+    const tryLeg = { asset_id: "try", price_currency: "TRY" }
+    const txs = [
+      transferIn(30000, 1, { ...tryLeg, platform_id: "pA", date: "2026-01-01" }),
+      transferOut(30000, 1, { ...tryLeg, platform_id: "pA", date: "2026-02-01" }),
+      transferIn(30000, 1, { ...tryLeg, platform_id: "pB", date: "2026-02-01" }),
+    ]
+    const hs = [
+      holding({ balance: 30000, ticker: "TRY", isCurrency: true, assetId: "try", platformId: "pB" }),
+    ]
+    const px = prices({ TRY: 1 / 50 })
+    const rt = [rate("2026-01-01", { usd_try: 30 }), rate("2026-02-01", { usd_try: 40 })]
+    const fiat = new Set(["try"])
+
+    const hane = runScoped(txs, hs, px, rt, null, fiat)
+    const a = runScoped(txs, hs, px, rt, A, fiat)
+    const b = runScoped(txs, hs, px, rt, B, fiat)
+
+    // Hane: legs cancel; net invested is the deposit.
+    expect(hane.totalInvestedUsd.toNumber()).toBeCloseTo(1000, 6)
+    expect(hane.totalCurrentValueUsd.toNumber()).toBeCloseTo(600, 6)
+    // Fiat legs record market-at-date, so the move locks A's FX loss to date
+    // (750 − 1,000) even in Hane — the known fiat-transfer behaviour.
+    expect(hane.totalRealizedPnlUsd.toNumber()).toBeCloseTo(-250, 6)
+    expect(hane.totalUnrealizedPnlUsd.toNumber()).toBeCloseTo(-150, 6)
+
+    // A: deposit $1,000, withdrawal $750.
+    expect(a.totalInvestedUsd.toNumber()).toBeCloseTo(250, 6)
+    expect(a.totalCurrentValueUsd.toNumber()).toBe(0)
+    expect(a.totalRealizedPnlUsd.toNumber()).toBeCloseTo(-250, 6)
+    // B: deposit $750, now $600.
+    expect(b.totalInvestedUsd.toNumber()).toBeCloseTo(750, 6)
+    expect(b.totalCurrentValueUsd.toNumber()).toBeCloseTo(600, 6)
+    expect(b.totalUnrealizedPnlUsd.toNumber()).toBeCloseTo(-150, 6)
+
+    expect(a.totalInvestedUsd.plus(b.totalInvestedUsd).toNumber()).toBeCloseTo(1000, 6)
+    expect(a.totalCurrentValueUsd.plus(b.totalCurrentValueUsd).toNumber()).toBeCloseTo(600, 6)
+    for (const p of [hane, a, b]) expectReconciles(p)
   })
 })
