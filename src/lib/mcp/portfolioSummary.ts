@@ -35,18 +35,24 @@ function run(data: PortfolioData) {
   })
 }
 
-/** Held positions per (asset, platform), valued by the app's P&L engine. */
-export function listHoldings(data: PortfolioData) {
+/** Held positions per (asset, platform), valued by the app's P&L engine.
+ *  `label` turns a platform id into the label of the caller's owner view
+ *  (default: the platform's name); `platformId` keeps one platform. */
+export function listHoldings(
+  data: PortfolioData,
+  opts: { label?: (platformId: string) => string | null; platformId?: string } = {},
+) {
   const pnl = run(data)
   const balanceByKey = new Map(data.holdings.map((h) => [`${h.asset_id}|${h.platform_id}`, h]))
   return pnl.holdingPnLs
+    .filter((h) => !opts.platformId || h.platformId === opts.platformId)
     .map((h) => {
       const holding = balanceByKey.get(`${h.assetId}|${h.platformId}`)
       return {
         asset: h.ticker,
         name: holding?.assets.name ?? h.ticker,
         category: h.category,
-        platform: h.platformName,
+        platform: opts.label?.(h.platformId) ?? h.platformName,
         quantity: holding ? bn(holding.balance).toFixed() : null,
         value_usd: money(h.currentValueUsd),
         cost_basis_usd: money(h.costBasisUsd),

@@ -33,6 +33,14 @@ export function loadPlatforms(db: SupabaseClient, userId: string): Promise<Platf
   return rows<Platform>(db.from("platforms").select("*").eq("user_id", userId).order("name"), "platforms")
 }
 
+/** The user's owners in the app's order (Component 22); empty without any. */
+export function loadOwners(db: SupabaseClient, userId: string): Promise<Row[]> {
+  return rows<Row>(
+    db.from("owners").select("*").eq("user_id", userId).order("sort_order").order("created_at"),
+    "owners",
+  )
+}
+
 export function loadHoldings(db: SupabaseClient, userId: string): Promise<HoldingWithDetails[]> {
   return rows<HoldingWithDetails>(
     db.from("holdings").select(HOLDINGS_SELECT).eq("user_id", userId).neq("balance", 0),

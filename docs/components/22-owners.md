@@ -110,6 +110,14 @@ exists for every past day:
   of their platforms. Points written before those totals existed are left out of
   owner views (Hane still shows them).
 
+### Claude connector
+
+The connector (Component 21) follows the same rules without a remembered view:
+each read takes an optional owner, defaulting to Hane, and labels platforms
+like the app. Platform references accept names and household labels; a
+display name two owners share must be disambiguated. A recorded transaction
+belongs to its platform's owner.
+
 ### What follows the selector
 
 | Follows the owner view | Stays household (ignores it) |

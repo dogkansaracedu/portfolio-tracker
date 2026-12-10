@@ -24,7 +24,9 @@ connector only receives structured rows.
   connection on a consent screen (Allow / Deny). The connector then acts as that
   user and sees only that user's data. No other way in.
 - **Tools** (Claude picks from their descriptions):
-  - *List platforms* — the names to record against.
+  - *List platforms* — the names to record against. With two or more
+    [owners](GLOSSARY.md#owner), also the owners and each platform's owner and
+    household label.
   - *List holdings* — per asset per platform: quantity, value, cost basis,
     unrealized P&L; filterable by asset and platform.
   - *Portfolio summary* — total value (USD and TRY), net invested, Total P&L and
@@ -36,6 +38,20 @@ connector only receives structured rows.
   - *List transactions* — newest first, filtered by date range, platform, asset
     and type. System-created cash legs are not listed.
   - *Add transactions* — a batch, at most 100 rows.
+- **Owners** (only with two or more; Component 22). The read tools (holdings,
+  summary, transactions) take an optional owner — name or short label, any
+  case. The default is [Hane](GLOSSARY.md#hane), the whole household; an
+  unknown owner is an error, never a silent fall back to Hane. An owner's
+  figures are the app's owner view (their platforms only, history derived the
+  same way). Platforms are shown with the view's label: `Exchange X · A` in
+  Hane, `Exchange X` in an owner view.
+- **Platform references** accept the unique name (as always) or, with owners,
+  the household label (`Exchange X · A`, also `Exchange X A`, any case or
+  spacing) and a display name only one platform has. A display name two owners
+  share is an error listing the candidates' labels; Claude asks whose account
+  it was. In an owner view the plain name resolves within that owner's
+  platforms. A new transaction belongs to its platform's owner; the dry run
+  shows that owner per row.
 - **Writes are confirmed in chat.** Adding is a dry run unless told otherwise. A
   dry run saves nothing and returns each row as it would be recorded (asset,
   platform, type, quantity, unit price, currency, total, fee, date and, for a
@@ -73,3 +89,7 @@ connector only receives structured rows.
 - [ ] Re-sending recorded rows flags each as a likely duplicate (count-based).
 - [ ] A batch with an unknown asset is refused and saves nothing.
 - [ ] Summary totals equal the app's own calculation over the same data.
+- [ ] With two owners: no owner → Hane figures; each owner's value and net
+      invested add up to Hane's; an unknown owner is refused.
+- [ ] `Exchange X · B` records on B's platform; a plain `Exchange X` held by
+      both owners is refused with both labels listed.

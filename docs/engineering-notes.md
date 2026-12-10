@@ -59,6 +59,11 @@ below.
   providers' own arrays. `platforms.name` is the key (snapshot `by_platform` /
   `by_asset[].platform`, `${ticker}|${platformName}`, imports, MCP); the
   owner-aware label is display only and must never be used as a key.
+- **A typed platform reference resolves in one place** (`resolvePlatform`,
+  `src/lib/transactions/importRows.ts`): exact name first, then the household
+  label, then a display name only one platform has; ties are errors, never
+  last-wins. The import grid's lookup map and the MCP connector both build on
+  it; the grid only gets labels when its caller passes the owners.
 
 ## Scheduled jobs
 
