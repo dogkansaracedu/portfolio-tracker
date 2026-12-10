@@ -112,6 +112,9 @@ exists for every past day:
 - Intraday points carry per-platform totals; an owner's intraday value is the sum
   of their platforms. Points written before those totals existed are left out of
   owner views (Hane still shows them).
+- Stored days name platforms by their name at the time. Editing a platform's name
+  therefore drops its earlier days from its owner's history (Hane keeps them);
+  change the display name instead.
 
 ### Claude connector
 
