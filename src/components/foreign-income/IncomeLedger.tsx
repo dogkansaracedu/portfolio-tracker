@@ -100,16 +100,21 @@ export function IncomeLedger({
             <CardTitle>Included payments</CardTitle>
             <CardDescription>
               The transaction-level trail behind the recorded TRY total.
-              Thresholds are informational; verify them with{" "}
-              <a
-                href={FOREIGN_INCOME_THRESHOLD_SOURCE_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="underline underline-offset-2 hover:text-foreground"
-              >
-                GİB
-              </a>
-              .
+              {showThreshold && (
+                <>
+                  {" "}
+                  Thresholds are informational; verify them with{" "}
+                  <a
+                    href={FOREIGN_INCOME_THRESHOLD_SOURCE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    GİB
+                  </a>
+                  .
+                </>
+              )}
             </CardDescription>
           </div>
           {showThreshold && (

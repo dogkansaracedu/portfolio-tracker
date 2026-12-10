@@ -21,7 +21,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useOwners } from "@/contexts/OwnersContext";
-import { OWNERS_COPY, OWNER_UNASSIGNED_VALUE } from "@/lib/constants/owners";
+import {
+  OWNERS_COPY,
+  OWNER_UNASSIGNED_VALUE,
+  PLATFORM_OWNER_COPY,
+} from "@/lib/constants/owners";
 
 const PRESET_NAMES = [
   "IBKR",
@@ -123,9 +127,13 @@ export function PlatformForm({
             {isEditing ? "Edit Platform" : "Add Platform"}
           </DialogTitle>
           <DialogDescription>
-            {isEditing
-              ? "Update the platform name or color."
-              : "Create a new platform to organize your assets."}
+            {hasOwners
+              ? isEditing
+                ? PLATFORM_OWNER_COPY.editDescription
+                : PLATFORM_OWNER_COPY.createDescription
+              : isEditing
+                ? "Update the platform name or color."
+                : "Create a new platform to organize your assets."}
           </DialogDescription>
         </DialogHeader>
 
@@ -192,7 +200,14 @@ export function PlatformForm({
                     placeholder={OWNERS_COPY.platformDisplayNamePlaceholder}
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
+                    aria-describedby="platform-display-name-hint"
                   />
+                  <p
+                    id="platform-display-name-hint"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {PLATFORM_OWNER_COPY.displayNameHint}
+                  </p>
                 </div>
               </>
             )}

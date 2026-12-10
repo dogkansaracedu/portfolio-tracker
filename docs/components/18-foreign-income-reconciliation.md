@@ -51,7 +51,9 @@ The component is an audit aid, not tax advice and not a tax filing surface.
    list and app total are shown; the threshold, comparison status, form and
    history are replaced by one line with a button per owner that switches to
    that owner's view. Payments on unassigned platforms count for no owner's
-   threshold. With fewer than two owners nothing changes: all payments, all
+   threshold. In an owner view the app total and the comparison form name
+   the owner; in Hane the threshold note and badge are hidden with the
+   threshold, and the combined total stands alone. With fewer than two owners nothing changes: all payments, all
    comparisons, saved without an owner.
 
 ## UI contract

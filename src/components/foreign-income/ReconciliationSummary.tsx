@@ -7,6 +7,7 @@ import {
 } from "@/lib/foreign-income-reconciliation"
 import { formatCurrency } from "@/lib/prices"
 import { cn } from "@/lib/utils"
+import { FOREIGN_INCOME_OWNER_COPY } from "@/lib/constants/owners"
 import type { ForeignIncomeReconciliation } from "@/types/database"
 
 const STATUS_COPY: Record<
@@ -59,6 +60,8 @@ interface Props {
   /** False in the household view with several owners: comparisons are per
    *  person, so only the combined app total is shown. */
   showReconciliation?: boolean
+  /** The owner whose figures these are (an owner view); null otherwise. */
+  ownerName?: string | null
 }
 
 export function ReconciliationSummary({
@@ -68,6 +71,7 @@ export function ReconciliationSummary({
   paymentCount,
   reconciliation,
   showReconciliation = true,
+  ownerName = null,
 }: Props) {
   const state = foreignIncomeReconciliationState(
     reconciliation,
@@ -76,11 +80,12 @@ export function ReconciliationSummary({
   )
 
   return (
-    <div className="grid gap-3 md:grid-cols-3">
+    // Without the reconciliation cards the total stands alone, full width.
+    <div className={cn("grid gap-3", showReconciliation && "md:grid-cols-3")}>
       <Card size="sm">
         <CardContent>
           <p className="text-xs font-medium text-muted-foreground">
-            App total · {year}
+            {FOREIGN_INCOME_OWNER_COPY.appTotal(year, ownerName)}
           </p>
           <p className="mt-1 text-xl font-semibold tabular-nums">
             {formatCurrency(recordedTry, "TRY")}

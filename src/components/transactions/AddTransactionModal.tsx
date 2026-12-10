@@ -911,7 +911,9 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {platformOptions(destPlatformId)
+                  {/* Every platform, even in an owner view: a move to another
+                      owner's account is recorded from the sender's view. */}
+                  {platforms
                     .filter((p) => p.id !== platformId)
                     .map((p) => (
                       <SelectItem key={p.id} value={p.id}>

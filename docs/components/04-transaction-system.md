@@ -214,9 +214,10 @@ A type-driven form: choosing the type reveals only the relevant fields.
   show** — the recordable types plus the internal **Transfer**.
 - **Platform pickers follow the [owner view](GLOSSARY.md#owner-view)** (Component
   22): in an owner view they offer that owner's platforms (plus any platform the
-  row already sits on), in Hane every platform with its owner marker. Balance
-  checks, the funding check and every lookup always use the full data. A transfer
-  between two owners is recorded in Hane.
+  row already sits on), in Hane every platform with its owner marker. A transfer's
+  destination always offers every platform, another owner's with its marker, so a
+  move to another owner is recorded from the sender's view. Balance checks, the
+  funding check and every lookup always use the full data.
 - **Platform is defaulted** when there is nothing to choose: an asset held on
   exactly one platform pre-selects it (an explicitly passed or user-picked
   platform is never overridden).
@@ -289,7 +290,8 @@ A type-driven form: choosing the type reveals only the relevant fields.
 A **spreadsheet-style editable grid** with one typed cell per field (asset picker,
 type, date, quantity, price, currency, derived read-only total, fee, platform; the
 platform picker follows the owner view like the single form, while pasted or
-imported platform names always match the full list). Each
+imported platform cells always match the full list — by name, or with two or more
+owners also by household label or an unambiguous display name). Each
 row carries a status — marked by a coloured bar down its leading edge — and per-cell
 validation. A failing cell is ringed; the **reasons** are printed together on one
 line under the row, readable without hovering or tapping, so a phone works like a

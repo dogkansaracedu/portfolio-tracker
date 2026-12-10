@@ -161,6 +161,7 @@ export default function ForeignIncomePage() {
             paymentCount={entries.length}
             reconciliation={reconciliation}
             showReconciliation={perPerson}
+            ownerName={currentOwner?.name ?? null}
           />
 
           {perPerson ? (
@@ -181,6 +182,7 @@ export default function ForeignIncomePage() {
                 saving={saving}
                 error={saveError}
                 save={save}
+                ownerName={currentOwner?.name ?? null}
               />
             </div>
           ) : (

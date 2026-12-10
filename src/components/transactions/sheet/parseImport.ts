@@ -6,7 +6,7 @@ import {
   normalizeCurrency,
   normalizeType,
 } from "@/lib/transactions/importRows"
-import type { Asset, Platform, TransactionType } from "@/types/database"
+import type { Asset, Owner, Platform, TransactionType } from "@/types/database"
 
 /** A parsed-but-not-yet-committed row. Unknown fields stay empty; the user
  *  fills them in the grid before Save. */
@@ -131,6 +131,9 @@ function looksLikeHeader(cells: string[]): boolean {
 interface ParseOptions {
   /** When set, parsed rows that don't specify an asset use this id. */
   lockedAssetId?: string
+  /** The account's owners: with two or more, a platform cell may also carry
+   *  a household label ("Exchange X · B") or an unambiguous display name. */
+  owners?: readonly Owner[]
 }
 
 /** Parse pasted TSV/CSV text into structured rows. */
@@ -192,7 +195,7 @@ export function parseClipboard(
   }
 
   const tickerLookup = buildAssetLookup(assets)
-  const platformLookup = buildPlatformLookup(platforms)
+  const platformLookup = buildPlatformLookup(platforms, opts.owners)
 
   const rows: ParsedRow[] = []
   const unresolvedAssets = new Set<string>()

@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { useOwners } from "@/contexts/OwnersContext";
-import { HANE_VIEW } from "@/lib/constants/owners";
+import { HANE_VIEW, OWNERS_COPY } from "@/lib/constants/owners";
 import { platformLabel } from "@/lib/owners";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
@@ -40,6 +40,9 @@ export function PlatformCard({
             <p className="truncate font-medium leading-tight">{label}</p>
             <p className="text-xs text-muted-foreground">
               {assetCount} {assetCount === 1 ? "asset" : "assets"}
+              {owners.length > 0 && !platform.owner_id && (
+                <> · {OWNERS_COPY.platformUnassigned}</>
+              )}
             </p>
           </div>
         </div>

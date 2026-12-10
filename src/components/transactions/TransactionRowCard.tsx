@@ -64,9 +64,9 @@ export function TransactionRowCard(props: SelectableTransactionRowProps) {
         {route ? (
           <TransferRoute {...route} />
         ) : tx.platforms ? (
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
             <PlatformDot color={tx.platforms.color} />
-            <span className="text-sm">{labelById(tx.platform_id)}</span>
+            <span className="truncate text-sm">{labelById(tx.platform_id)}</span>
           </div>
         ) : (
           <span className="text-muted-foreground">--</span>
