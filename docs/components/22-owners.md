@@ -47,6 +47,17 @@ portfolio.
   choice itself is not overwritten).
 - With fewer than two owners there is no selector and every view is Hane.
 
+### Selector
+
+- One global control in the app header, shown only with two or more owners and
+  only on pages that follow the view (dashboard, portfolio, asset detail,
+  transactions, foreign income). Household pages hide it.
+- It lists Hane, then each owner by name; picking one switches every figure at
+  once, without reloading data.
+- On wide screens the control shows the current view's name; on a phone it
+  shows the short label (or "Hane") to fit beside the other header controls,
+  and the page title truncates to make room. The list always shows full names.
+
 ### Labels
 
 A platform is **shown** with a label that depends on the view (keys never change):

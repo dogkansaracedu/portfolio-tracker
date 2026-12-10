@@ -32,6 +32,10 @@ Nothing here writes holdings, transactions, total value or P&L.
 
 ## Behaviors / rules
 
+**Owner view.** Exposure follows the [owner view](GLOSSARY.md#owner-view)
+(Component 22): it is computed from the owner's derived snapshot, so rows and the
+denominator are that owner's holdings only.
+
 **Look through indexes, not funds.** An ETF is looked through by the index it
 tracks, not by its own holdings file: every S&P 500 tracker (VOO, SPYM, SPYL…)
 uses the S&P 500's weights, every Nasdaq-100 tracker (QQQ, QQQM…) the

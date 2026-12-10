@@ -47,6 +47,11 @@ snapshot-sourced totals — so the page total equals the dashboard's net worth b
 construction. Assets the latest snapshot does not yet cover fall back to the live
 price.
 
+**Owner view.** The page follows the [owner view](GLOSSARY.md#owner-view)
+(Component 22): rows, totals, P&L and the daily return come from the owner's
+holdings, transactions and derived snapshots only; Hane is everything. Platform
+names (row dots, platform group headers) are shown with their owner-view label.
+
 **Grouping & sorting.** Group by [Platform](GLOSSARY.md#platform) or category
 (the tag grouping was removed 2026-08-28); each group renders a header with a
 subtotal followed by its rows. Sort rows

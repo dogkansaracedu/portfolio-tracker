@@ -41,6 +41,16 @@ Where a value depends on live quantity, the
 [snapshot price / live quantity](GLOSSARY.md#snapshot-price-and-live-quantity) rule
 applies. Freshness is the snapshot writer's job, not the dashboard's.
 
+**Owner view.** The dashboard follows the [owner view](GLOSSARY.md#owner-view)
+(Component 22): in an owner view every figure above — net worth, breakdowns, top
+movers, stock exposure, the hero's value, P&L, history and 1D line — is that
+owner's, read from their derived snapshots and their own transactions. Hane is the
+stored data untouched. Platforms are shown with their owner-view label. Two things
+stay household whatever the view: the negative-balance alert (it checks every
+holding and names platforms with their Hane label) and the retirement plan
+tracking in the financial overview. An owner view with nothing in it shows the
+dashboard with empty cards, not the first-run welcome.
+
 **Net worth.** Show the portfolio total in the selected display currency (USD or
 TRY), with the other currency as a smaller secondary line. Both come straight from
 the latest snapshot's totals.
