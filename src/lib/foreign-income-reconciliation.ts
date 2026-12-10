@@ -92,6 +92,8 @@ export interface OwnerForeignIncome extends ForeignIncomeThresholdStatus {
  * payments booked on that owner's platforms. Payments on unassigned platforms
  * belong to nobody and count for no owner. Sorted by total, highest first, so
  * the first entry is the owner closest to (or furthest over) the threshold.
+ * Meant for two or more owners: below that, scoping gives one owner every
+ * platform.
  */
 export function foreignIncomeByOwner(input: {
   owners: readonly Owner[]
