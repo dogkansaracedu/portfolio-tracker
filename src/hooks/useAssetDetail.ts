@@ -253,6 +253,10 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
         valueUsd,
         hp ? hp.heldIncomeUsd : bn(0),
       )
+      // Dust left by rounding (e.g. 0.00003 USD after a conversion) would
+      // render as a "0 · $0.00" row. Hide it when both value and paid cost
+      // round to zero cents; a holding with no price yet still shows via cost.
+      if (valueUsd.abs().lt(0.005) && gain.paidCostUsd.abs().lt(0.005)) continue
       slices.push({
         platformId: h.platform_id,
         platformLabel: platformLabelByName(h.platforms.name),
