@@ -21,13 +21,18 @@ import {
   type VehicleCostGroup,
 } from "@/lib/constants/vehicle"
 import { isFiatCurrency } from "@/lib/constants/currencies"
-import type { GroupTotal } from "@/lib/vehicle"
-import type { VehicleCostEntry, VehicleMaintenanceItem } from "@/types/database"
+import { entryUsdEquivalent, type GroupTotal } from "@/lib/vehicle"
+import type {
+  ExchangeRate,
+  VehicleCostEntry,
+  VehicleMaintenanceItem,
+} from "@/types/database"
 import {
   NO_DATA,
   formatKm,
   formatLitres,
   formatShortDay,
+  formatUsdEquivalent,
   formatVehicleDay,
 } from "@/components/vehicle/display"
 
@@ -41,6 +46,8 @@ interface Props {
   /** Entries recorded without a price — the totals exclude them. */
   unpricedEntries: number
   items: VehicleMaintenanceItem[]
+  /** Historical rates, ascending — the ones the aggregates convert with. */
+  rates: ExchangeRate[]
   onEdit: (entry: VehicleCostEntry) => void
   onDelete: (entry: VehicleCostEntry) => void
 }
@@ -48,11 +55,13 @@ interface Props {
 /**
  * The cost ledger: every outlay, newest first.
  *
- * Amounts render in **the currency each entry was actually paid in**, never
- * re-denominated — the same rule the budget page's salary rows follow, because
- * a single entry's amount is a fact about that payment and converting it makes
- * it a derived figure. The aggregate figures above the table are where
- * normalization belongs.
+ * The primary figure is **the amount in the currency the entry was actually
+ * paid in**, and it is never replaced: it is a fact about that payment. Under
+ * it, muted, sits the USD equivalent at **that entry's own date's rate** — the
+ * same conversion the bucket totals above use, so the rows add up to them.
+ * That line is a derived figure and is labelled as one ("≈"). It is left out
+ * for USD rows (it would repeat the amount) and wherever no usable rate
+ * exists, because a guessed conversion printed on a row reads as a fact.
  *
  * An entry with no amount shows a dash, not a zero: it records that work was
  * done at a price no longer known.
@@ -114,6 +123,7 @@ export function CostLedger({
   byGroup,
   unpricedEntries,
   items,
+  rates,
   onEdit,
   onDelete,
 }: Props) {
@@ -202,6 +212,7 @@ export function CostLedger({
               const currency = isFiatCurrency(entry.currency)
                 ? entry.currency
                 : null
+              const usdEquivalent = entryUsdEquivalent(entry, rates)
               const closed = entry.item_ids
                 .map(itemName)
                 .filter((n): n is string => n !== null)
@@ -258,6 +269,14 @@ export function CostLedger({
                           formatCurrency(Number(entry.amount), currency),
                           obfuscated,
                         )}
+                    {/* `nowrap` keeps "≈ $1,170" on one line; whole dollars
+                        keep it no wider than the amount above it, so it
+                        never sets the column's width on a phone. */}
+                    {usdEquivalent !== null && (
+                      <div className="text-xs whitespace-nowrap text-muted-foreground">
+                        {obfuscate(formatUsdEquivalent(usdEquivalent), obfuscated)}
+                      </div>
+                    )}
                     {entry.litres !== null && (
                       <div className="text-xs text-muted-foreground">
                         {formatLitres(Number(entry.litres))}

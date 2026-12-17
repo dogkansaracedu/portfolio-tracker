@@ -33,6 +33,7 @@ export {
 
 export {
   computeOwnershipCost,
+  entryUsdEquivalent,
   computeOpportunityCost,
   type OwnershipCost,
   type OpportunityCost,

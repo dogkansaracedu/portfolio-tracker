@@ -123,8 +123,12 @@ Three rules on entries:
   **each entry's own date's rate**, never at today's. Saving a row also ensures
   the rate for that day exists, because a car's dates routinely fall outside
   what the rest of the app has needed — otherwise a conversion silently
-  degrades to the nearest earlier day it does know. Single amounts render in
-  their own currency and are never re-denominated; only aggregates convert.
+  degrades to the nearest earlier day it does know. In the ledger each amount
+  is shown in the currency it was paid in, and that figure is never replaced;
+  beneath it, muted and marked as approximate, sits its dollar equivalent at
+  the entry's own date's rate (whole dollars) — the same conversion the totals
+  use, so the rows add up to them. Dollar entries show no equivalent, nor does
+  an entry with no usable rate: a guessed conversion is omitted, not shown.
 - **The amount is optional.** An empty amount records that work was done at a
   price no longer remembered — it contributes nothing to any total (it is not
   zero) and still resets whatever the row closes. This is exactly how a

@@ -361,6 +361,7 @@ export default function VehiclePage() {
         byGroup={cost?.byGroup ?? []}
         unpricedEntries={cost?.unpricedEntries ?? 0}
         items={items}
+        rates={rates}
         onEdit={openEditCost}
         onDelete={setDeletingEntry}
       />

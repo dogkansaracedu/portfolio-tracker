@@ -29,7 +29,7 @@
 
 import BigNumber from "bignumber.js"
 import { bn, BN_ZERO, homeDayIso } from "@/lib/config"
-import { normalizeToUsd } from "@/lib/pnl/currency"
+import { getExchangeRateForDate, normalizeToUsd } from "@/lib/pnl/currency"
 import { daysBetweenIsoDays } from "@/lib/campaigns"
 import { DAYS_PER_MONTH, DAYS_PER_YEAR } from "@/lib/xirr"
 // Pure compounding helper, reused rather than restated — the app has one
@@ -121,6 +121,44 @@ export interface OwnershipCost {
 function entryUsd(entry: VehicleCostEntry, rates: ExchangeRate[]): BigNumber {
   if (entry.amount === null || entry.amount === undefined) return BN_ZERO
   return normalizeToUsd(Number(entry.amount), entry.currency, entry.date, rates)
+}
+
+/**
+ * One ledger row's USD equivalent, for display beside the paid amount — the
+ * same own-date conversion the aggregates use, so the rows add up to them.
+ *
+ * Null whenever there is nothing honest to show: no amount, an amount already
+ * in USD, or no usable rate. That last case is checked here rather than left
+ * to `normalizeToUsd`, which falls back to the raw amount (and to a rate of 1
+ * for a missing `usd_try`) — fine as a last resort inside a sum, but printed
+ * on its own row it would label a lira figure as dollars.
+ */
+export function entryUsdEquivalent(
+  entry: VehicleCostEntry,
+  rates: ExchangeRate[],
+): number | null {
+  if (entry.amount === null || entry.amount === undefined) return null
+  const currency = entry.currency.toUpperCase()
+  if (currency === "USD") return null
+
+  const rate = getExchangeRateForDate(entry.date, rates)
+  if (!rate) return null
+  const usdTry = Number(rate.usd_try ?? 0)
+  const usable =
+    currency === "TRY"
+      ? usdTry > 0
+      : currency === "EUR"
+        ? Number(rate.eur_usd ?? 0) > 0 ||
+          (Number(rate.eur_try ?? 0) > 0 && usdTry > 0)
+        : false
+  if (!usable) return null
+
+  return normalizeToUsd(
+    Number(entry.amount),
+    entry.currency,
+    entry.date,
+    rates,
+  ).toNumber()
 }
 
 export function computeOwnershipCost(

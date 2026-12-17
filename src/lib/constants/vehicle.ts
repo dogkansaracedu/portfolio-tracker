@@ -933,6 +933,8 @@ export const VEHICLE_COPY = {
   fieldPurchaseOdometer: "Odometer at purchase",
   fieldCurrentValue: "Current value (optional)",
   columnAmount: "Amount",
+  /** Leads a ledger row's USD equivalent: a derived figure, not the payment. */
+  usdEquivalentPrefix: "≈ ",
   atTheTime: "at the time",
   valuePlaceholder: "Value in",
   averageSuffix: "average",

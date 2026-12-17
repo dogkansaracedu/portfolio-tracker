@@ -4,6 +4,7 @@
  * Component 16 uses.
  */
 
+import { CURRENCY_CONFIG } from "@/lib/config"
 import { DISPLAY_LOCALE } from "@/lib/constants/app"
 import {
   FUEL_ECONOMY_UNIT,
@@ -26,6 +27,28 @@ const numberFormat = new Intl.NumberFormat(DISPLAY_LOCALE, {
 export function formatKm(km: number | null | undefined): string {
   if (km === null || km === undefined || !Number.isFinite(km)) return NO_DATA
   return `${numberFormat.format(Math.round(km))} km`
+}
+
+const usd = CURRENCY_CONFIG.USD
+const wholeUsdFormat = new Intl.NumberFormat(usd.locale, {
+  maximumFractionDigits: 0,
+})
+const centsUsdFormat = new Intl.NumberFormat(usd.locale, {
+  minimumFractionDigits: usd.decimals,
+  maximumFractionDigits: usd.decimals,
+})
+
+/**
+ * "≈ $117" — a ledger row's USD equivalent. Whole dollars, so the line under
+ * a "€1.000,00" stays narrower than the amount it explains instead of
+ * widening the column; cents only below $1, where rounding would print "$0"
+ * for a parking fee that was not free.
+ */
+export function formatUsdEquivalent(value: number): string {
+  const abs = Math.abs(value)
+  const digits = abs < 1 ? centsUsdFormat.format(abs) : wholeUsdFormat.format(abs)
+  const sign = value < 0 ? "-" : ""
+  return `${VEHICLE_COPY.usdEquivalentPrefix}${sign}${usd.symbol}${digits}`
 }
 
 /** A YYYY-MM-DD day in the app's display locale; "" stays empty. */

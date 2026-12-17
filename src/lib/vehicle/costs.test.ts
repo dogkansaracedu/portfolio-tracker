@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest"
-import { computeOpportunityCost, computeOwnershipCost } from "@/lib/vehicle"
+import {
+  computeOpportunityCost,
+  computeOwnershipCost,
+  entryUsdEquivalent,
+} from "@/lib/vehicle"
 import {
   MAINTENANCE_GROUPS,
   VEHICLE_CATEGORY_CLOSES,
@@ -442,5 +446,60 @@ describe("cash in four buckets", () => {
       )
       expect(new Set(variable).size).toBe(1)
     }
+  })
+})
+
+describe("a ledger row's USD equivalent", () => {
+  it("converts at the entry's own date, not today's", () => {
+    // 2025-06-15 resolves to the 2025-06-01 rate (40.0), not 48.3.
+    const usd = entryUsdEquivalent(
+      entry({ date: "2025-06-15", amount: 6000, currency: "TRY" }),
+      RATES,
+    )
+    expect(usd).toBeCloseTo(150, 6)
+  })
+
+  it("converts EUR through eur_usd", () => {
+    const rates = [{ ...rate("2026-01-01", 44.0), eur_usd: 1.17 }]
+    expect(
+      entryUsdEquivalent(entry({ amount: 1000, currency: "EUR" }), rates),
+    ).toBeCloseTo(1170, 6)
+  })
+
+  it("is null for a USD row, which would only repeat the amount", () => {
+    expect(
+      entryUsdEquivalent(entry({ amount: 100, currency: "USD" }), RATES),
+    ).toBeNull()
+  })
+
+  it("is null for an unpriced row", () => {
+    expect(entryUsdEquivalent(entry({ amount: null }), RATES)).toBeNull()
+  })
+
+  it("is null rather than the raw amount when no rate exists", () => {
+    expect(entryUsdEquivalent(entry({ amount: 6000 }), [])).toBeNull()
+    const noUsdTry = [{ ...rate("2026-01-01", 0), usd_try: null }]
+    expect(entryUsdEquivalent(entry({ amount: 6000 }), noUsdTry)).toBeNull()
+    expect(
+      entryUsdEquivalent(entry({ amount: 1000, currency: "EUR" }), RATES),
+    ).toBeNull()
+  })
+
+  it("adds up to the cash total the buckets show", () => {
+    const rows = [
+      entry({ date: "2024-12-10", amount: 3530 }),
+      entry({ date: "2025-07-01", amount: 8000, category: "maintenance" }),
+      entry({ date: "2026-09-02", amount: 50, currency: "USD" }),
+      entry({ amount: null }),
+    ]
+    const cost = computeOwnershipCost(vehicle(), rows, RATES, null, TODAY)
+    const sum = rows.reduce(
+      (acc, e) =>
+        acc +
+        (entryUsdEquivalent(e, RATES) ??
+          (e.currency === "USD" && e.amount !== null ? Number(e.amount) : 0)),
+      0,
+    )
+    expect(sum).toBeCloseTo(cost.cashUsd, 6)
   })
 })

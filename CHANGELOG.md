@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.39.0] — 2026-12-17
+- **Vehicle cost ledger shows each amount in dollars too.** Under the amount
+  paid, a muted "≈ $117" gives its USD equivalent at that entry's own date's
+  rate; dollar entries and entries without a usable rate show no second line.
+
 ## [0.38.0] — 2026-12-10
 - **Owners and the household view.** Platforms can belong to an owner; a
   header selector shows one owner's portfolio or the household (Hane) merged.
