@@ -131,7 +131,9 @@ function entryUsd(entry: VehicleCostEntry, rates: ExchangeRate[]): BigNumber {
  * in USD, or no usable rate. That last case is checked here rather than left
  * to `normalizeToUsd`, which falls back to the raw amount (and to a rate of 1
  * for a missing `usd_try`) — fine as a last resort inside a sum, but printed
- * on its own row it would label a lira figure as dollars.
+ * on its own row it would label a lira figure as dollars. An entry dated
+ * before the first known rate counts as having none: the lookup would lend it
+ * a LATER day's rate, which is a guess, not that day's conversion.
  */
 export function entryUsdEquivalent(
   entry: VehicleCostEntry,
@@ -142,7 +144,7 @@ export function entryUsdEquivalent(
   if (currency === "USD") return null
 
   const rate = getExchangeRateForDate(entry.date, rates)
-  if (!rate) return null
+  if (!rate || entry.date.slice(0, 10) < rate.date.slice(0, 10)) return null
   const usdTry = Number(rate.usd_try ?? 0)
   const usable =
     currency === "TRY"

@@ -485,6 +485,12 @@ describe("a ledger row's USD equivalent", () => {
     ).toBeNull()
   })
 
+  it("is null for an entry older than every rate, not the earliest rate", () => {
+    expect(
+      entryUsdEquivalent(entry({ date: "2024-01-01", amount: 6000 }), RATES),
+    ).toBeNull()
+  })
+
   it("adds up to the cash total the buckets show", () => {
     const rows = [
       entry({ date: "2024-12-10", amount: 3530 }),

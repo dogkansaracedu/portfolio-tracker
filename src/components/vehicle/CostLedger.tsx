@@ -59,10 +59,10 @@ interface Props {
  * paid in**, and it is never replaced: it is a fact about that payment. Under
  * it, muted, sits the USD equivalent at **that entry's own date's rate** — the
  * same conversion the bucket totals above use, so in the USD display the
- * rows add up to them.
+ * rows that carry one add up to them.
  * That line is a derived figure and is labelled as one ("≈"). It is left out
  * for USD rows (it would repeat the amount) and wherever no usable rate
- * exists, because a guessed conversion printed on a row reads as a fact.
+ * exists — including a date older than every known rate — because a guessed conversion printed on a row reads as a fact.
  *
  * An entry with no amount shows a dash, not a zero: it records that work was
  * done at a price no longer known.
@@ -213,7 +213,8 @@ export function CostLedger({
               const currency = isFiatCurrency(entry.currency)
                 ? entry.currency
                 : null
-              const usdEquivalent = entryUsdEquivalent(entry, rates)
+              const usdEquivalent =
+                currency === null ? null : entryUsdEquivalent(entry, rates)
               const closed = entry.item_ids
                 .map(itemName)
                 .filter((n): n is string => n !== null)
