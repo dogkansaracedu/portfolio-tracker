@@ -127,7 +127,7 @@ Three rules on entries:
   is shown in the currency it was paid in, and that figure is never replaced;
   beneath it, muted and marked as approximate, sits its dollar equivalent at
   the entry's own date's rate (whole dollars) — the same conversion the totals
-  use, so the rows add up to them. Dollar entries show no equivalent, nor does
+  use, so in the dollar display the rows add up to them. Dollar entries show no equivalent, nor does
   an entry with no usable rate: a guessed conversion is omitted, not shown.
 - **The amount is optional.** An empty amount records that work was done at a
   price no longer remembered — it contributes nothing to any total (it is not
@@ -595,7 +595,10 @@ of outlay where the car was actually there.
   amount's own date is printed beside it**. Without it the depreciation figure
   cannot be checked against the two numbers under it: the operands are lira and
   the difference is dollars, which is the entire point and yet reads as an error
-  when only one side is shown.
+  when only one side is shown. Each ledger row carries one too, beneath its
+  amount: always in dollars, in whole dollars and marked as approximate,
+  whatever the display toggle says — it explains that row's payment in the
+  anchor, not in the currency being viewed.
 - Amounts that cannot be computed render as unknown, never as a fake zero — and
   wherever the reason is not obvious, it is stated inline. **A total that
   excludes something says so**: entries recorded without a price contribute

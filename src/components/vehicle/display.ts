@@ -39,10 +39,10 @@ const centsUsdFormat = new Intl.NumberFormat(usd.locale, {
 })
 
 /**
- * "≈ $117" — a ledger row's USD equivalent. Whole dollars, so the line under
- * a "€1.000,00" stays narrower than the amount it explains instead of
- * widening the column; cents only below $1, where rounding would print "$0"
- * for a parking fee that was not free.
+ * "≈ $117" — a ledger row's USD equivalent. Whole dollars, so the line stays
+ * about as wide as the amount it explains instead of widening the column;
+ * cents only below $1, where rounding would print "$0" for a parking fee that
+ * was not free.
  */
 export function formatUsdEquivalent(value: number): string {
   const abs = Math.abs(value)

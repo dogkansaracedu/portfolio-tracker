@@ -58,7 +58,8 @@ interface Props {
  * The primary figure is **the amount in the currency the entry was actually
  * paid in**, and it is never replaced: it is a fact about that payment. Under
  * it, muted, sits the USD equivalent at **that entry's own date's rate** — the
- * same conversion the bucket totals above use, so the rows add up to them.
+ * same conversion the bucket totals above use, so in the USD display the
+ * rows add up to them.
  * That line is a derived figure and is labelled as one ("≈"). It is left out
  * for USD rows (it would repeat the amount) and wherever no usable rate
  * exists, because a guessed conversion printed on a row reads as a fact.
@@ -269,9 +270,11 @@ export function CostLedger({
                           formatCurrency(Number(entry.amount), currency),
                           obfuscated,
                         )}
-                    {/* `nowrap` keeps "≈ $1,170" on one line; whole dollars
-                        keep it no wider than the amount above it, so it
-                        never sets the column's width on a phone. */}
+                    {/* `nowrap` keeps "≈ $1,170" on one line (the phone
+                        table lets cells wrap, which would break it after
+                        the "≈"). Whole dollars keep it about as wide as the
+                        amount above it, so it rarely sets the column's
+                        width; a EUR row can run a character or two wider. */}
                     {usdEquivalent !== null && (
                       <div className="text-xs whitespace-nowrap text-muted-foreground">
                         {obfuscate(formatUsdEquivalent(usdEquivalent), obfuscated)}
