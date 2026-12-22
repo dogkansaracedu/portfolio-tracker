@@ -108,6 +108,8 @@ const VALIDATION_MESSAGES = {
   overBalance: "Quantity is more than the balance on this platform.",
 } as const
 
+const LINKED_LEG_ERROR = "Couldn't load the linked entry. Close and try again."
+
 interface Props {
   assets: Asset[]
   platforms: Platform[]
@@ -165,6 +167,11 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
     type: TransactionType
     amount: string
   } | null>(null)
+  // The edited row's linked leg loads after the form opens. Saving without it
+  // would send "external cash" and delete the leg, so Save waits for the row
+  // named here to be the one being edited.
+  const [linkedLegLoadedFor, setLinkedLegLoadedFor] = useState<string | null>(null)
+  const [linkedLegFailed, setLinkedLegFailed] = useState(false)
   const [fundingError, setFundingError] = useState<string | null>(null)
   // A submit attempt that could not save — gates the "what's missing" line.
   const [submitAttempted, setSubmitAttempted] = useState(false)
@@ -188,7 +195,10 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
   // left edit fields stale across openings.
   useEffect(() => {
     if (!modalState.isOpen) return
+    setLinkedLegLoadedFor(null)
+    setLinkedLegFailed(false)
     if (editing) {
+      let cancelled = false
       setTypeChoice(editing.type)
       setAssetId(editing.asset_id)
       setPlatformId(editing.platform_id)
@@ -206,12 +216,13 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
           : "units",
       )
       setNotes(editing.notes ?? "")
-      ;(async () => {
+      const loadLinkedLeg = async () => {
         setOriginalCashLeg(null)
         if (editing.type === TRANSACTION_TYPES.BUY) {
           setEditingTransferPair(false)
           setProceedsAssetId(null)
           const child = await fetchLinkedChild(editing.id)
+          if (cancelled) return
           if (child) {
             setOriginalCashLeg({
               assetId: child.asset_id,
@@ -241,6 +252,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
         if (editing.type === TRANSACTION_TYPES.SELL) {
           setEditingTransferPair(false)
           const child = await fetchLinkedChild(editing.id)
+          if (cancelled) return
           if (child) {
             setOriginalCashLeg({
               assetId: child.asset_id,
@@ -264,6 +276,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
         // Surface it so the edit form shows — and can move — the destination.
         if (editing.type === TRANSACTION_TYPES.TRANSFER_OUT) {
           const child = await fetchLinkedChild(editing.id)
+          if (cancelled) return
           if (child?.type === TRANSACTION_TYPES.TRANSFER_IN) {
             setDestPlatformId(child.platform_id)
             setEditingTransferPair(true)
@@ -273,8 +286,18 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
           }
         }
         setEditingTransferPair(false)
-      })()
-      return
+      }
+      loadLinkedLeg().then(
+        () => {
+          if (!cancelled) setLinkedLegLoadedFor(editing.id)
+        },
+        () => {
+          if (!cancelled) setLinkedLegFailed(true)
+        },
+      )
+      return () => {
+        cancelled = true
+      }
     }
     setTypeChoice(TRANSACTION_TYPES.BUY)
     setAssetId(modalState.prefilledAssetId ?? "")
@@ -304,6 +327,8 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
     modalState.prefilledPlatformId,
     assets,
   ])
+
+  const linkedLegReady = !editing || linkedLegLoadedFor === editing.id
 
   const selectedAsset = assets.find((a) => a.id === assetId)
   const parsedAmount = bn(amount)
@@ -675,7 +700,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
   // open with type/asset/platform/date/currency/funding/notes intact, clearing
   // only the amount and unit price so the next entry is a couple keystrokes.
   const handleSubmit = async ({ keepOpen = false }: { keepOpen?: boolean } = {}) => {
-    if (!user || submitting) return
+    if (!user || submitting || !linkedLegReady) return
     if (validationMessage) {
       setSubmitAttempted(true)
       return
@@ -1195,6 +1220,10 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
           <p className="pt-3 text-xs text-destructive">{validationMessage}</p>
         )}
 
+        {isEdit && linkedLegFailed && (
+          <p className="pt-3 text-xs text-destructive">{LINKED_LEG_ERROR}</p>
+        )}
+
         <DialogFooter className="mt-3">
           {/* On the phone sheet the header's X already carries "get me out",
               and a third full-width button costs a third of the visible form.
@@ -1215,7 +1244,10 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
               {submitting ? "Saving..." : "Save & add another"}
             </Button>
           )}
-          <Button onClick={() => handleSubmit()} disabled={submitting}>
+          <Button
+            onClick={() => handleSubmit()}
+            disabled={submitting || !linkedLegReady}
+          >
             {submitting
               ? "Saving..."
               : isEdit
