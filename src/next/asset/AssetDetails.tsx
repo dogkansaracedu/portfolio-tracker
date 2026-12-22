@@ -46,7 +46,7 @@ export function AssetDetails({ asset, enriched, detail }: {
         onClick={() => setOpen(!open)}
       />
       {open && (
-        <div className="space-y-4 px-5 pt-1 pb-4">
+        <div className="space-y-4 px-4 pt-1 pb-4">
           <p className="text-sm text-(--nx-mut)">
             {[asset.name, CATEGORY_LABELS[asset.category] ?? asset.category, ...(asset.tags ?? [])].join(" · ")}
           </p>
@@ -69,7 +69,7 @@ export function AssetDetails({ asset, enriched, detail }: {
           <Suspense fallback={<div className="h-[300px]" />}>
             <AssetHistoryChart history={detail.history} currency={currency} />
           </Suspense>
-          <div className="-mx-5">
+          <div className="-mx-4">
             <Row
               title="Edit transactions"
               value={<ChevronRight aria-hidden className="size-5 text-(--nx-mut)" />}

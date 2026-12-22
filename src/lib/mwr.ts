@@ -266,6 +266,60 @@ export function closesAtOrBefore(
 }
 
 /**
+ * What the flows would be worth in the index on each date (ascending): units
+ * held through that date × the close at or before it.
+ */
+function whatIfIndexValues(
+  dates: string[],
+  flows: XirrFlow[],
+  benchmarkSeries: BenchmarkPrice[],
+): ValuePoint[] {
+  const closes = [...benchmarkSeries].sort(byDateAsc)
+  const firstClose = closes[0].close_usd
+  const closeAtDate = closesAtOrBefore(closes, dates)
+  const closeAtFlow = closesAtOrBefore(
+    closes,
+    flows.map((f) => f.date),
+  )
+
+  let units = BN_ZERO
+  let flowIdx = 0
+  return dates.map((date, i) => {
+    // Units are cumulative through the date INCLUSIVE — mirroring a portfolio
+    // snapshot, which already contains that day's deposit.
+    while (flowIdx < flows.length && flows[flowIdx].date <= date) {
+      const close = closeAtFlow[flowIdx] ?? firstClose
+      if (close > 0) units = units.plus(flows[flowIdx].amountUsd.div(close))
+      flowIdx++
+    }
+    return { date, valueUsd: units.times(closeAtDate[i] ?? firstClose) }
+  })
+}
+
+/**
+ * Lifetime cumulative MWR % of the what-if index on each date (ascending): the
+ * opponent of `computeLifetimeMwrCumulativePct`, solved by it, over the same
+ * flows from the first one on. Null where that has no answer.
+ */
+export function computeWhatIfIndexLifetimeMwrPcts(
+  dates: string[],
+  transactions: Transaction[],
+  rates: ExchangeRate[],
+  benchmarkSeries: BenchmarkPrice[],
+): (number | null)[] {
+  if (benchmarkSeries.length === 0) return dates.map(() => null)
+  return whatIfIndexValues(dates, externalFlows(transactions, rates), benchmarkSeries)
+    .map(({ date, valueUsd }) =>
+      computeLifetimeMwrCumulativePct(
+        transactions.filter((tx) => tx.date.slice(0, 10) <= date),
+        rates,
+        valueUsd.toNumber(),
+        date,
+      ),
+    )
+}
+
+/**
  * The what-if index: the same external flows placed into the benchmark on the
  * same dates, measured the same money-weighted way — the fair opponent for
  * `computeMWRSeries` (both sides then carry identical flow timing).
@@ -297,32 +351,11 @@ export function computeWhatIfIndexMWRSeries(
   }
   if (benchmarkSeries.length === 0) return flatZero
 
-  const closes = [...benchmarkSeries].sort(byDateAsc)
-  const firstClose = closes[0].close_usd
   const flows = externalFlows(transactions, rates)
-
-  const snapDates = snaps.map((s) => s.snapshot_date)
-  const closeAtSnap = closesAtOrBefore(closes, snapDates)
-  const closeAtFlow = closesAtOrBefore(
-    closes,
-    flows.map((f) => f.date),
+  const values = whatIfIndexValues(
+    snaps.map((s) => s.snapshot_date),
+    flows,
+    benchmarkSeries,
   )
-
-  const values: ValuePoint[] = []
-  let units = BN_ZERO
-  let flowIdx = 0
-  for (let i = 0; i < snaps.length; i++) {
-    const date = snapDates[i]
-    // Units are cumulative through the snapshot date INCLUSIVE — mirroring a
-    // portfolio snapshot, which already contains that day's deposit.
-    while (flowIdx < flows.length && flows[flowIdx].date <= date) {
-      const close = closeAtFlow[flowIdx] ?? firstClose
-      if (close > 0) units = units.plus(flows[flowIdx].amountUsd.div(close))
-      flowIdx++
-    }
-    const close = closeAtSnap[i] ?? firstClose
-    values.push({ date, valueUsd: units.times(close) })
-  }
-
   return mwrSeriesFromValues(values, flows)
 }

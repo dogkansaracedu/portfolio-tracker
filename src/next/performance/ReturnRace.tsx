@@ -1,6 +1,7 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
+import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { useBenchmark } from "@/hooks/useBenchmark"
-import { useDashboardHero, type DashboardHeroData, type HeroMeasure } from "@/hooks/useDashboardHero"
+import { useDashboardHero, type HeroMeasure } from "@/hooks/useDashboardHero"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { usePersistedState } from "@/hooks/usePersistedState"
 import type { PnLSummary } from "@/hooks/usePnLSummary"
@@ -13,6 +14,7 @@ import { ScrubChart, type ChartLine } from "@/next/components/ScrubChart"
 import { chartDayLabel, chartStartLabel } from "@/next/lib/chartLabels"
 import { formatReturn, MISSING } from "@/next/lib/format"
 import { NEXT_RANGE_KEY, type NextRange } from "@/next/lib/ranges"
+import { buildRace } from "@/next/performance/race"
 import { cn } from "@/lib/utils"
 
 const MEASURES = [
@@ -42,8 +44,9 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
   const [range, setRange] = usePersistedState<NextRange>(NEXT_RANGE_KEY, "1D")
   const [selected, setSelected] = useState<HeroMeasure>("twr")
   const [touched, setTouched] = useState<number | null>(null)
-  const { snapshots, intradaySnapshots } = useOwnerScope()
-  const { rates } = usePrices()
+  const { snapshots, intradaySnapshots, transactions } = useOwnerScope()
+  const { rates } = useTransactionData()
+  const { rates: spot } = usePrices()
   const { series: indexSeries } = useBenchmark(INDEX.id)
 
   const shared = {
@@ -53,42 +56,48 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
     currentValueTry: pnl.totalValueTry,
     viewMode: "pnl",
     timeRange: range,
-    usdTry: rates?.usd_try ?? 1,
+    usdTry: spot?.usd_try ?? 1,
     currentPnlUsd: pnl.totalPnlUsd,
     currentPnlTry: pnl.totalPnlTry,
     benchmarkTicker: INDEX.id,
     benchmarkSeries: indexSeries,
   } as const
-  const race: Record<HeroMeasure, DashboardHeroData> = {
-    twr: useDashboardHero({ ...shared, measure: "twr" }),
-    mwr: useDashboardHero({ ...shared, measure: "mwr" }),
-  }
+  const twr = useDashboardHero({ ...shared, measure: "twr" })
+  const mwr = useDashboardHero({ ...shared, measure: "mwr" })
 
   // Both measures share the days; only their percents differ.
-  const days = race.twr.chartData
+  const days = twr.chartData
   const last = days.length - 1
-  const drawn = last >= 1
   const at = touched !== null && touched <= last ? touched : last
   // Over one day the two measures are the same figure and the index has no line.
   const oneDay = range === "1D"
-  const hasIndex = drawn && !oneDay && indexSeries.length > 0
 
+  const race = useMemo(
+    () =>
+      buildRace({
+        range, twr: twr.chartData, mwr: mwr.chartData,
+        snapshots, transactions, rates, indexSeries,
+      }),
+    [range, twr.chartData, mwr.chartData, snapshots, transactions, rates, indexSeries],
+  )
+  // One point is only "now": the range has no start to measure from.
+  const drawn = last >= 1
   const returnAt = (measure: HeroMeasure, i: number): number | null => {
     if (!drawn) return null
-    if (i === last) return oneDay ? race[measure].delta.pct : race[measure].twrEnd
-    return race[measure].chartData[i].twrPct
+    return oneDay && i === last ? twr.delta.pct : race[measure].own[i]
   }
-  const indexAt = (i: number) => (hasIndex ? race[selected].chartData[i].benchmarkPct : null)
+  const indexAt = (i: number) => (drawn && !oneDay ? race[selected].index[i] : null)
+  const hasIndex = drawn && !oneDay && race[selected].index.some((v) => v !== null)
 
-  const about = race.twr.approximate ? APPROXIMATE : ""
+  const about = twr.approximate ? APPROXIMATE : ""
   const figure = (measure: HeroMeasure, i: number) => {
     const value = returnAt(measure, i)
     return `${measure === "twr" && value !== null ? about : ""}${percent(value)}`
   }
   const timingAt = (i: number) => {
-    const twr = returnAt("twr", i)
-    const mwr = returnAt("mwr", i)
-    return twr === null || mwr === null ? MISSING : `${about}${points(mwr - twr)}`
+    const picks = returnAt("twr", i)
+    const money = returnAt("mwr", i)
+    return picks === null || money === null ? MISSING : `${about}${points(money - picks)}`
   }
   const dayName = (i: number) =>
     i === last ? NOW_LABEL : oneDay ? days[i].label : chartDayLabel(days[i].dateMs)
@@ -100,13 +109,13 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
     .map(({ id, color }) => ({
       key: id,
       color,
-      values: race[id].chartData.map((p) => p.twrPct),
+      values: race[id].own,
       ...(id === selected ? { width: 2.8 } : { width: 2, opacity: UNSELECTED_OPACITY }),
     }))
   if (hasIndex) {
     lines.push({
       key: "index", color: INDEX_COLOR, width: 1.6, dash: "4 4",
-      values: race[selected].chartData.map((p) => p.benchmarkPct),
+      values: race[selected].index,
     })
   }
 
@@ -138,10 +147,12 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
       <div className="flex h-[35px] items-end justify-between px-5 text-[15px] text-(--nx-mut) tabular-nums">
         {!oneDay && (
           <>
-            <span>
-              {TIMING_LABEL} <b className="ml-1 font-semibold text-foreground">{timingAt(at)}</b>
-            </span>
-            <span>
+            {race.samePeriod && (
+              <span>
+                {TIMING_LABEL} <b className="ml-1 font-semibold text-foreground">{timingAt(at)}</b>
+              </span>
+            )}
+            <span className="ml-auto">
               <i className="mr-1.5 inline-block w-3 border-t-2 border-dashed border-(--nx-mut) align-middle" />
               {INDEX.label}{" "}
               <b className="ml-1 font-semibold text-foreground">{percent(indexAt(at))}</b>

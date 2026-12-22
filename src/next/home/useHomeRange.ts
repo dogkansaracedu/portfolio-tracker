@@ -9,6 +9,7 @@ import { homeDayIso } from "@/lib/config"
 import { computeLifetimeMwrCumulativePct } from "@/lib/mwr"
 import { computeRangeDrivers, type RangeDriver } from "@/lib/pnl/rangeDrivers"
 import { dayInvestedUsd } from "@/next/home/dayInvested"
+import { coversLifetime, lifetimeMwrOn } from "@/next/lib/lifetimeMwr"
 import type { NextRange } from "@/next/lib/ranges"
 
 export interface HomeRange {
@@ -63,13 +64,7 @@ export function useHomeRange(range: NextRange, pnl: PnLSummary): HomeRange {
     // The hero's MWR opens at the first snapshot. A range that starts before
     // it (All) covers the whole history, money included, so its percent is the
     // lifetime one: the Portfolio page's figure.
-    const lifetime =
-      range === "ALL" ||
-      (range !== "1D" && !snapshots.some((s) => s.snapshot_date === startDate))
-    const lifetimePct = (day: string, valueUsd: number) =>
-      computeLifetimeMwrCumulativePct(
-        transactions.filter((tx) => tx.date.slice(0, 10) <= day), rates, valueUsd, day,
-      )
+    const lifetime = coversLifetime(range, startDate, snapshots)
     const last = points.length - 1
 
     const investedUsd = range === "1D"
@@ -87,7 +82,7 @@ export function useHomeRange(range: NextRange, pnl: PnLSummary): HomeRange {
         changeUsd: point.valueUsd - points[0].valueUsd,
         pct: !lifetime
           ? point.twrPct
-          : index === 0 ? 0 : lifetimePct(point.date, point.compareUsd),
+          : index === 0 ? 0 : lifetimeMwrOn(point.date, point.compareUsd, transactions, rates),
       }
     }
     const endPct = lifetime
