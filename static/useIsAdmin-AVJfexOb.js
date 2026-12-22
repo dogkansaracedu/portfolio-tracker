@@ -1,0 +1,1 @@
+import{t as e}from"./useAuth-DJTqjFVy.js";function t(){return e().isAdmin}export{t};

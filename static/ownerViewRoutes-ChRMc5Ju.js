@@ -1,0 +1,1 @@
+import{n as e}from"./navigation-CDn4hb1H.js";var t=[`/portfolio`,`/assets`,`/transactions`,`/performance`,`/foreign-income`];function n(n){return n===`/`||t.some(t=>e(n,t))}var r=`Owner view`,i={holdsNothing:e=>`${e} holds nothing in this asset.`,showHane:`Show Hane`};export{r as n,n as r,i as t};

@@ -1,0 +1,1 @@
+var e=`Cumulative money-weighted (XIRR) return — what each dollar earned for the time it was invested.`,t=`Total P&L`,n=`Unrealized`,r=`Realized`,i=`Today`,a=`Cost basis`,o=`Gain`;export{r as a,e as i,i as n,t as o,o as r,n as s,a as t};

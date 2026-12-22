@@ -1,0 +1,1 @@
+import{mn as e}from"./index-W6ayrTxK.js";var t=`Negative balance`,n=(e,t)=>`${e} · ${t}`,r={formPrefix:`${t} after saving:`,formItem:(e,t)=>`${e} → ${t}`},i=e.ends_soon,a=e=>`/assets/${e}`;export{n as a,a as i,r as n,t as r,i as t};

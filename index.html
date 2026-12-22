@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Personal portfolio tracker for multi-platform assets" />
+    <meta name="theme-color" content="#10b981" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#047857" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/portfolio-tracker/favicon.svg" />
+    <link rel="apple-touch-icon" href="/portfolio-tracker/favicon.svg" />
+    <link rel="manifest" href="/portfolio-tracker/manifest.json" />
+    <title>Portfolio Tracker</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("theme");
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var dark = stored === "dark" || (stored !== "light" && prefersDark);
+          if (dark) document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (_) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/portfolio-tracker/static/index-W6ayrTxK.js"></script>
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/utils-DhlKrF-e.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/preload-helper-Cb-zuv_0.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/useButton-CYHPzP27.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/createBaseUIEventDetails-BiPx-gbm.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/event-C8QyaKD1.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/supabase-B0PHB1Ul.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/config-Dqqz00Xu.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/createLucideIcon-a4O2V8R7.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/react-dom-WvODaGuW.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/useAuth-DJTqjFVy.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/AssetsContext-DZgHA5GF.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/TransactionDataContext-u2unYMzA.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/useHoldings-Bgioi8Px.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/app-yjYW4dpn.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/campaigns-pnpGC4JG.js">
+    <link rel="modulepreload" crossorigin href="/portfolio-tracker/static/currencies-CNSD-YET.js">
+    <link rel="stylesheet" crossorigin href="/portfolio-tracker/static/index-j_GaCdmd.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

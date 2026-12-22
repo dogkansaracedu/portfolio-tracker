@@ -1,0 +1,1 @@
+import{i as e,s as t}from"./utils-DhlKrF-e.js";var n=t(e(),1),r=(0,n.createContext)(()=>{}),i=()=>(0,n.useContext)(r);export{i as n,r as t};

@@ -1,0 +1,2 @@
+import{t as e}from"./createLucideIcon-a4O2V8R7.js";var t=e(`log-out`,[[`path`,{d:`m16 17 5-5-5-5`,key:`1bji2h`}],[`path`,{d:`M21 12H9`,key:`dn1m92`}],[`path`,{d:`M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4`,key:`1uf3rs`}]]),n=7,r=`0.45.0`,i=`ccdb60939db01403afd9f83d24212c9d61028131`,a=`2026-12-22T23:56:19.063Z`,o=`v${r} · ${i.slice(0,n)}`,s=[`Version ${r}`,`Commit ${i}`,`Built ${a}`].filter(Boolean).join(`
+`);export{s as n,t as r,o as t};

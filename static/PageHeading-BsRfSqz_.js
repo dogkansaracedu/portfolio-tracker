@@ -1,0 +1,1 @@
+import{r as e}from"./utils-DhlKrF-e.js";var t=e();function n({title:e,subtitle:n}){return(0,t.jsxs)(`div`,{className:`hidden lg:block`,children:[(0,t.jsx)(`h1`,{className:`text-2xl font-bold`,children:e}),n&&(0,t.jsx)(`p`,{className:`text-muted-foreground`,children:n})]})}export{n as t};

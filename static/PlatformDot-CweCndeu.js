@@ -1,0 +1,1 @@
+import{r as e}from"./utils-DhlKrF-e.js";var t=e(),n={sm:`size-2.5`,md:`size-3`};function r({color:e,size:r=`sm`,className:i}){return(0,t.jsx)(`span`,{className:`inline-block shrink-0 rounded-full ${n[r]}${i?` ${i}`:``}`,style:{backgroundColor:e}})}export{r as t};

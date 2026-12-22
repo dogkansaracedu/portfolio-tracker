@@ -1,0 +1,1 @@
+var e={background:`var(--background)`,border:`1px solid var(--border)`,color:`var(--foreground)`,borderRadius:8,fontSize:12};export{e as t};

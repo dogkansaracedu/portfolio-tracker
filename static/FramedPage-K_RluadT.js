@@ -1,0 +1,1 @@
+import{r as e}from"./utils-DhlKrF-e.js";import{n as t}from"./TopBar-C0W6FTSP.js";var n=e();function r({title:e,children:r}){return(0,n.jsxs)(n.Fragment,{children:[(0,n.jsx)(t,{title:(0,n.jsx)(`span`,{className:`block truncate text-lg font-semibold lg:hidden`,children:e}),back:`/more`}),(0,n.jsx)(`div`,{className:`p-4 md:p-6 lg:px-5 lg:pt-1`,children:r})]})}export{r as default};

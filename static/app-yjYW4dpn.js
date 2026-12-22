@@ -1,0 +1,1 @@
+var e=`/transactions/edit`,t={importHeading:`Import transactions`,importLink:`Bulk add`},n=`en-US`;export{n,t as r,e as t};

@@ -1,0 +1,1 @@
+import"./index-W6ayrTxK.js";function e(e){return e===`XAU_GRAM`?`Gold`:e.endsWith(`.IS`)?e.slice(0,-3):e}export{e as t};

@@ -1,0 +1,1 @@
+import{r as e}from"./utils-DhlKrF-e.js";var t=e();function n({children:e}){return(0,t.jsx)(`p`,{role:`status`,className:`px-5 pt-24 text-center text-(--nx-mut)`,children:e})}var r=`No results`;export{r as n,n as t};

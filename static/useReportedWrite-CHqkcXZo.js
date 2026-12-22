@@ -1,0 +1,1 @@
+import{i as e,s as t}from"./utils-DhlKrF-e.js";var n=t(e(),1);function r(e){let[t,r]=(0,n.useState)(null);return{error:t,reported:(0,n.useCallback)(async t=>{try{return await t,r(null),!0}catch(t){return r(t instanceof Error?t.message:e),!1}},[e])}}export{r as t};

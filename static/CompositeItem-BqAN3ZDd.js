@@ -1,0 +1,1 @@
+import{g as e,h as t,i as n}from"./useButton-CYHPzP27.js";import{t as r}from"./useCompositeItem-BYMcu2rh.js";function i(i){let{render:a,className:o,state:s=e,props:c=t,refs:l=t,metadata:u,stateAttributesMapping:d,tag:f=`div`,...p}=i,{compositeProps:m,compositeRef:h}=r({metadata:u});return n(f,i,{state:s,ref:[...l,h],props:[m,...c,p],stateAttributesMapping:d})}export{i as t};

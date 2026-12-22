@@ -1,0 +1,1 @@
+import{n as e,t}from"./useMediaQuery-BmwxB5VU.js";var n=()=>e(t.lg);export{n as t};

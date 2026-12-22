@@ -1,0 +1,1 @@
+var e={trackingIndexLabel:`Tracks index`,trackingIndexNone:`None`,trackingIndexHint:`For an index ETF: the Stocks breakdown on Home looks through it to the index's stocks.`};export{e as t};
