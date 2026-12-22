@@ -230,6 +230,7 @@ export function useAssetDetail(assetId: string | undefined): UseAssetDetailRetur
       amount: enriched.totalBalance,
       usdTry: snapshotLookups.fallbackUsdTry,
       costBasisUsd: enriched.costBasisUsd,
+      heldIncomeUsd: bn(enriched.costBasisUsd).minus(enriched.paidCostUsd).toNumber(),
     }
     return markFlatStretches(
       withLivePoint(points, nowPoint, (p) => p.date),
