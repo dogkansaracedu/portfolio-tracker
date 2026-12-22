@@ -38,6 +38,7 @@ import { Keypad } from "@/next/add/Keypad"
 import { defaultPlace, latestTrades, type Side } from "@/next/add/trades"
 import {
   decimalSeparator,
+  DELETE_KEY,
   keyFor,
   MONEY_DECIMALS,
   pressKey,
@@ -107,6 +108,8 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
   const [side, setSide] = useState<Side>(pick.side)
   const [unit, setUnit] = useState<"quantity" | "money">("quantity")
   const [typed, setTyped] = useState(pick.quantity ?? "")
+  // Filled in for the user (a repeated buy, Max): the first digit replaces it.
+  const [filledIn, setFilledIn] = useState(pick.quantity !== undefined)
   const [chosenPlace, setChosenPlace] = useState(pick.placeId ?? "")
   const [day, setDay] = useState<Date | null>(null)
   const [fee, setFee] = useState("")
@@ -212,9 +215,12 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
   const typeKey = (key: string) => {
     if (saving) return
     clearFailed()
-    const next = pressKey(figure.text, key, figure.decimals)
-    if (view === "amount") setTyped(next)
-    else setDraft(next)
+    const replaces = view === "amount" && filledIn && key !== DELETE_KEY
+    const next = pressKey(replaces ? "" : figure.text, key, figure.decimals)
+    if (view === "amount") {
+      setTyped(next)
+      setFilledIn(false)
+    } else setDraft(next)
   }
 
   const go = (next: View) => {
@@ -375,6 +381,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
                   onClick={() => {
                     setUnit("quantity")
                     setTyped(bn(held).toFixed())
+                    setFilledIn(true)
                   }}
                 >
                   Max

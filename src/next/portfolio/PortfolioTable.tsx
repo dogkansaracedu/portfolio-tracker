@@ -198,7 +198,7 @@ function Gain({ amount, pct }: { amount: string; pct?: string }) {
   return (
     <>
       {pct}
-      <span className="inline-block min-w-18">{amount}</span>
+      <span className={cn("inline-block min-w-18", pct && "ml-3")}>{amount}</span>
     </>
   )
 }

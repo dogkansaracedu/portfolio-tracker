@@ -261,10 +261,10 @@ function useItems(onClose: () => void, onAdd: (request?: AddRequest) => void) {
   }
   const pages: Item[] = [
     add,
-    ...[...MAIN, ...REST].map(({ to, label, icon: Icon, key }) => ({
+    ...[...MAIN, ...REST].map(({ to, label, words, icon: Icon, key }) => ({
       id: to,
       title: label,
-      words: to === "/transactions" ? "transactions" : undefined,
+      words,
       icon: <Icon />,
       right: key && <Keys>{`g ${key}`}</Keys>,
       run: () => open(to),

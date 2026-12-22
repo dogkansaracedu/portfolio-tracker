@@ -41,6 +41,9 @@ const percent = (value: number | null) =>
     ? MISSING
     : formatReturn(value, Math.abs(value) >= ONE_PLACE_FROM ? 1 : PLACES)
 
+/** The gap is taken between the figures as written, so the three agree. */
+const shownAs = (value: number) => Number(value.toFixed(PLACES))
+
 /** TWR, MWR and the index over one range: the figures and their lines. */
 export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
   const [range, setRange] = usePersistedState<NextRange>(NEXT_RANGE_KEY, "1D")
@@ -101,7 +104,7 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
   const timingAt = (i: number) => {
     const picks = returnAt("twr", i)
     const money = returnAt("mwr", i)
-    return picks === null || money === null ? MISSING : `${about}${formatPoints(money - picks, PLACES)}`
+    return picks === null || money === null ? MISSING : `${about}${formatPoints(shownAs(money) - shownAs(picks), PLACES)}`
   }
   const dayName = (i: number) =>
     i === last ? NOW_LABEL : oneDay ? days[i].label : chartDayLabel(days[i].dateMs)

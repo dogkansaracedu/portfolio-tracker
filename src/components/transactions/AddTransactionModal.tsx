@@ -32,6 +32,7 @@ import { FundingSourceSelect } from "./FundingSourceSelect"
 import { PlatformDot } from "@/components/common/PlatformDot"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { useTransactionModal } from "@/contexts/TransactionContext"
+import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { DeleteTransactionDialog } from "@/components/transactions/TransactionRowShared"
@@ -58,7 +59,7 @@ import {
   NEGATIVE_BALANCE_FORM_LIMIT,
   holdingName,
 } from "@/lib/constants/balance"
-import { formatAmount } from "@/lib/prices"
+import { formatAmount, obfuscate } from "@/lib/prices"
 import { prefillPrice } from "@/lib/transactions/prefillPrice"
 import { cn } from "@/lib/utils"
 import { computeTransferCostBasis } from "@/lib/pnl/fifo"
@@ -110,6 +111,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess, canDelete }:
   const { user } = useAuth()
   const { modalState, closeTransactionModal } = useTransactionModal()
   const { platforms: scopedPlatforms } = useOwnerScope()
+  const { obfuscated } = useDisplayCurrency()
   const { addTransaction, editTransaction } = useTransactionMutations()
   const { holdings, getTotalBalance, getHoldingsForAsset } = useHoldings()
   const { transactions, rates } = useTransactionData()
@@ -771,7 +773,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess, canDelete }:
             />
             {selectedAsset && (
               <p className="text-xs text-muted-foreground">
-                Total balance: {totalBalance} {selectedAsset.ticker}
+                Total balance: {obfuscate(String(totalBalance), obfuscated)} {selectedAsset.ticker}
               </p>
             )}
           </div>

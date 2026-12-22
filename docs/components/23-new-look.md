@@ -97,7 +97,7 @@ percentage means what the [Glossary](GLOSSARY.md) says it means.
 
 - The phone's Back button closes the open form, not the page under it; while a
   save is under way it does nothing.
-- Pick an asset (the first row repeats the last buy), type a quantity or an
+- Pick an asset (the first row repeats the last buy; typing replaces its quantity), type a quantity or an
   amount, save. It writes exactly what the classic form writes for the same
   input. Buying by amount rounds the quantity down.
 - On a laptop the amount is typed on the keyboard and the lists take the arrow keys.

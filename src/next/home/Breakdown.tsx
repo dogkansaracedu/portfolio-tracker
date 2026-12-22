@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { useAssets } from "@/hooks/useAssets"
 import { useIndexConstituents } from "@/hooks/useIndexConstituents"
+import { usePersistedState } from "@/hooks/usePersistedState"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
 import type { PnLSummary } from "@/hooks/usePnLSummary"
 import { bn } from "@/lib/config"
@@ -33,7 +34,8 @@ export function Breakdown({ pnl, map }: { pnl: PnLSummary; map?: ReactNode }) {
   const { assets } = useAssets()
   const { platformLabelById } = useOwnerScope()
   const constituents = useIndexConstituents()
-  const [lens, setLens] = useState<Lens | "map">("class")
+  const [saved, setLens] = usePersistedState<Lens | "map">("next-breakdown", "class")
+  const lens = saved === "map" && !map ? "class" : saved
   const [amounts, setAmounts] = useState(false)
   const [allStocks, setAllStocks] = useState(false)
 

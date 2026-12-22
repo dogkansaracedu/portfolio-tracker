@@ -20,6 +20,7 @@ import {
   formatPositionRate,
   statusLabel,
 } from "@/components/interest/display"
+import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useCampaignsContext } from "@/contexts/CampaignsContext"
 import { useInterestContext } from "@/contexts/InterestContext"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
@@ -42,7 +43,7 @@ import {
   sortPositions,
 } from "@/lib/interest"
 import { priceKey } from "@/lib/priceId"
-import { formatAmount, formatCurrency } from "@/lib/prices"
+import { formatAmount, formatCurrency, obfuscate } from "@/lib/prices"
 import { cn } from "@/lib/utils"
 import type { Asset, InterestPosition } from "@/types/database"
 
@@ -258,6 +259,9 @@ function PositionCard({
   onClose,
   onDelete,
 }: PositionCardProps) {
+  const { obfuscated } = useDisplayCurrency()
+  const usd = (value: { toNumber: () => number }) =>
+    obfuscate(formatCurrency(value.toNumber(), DEFAULT_CURRENCY), obfuscated)
   const status = positionStatus(position, today)
   const rate = formatPositionRate(position)
   const yearly = estimatePositionYearlyUsd(position, priceUsd)
@@ -275,7 +279,7 @@ function PositionCard({
             <div className="text-xs text-muted-foreground">
               {INTEREST_COPY.quantityLabel}{" "}
               <span className="tabular-nums">
-                {formatAmount(position.quantity, asset.category, asset.ticker)}{" "}
+                {obfuscate(formatAmount(position.quantity, asset.category, asset.ticker), obfuscated)}{" "}
                 {asset.ticker}
               </span>{" "}
               {INTEREST_COPY.platformLabel} {platformName}
@@ -328,19 +332,19 @@ function PositionCard({
                 the annualized rate is context. Flexible falls back to /yr. */}
             <span className="font-semibold tabular-nums">
               {INTEREST_COPY.estimatePrefix}
-              {formatCurrency((term ?? yearly).toNumber(), DEFAULT_CURRENCY)}
+              {usd(term ?? yearly)}
               {term ? INTEREST_COPY.estimateTermSuffix : INTEREST_COPY.estimateYearSuffix}
             </span>
             {term && (
               <span className="ml-2 text-xs text-muted-foreground tabular-nums">
-                {formatCurrency(yearly.toNumber(), DEFAULT_CURRENCY)}
+                {usd(yearly)}
                 {INTEREST_COPY.estimateYearSuffix}
               </span>
             )}
             {accrued && (
               <span className="ml-2 text-xs text-muted-foreground tabular-nums">
                 {INTEREST_COPY.estimatePrefix}
-                {formatCurrency(accrued.toNumber(), DEFAULT_CURRENCY)}
+                {usd(accrued)}
                 {INTEREST_COPY.estimateSoFarSuffix}
               </span>
             )}
