@@ -10,10 +10,12 @@ interface RowProps {
   note?: ReactNode
   noteClass?: string
   onClick?: () => void
+  /** Set on a row that opens something in place. */
+  expanded?: boolean
 }
 
 /** The new look's one list row: two lines left, two lines right, full width. */
-export function Row({ icon, title, detail, value, note, noteClass, onClick }: RowProps) {
+export function Row({ icon, title, detail, value, note, noteClass, onClick, expanded }: RowProps) {
   const body = (
     <>
       {icon}
@@ -39,7 +41,12 @@ export function Row({ icon, title, detail, value, note, noteClass, onClick }: Ro
     "flex min-h-15 w-full items-center gap-3 px-5 py-2 text-left leading-[1.35] tabular-nums"
   if (!onClick) return <div className={className}>{body}</div>
   return (
-    <button type="button" onClick={onClick} className={cn(className, "active:bg-(--nx-soft)")}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={expanded}
+      className={cn(className, "active:bg-(--nx-soft)")}
+    >
       {body}
     </button>
   )

@@ -1,5 +1,6 @@
 import { bn, BN_ZERO, homeDayIso } from "@/lib/config"
 import { computeFIFOLots } from "@/lib/pnl/fifo"
+import { computeHeldIncome } from "@/lib/pnl/heldIncome"
 import { ADD_TYPES, SUBTRACT_TYPES } from "@/lib/constants/transaction-types"
 import type { ExchangeRate, Snapshot, Transaction } from "@/types/database"
 import type { TimeRange } from "@/lib/performance"
@@ -20,6 +21,9 @@ export interface AssetHistoryPoint {
   /** FIFO cost basis of the lots still held on this date, USD. Attached by
    *  {@link attachCostBasis}; absent until then. */
   costBasisUsd?: number
+  /** The part of that cost basis that is in-kind income still held
+   *  (GLOSSARY.md#held-income), USD: cost basis − held income = paid cost. */
+  heldIncomeUsd?: number
   /** True when the position went flat (zero quantity) between the previous
    *  point and this one — the chart breaks its lines here rather than draw
    *  across a stretch the asset was not held. Set by {@link markFlatStretches}. */
@@ -91,13 +95,17 @@ export function attachCostBasis(
       byPlatform.set(tx.platform_id, list)
     }
     let cost = BN_ZERO
+    let heldIncome = BN_ZERO
     for (const txs of byPlatform.values()) {
       const { lots } = computeFIFOLots(txs, rates)
       for (const lot of lots) {
         cost = cost.plus(lot.amount.times(lot.unitPriceUsd))
       }
+      heldIncome = heldIncome.plus(
+        computeHeldIncome(lots, { hasNativeCost: false, fiat: false }).usd,
+      )
     }
-    return { ...p, costBasisUsd: cost.toNumber() }
+    return { ...p, costBasisUsd: cost.toNumber(), heldIncomeUsd: heldIncome.toNumber() }
   })
 }
 
