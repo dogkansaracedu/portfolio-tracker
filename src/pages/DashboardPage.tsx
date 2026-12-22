@@ -1,4 +1,4 @@
-import { Suspense } from "react"
+import { Suspense, useEffect } from "react"
 import { Link } from "react-router"
 import { useDashboard } from "@/hooks/useDashboard"
 import { usePnLSummary } from "@/hooks/usePnLSummary"
@@ -6,7 +6,7 @@ import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { OWNER_VIEW_COPY } from "@/lib/constants/ownerViewRoutes"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { DashboardHero, AllocationChart } from "@/components/charts/LazyChart"
+import { DashboardHero, AllocationChart } from "@/components/charts/dashboardCharts"
 import RouteSkeleton from "@/components/layout/RouteSkeleton"
 import PlatformBreakdown from "@/components/dashboard/PlatformBreakdown"
 import CurrencyBreakdown from "@/components/dashboard/CurrencyBreakdown"
@@ -90,6 +90,12 @@ export default function DashboardPage() {
   const { isHane, currentOwner, platforms: ownerPlatforms } = useOwnerScope()
   const householdPnl = usePnLSummary({ household: true, skip: isHane })
   const householdValueUsd = isHane ? pnl.totalValueUsd : householdPnl.totalValueUsd
+
+  // Fetch the chart code in parallel with the data, not after it.
+  useEffect(() => {
+    DashboardHero.preload()
+    AllocationChart.preload()
+  }, [])
 
   if (loading || pnl.loading || (!isHane && householdPnl.loading)) {
     return (
