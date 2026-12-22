@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.44.4] — 2026-12-23
+- **More shows the version** at its foot, so a phone can tell which one it runs.
+
 ## [0.44.3] — 2026-12-23
 - **Portfolio on a phone** shows each asset's price beside its name.
 - **Classes and places show their return in percent,** for today and for gain; so does the laptop's total.

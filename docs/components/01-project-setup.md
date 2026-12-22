@@ -62,7 +62,7 @@ Consumes: a signed-in/anonymous session signal and a sign-out action (owned by t
 
 What the user sees and can do:
 
-- **App shell (authenticated, shell screens):** laid out as in [Component 23](23-new-look.md). The foot of the side navigation carries a muted build stamp (`v<version> · <short revision>`), selectable for copying, with the full revision and build time on hover. On a phone the top bar names the screen, so no page repeats its own title there.
+- **App shell (authenticated, shell screens):** laid out as in [Component 23](23-new-look.md). The foot of the side navigation carries a muted build stamp (`v<version> · <short revision>`), selectable for copying, with the full revision and build time on hover; on a phone it is at the foot of More. On a phone the top bar names the screen, so no page repeats its own title there.
 - **Sign out** (More on a phone, the foot of the side navigation on a laptop) returns the user to `login`.
 - **Public screens:** `login` and `signup` render standalone, without the app shell.
 - **States:**

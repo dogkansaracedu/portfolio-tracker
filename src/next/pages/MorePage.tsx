@@ -5,6 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext"
 import { useAuth } from "@/hooks/useAuth"
 import { usePrices } from "@/hooks/usePrices"
 import { formatTimeAgo } from "@/lib/age"
+import { BUILD_LABEL } from "@/lib/constants/build-info"
 import { secondaryNavItems } from "@/lib/constants/navigation"
 import { TopBar } from "@/next/components/TopBar"
 import { cn } from "@/lib/utils"
@@ -46,6 +47,7 @@ export default function MorePage() {
           onClick={toggleTheme}
         />
         <Action icon={<LogOut />} label="Sign out" onClick={signOut} />
+        <p className="px-5 pt-4 text-[13px] text-(--nx-mut) select-all">{BUILD_LABEL}</p>
       </div>
     </>
   )
