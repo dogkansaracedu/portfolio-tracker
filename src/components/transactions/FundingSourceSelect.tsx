@@ -10,21 +10,13 @@ import {
 import { PlatformDot } from "@/components/common/PlatformDot"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
-import { isSettlementStablecoin } from "@/lib/constants/assets"
-import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
 import { formatAmount } from "@/lib/prices"
 import { bn } from "@/lib/config"
+import { fundingOptions, type FundingSource } from "@/lib/transactions/entry"
 
 import type { Asset, Platform } from "@/types/database"
 
 export const EXTERNAL_CASH_VALUE = "__external__"
-
-/** A buy's funding source: which platform's holding of which settlement
- *  asset (price-currency fiat, or a settlement stablecoin) gets debited. */
-export interface FundingSource {
-  platformId: string
-  assetId: string
-}
 
 const encode = (s: FundingSource) => `${s.platformId}::${s.assetId}`
 const decode = (v: string): FundingSource => {
@@ -71,15 +63,6 @@ export function FundingSourceSelect({
 }: Props) {
   const { holdings } = useHoldings()
   const { labelById } = usePlatformLabels()
-  const fiatAsset = assets.find(
-    (a) => a.category === "fiat" && a.ticker === priceCurrency,
-  )
-  // Settlement stablecoins are USD-pegged, so they can only fund USD-priced buys.
-  const stablecoinAssets =
-    priceCurrency === DEFAULT_CURRENCY
-      ? assets.filter((a) => isSettlementStablecoin(a))
-      : []
-
   const balanceFor = (assetId: string, platformId: string): string => {
     const h = holdings.find(
       (x) => x.asset_id === assetId && x.platform_id === platformId,
@@ -110,26 +93,21 @@ export function FundingSourceSelect({
   // truth (zero such rows in practice — guarded, not offered).
   const fiatOptions: Option[] = []
   const coinOptions: Option[] = []
-  if (platformId && fiatAsset) {
-    fiatOptions.push({
-      source: { platformId, assetId: fiatAsset.id },
-      ticker: priceCurrency,
-      category: fiatAsset.category,
-    })
-  }
-  if (platformId) {
-    for (const sc of stablecoinAssets) {
-      const editLens =
-        existingChildPlatformId === platformId && existingChildAssetId === sc.id
-      if (bn(balanceFor(sc.id, platformId)).gt(0) || editLens) {
-        coinOptions.push({
-          source: { platformId, assetId: sc.id },
-          ticker: sc.ticker,
-          category: sc.category,
-        })
-      }
-    }
-  }
+  const { fiat, coins } = fundingOptions({
+    assets,
+    holdings,
+    platformId,
+    priceCurrency,
+    keepAssetId:
+      existingChildPlatformId === platformId ? existingChildAssetId : null,
+  })
+  const optionOf = (a: Asset): Option => ({
+    source: { platformId, assetId: a.id },
+    ticker: a.ticker,
+    category: a.category,
+  })
+  if (fiat) fiatOptions.push(optionOf(fiat))
+  coinOptions.push(...coins.map(optionOf))
   if (
     existingChildPlatformId &&
     existingChildAssetId &&

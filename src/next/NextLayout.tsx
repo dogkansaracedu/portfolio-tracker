@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from "react"
+import { useCallback, useState, type ReactNode } from "react"
 import { Link, Outlet, useLocation } from "react-router"
 import { ArrowLeftRight, ChartPie, House, Menu, Plus } from "lucide-react"
 import { LazyAddTransactionModal } from "@/components/transactions/LazyAddTransactionModal"
@@ -9,6 +9,7 @@ import { usePlatforms } from "@/hooks/usePlatforms"
 import { useScrollRestore } from "@/hooks/useScrollRestore"
 import { matchesPath } from "@/lib/constants/navigation"
 import { AddSheetContext, type AddRequest } from "@/next/add/AddSheetContext"
+import { LazyAddSheet } from "@/next/add/LazyAddSheet"
 import { cn } from "@/lib/utils"
 import "@/next/next.css"
 
@@ -30,10 +31,23 @@ export default function NextLayout() {
   const { pathname } = useLocation()
   const mainRef = useScrollRestore()
 
+  const [add, setAdd] = useState<{ open: boolean; openId: number; request?: AddRequest }>({
+    open: false,
+    openId: 0,
+  })
   const openAdd = useCallback(
-    (request?: AddRequest) => openTransactionModal({ assetId: request?.assetId }),
-    [openTransactionModal],
+    (request?: AddRequest) => {
+      // Buying a currency needs its own price currency: the full form asks.
+      const asset = assets.find((a) => a.id === request?.assetId)
+      if (asset?.is_currency) {
+        openTransactionModal({ assetId: asset.id, type: request?.side })
+        return
+      }
+      setAdd((last) => ({ open: true, openId: last.openId + 1, request }))
+    },
+    [assets, openTransactionModal],
   )
+  const closeAdd = useCallback(() => setAdd((last) => ({ ...last, open: false })), [])
 
   // The asset screen ends in its own Sell | Buy bar.
   const showTabs = !matchesPath(pathname, "/assets")
@@ -46,6 +60,7 @@ export default function NextLayout() {
         </main>
         {showTabs && <TabBar active={tabOf(pathname)} onAdd={() => openAdd()} />}
       </div>
+      <LazyAddSheet {...add} onClose={closeAdd} />
       <LazyAddTransactionModal
         assets={assets}
         platforms={platforms}

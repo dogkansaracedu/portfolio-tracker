@@ -28,7 +28,7 @@ import { CalendarIcon, TriangleAlert } from "lucide-react"
 import { format } from "date-fns"
 import { TransactionTypeSelector } from "./TransactionTypeSelector"
 import { AssetSearchSelect } from "./AssetSearchSelect"
-import { FundingSourceSelect, type FundingSource } from "./FundingSourceSelect"
+import { FundingSourceSelect } from "./FundingSourceSelect"
 import { PlatformDot } from "@/components/common/PlatformDot"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { useTransactionModal } from "@/contexts/TransactionContext"
@@ -38,17 +38,18 @@ import { useHoldings } from "@/hooks/useHoldings"
 import { useAuth } from "@/hooks/useAuth"
 import { usePrices } from "@/hooks/usePrices"
 import { fetchLinkedChild } from "@/lib/queries/transactions"
+import { computeCashAmount } from "@/lib/cash"
+import { balanceEffect, type BalanceChange } from "@/lib/negative-balance"
 import {
-  buildChildRow,
-  computeCashAmount,
-  shouldCreateChild,
-  validateFundingCash,
-} from "@/lib/cash"
-import {
-  balanceEffect,
-  projectNegativeBalances,
-  type BalanceChange,
-} from "@/lib/negative-balance"
+  buildEntry,
+  canSettleInStablecoin,
+  defaultFundingSource,
+  exceedsBalance,
+  fundingShortfall,
+  localDayAsUtcMidnight,
+  projectEntryNegatives,
+  type FundingSource,
+} from "@/lib/transactions/entry"
 import {
   NEGATIVE_BALANCE_ALERT_CLASS,
   NEGATIVE_BALANCE_COPY,
@@ -69,10 +70,7 @@ import {
   TRANSFER_PAIR_FILTER_TYPE,
   type TransactionFilterType,
 } from "@/lib/constants/transaction-types"
-import {
-  FIAT_ASSET_CATEGORY,
-  isSettlementStablecoin,
-} from "@/lib/constants/assets"
+import { isSettlementStablecoin } from "@/lib/constants/assets"
 import {
   SUPPORTED_FIAT_CURRENCIES,
   DEFAULT_CURRENCY,
@@ -80,18 +78,6 @@ import {
 import { toast } from "sonner"
 import type { TransactionType, Asset, Platform } from "@/types/database"
 import { formatSettlementAmount } from "@/components/transactions/settlementAmount"
-
-// The date picker tracks a local-timezone Date. .toISOString() converts to
-// UTC, which can shift the calendar day backward (e.g. TR midnight on Jan 21
-// → 2026-01-20T21:00Z). Backend uses date.slice(0,10) for snapshots so the
-// recorded day must match the user's intent. This helper formats the
-// picker's local Y-M-D as UTC midnight, preserving the chosen day.
-function localDayAsUtcMidnight(d: Date): string {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, "0")
-  const day = String(d.getDate()).padStart(2, "0")
-  return `${y}-${m}-${day}T00:00:00Z`
-}
 
 /** Sentinel for the proceeds select's default "fiat cash" choice. */
 const CASH_PROCEEDS_VALUE = "__cash__"
@@ -299,7 +285,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
         cancelled = true
       }
     }
-    setTypeChoice(TRANSACTION_TYPES.BUY)
+    setTypeChoice(modalState.prefilledType ?? TRANSACTION_TYPES.BUY)
     setAssetId(modalState.prefilledAssetId ?? "")
     setPlatformId(modalState.prefilledPlatformId ?? "")
     setDate(new Date())
@@ -325,6 +311,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
     editing,
     modalState.prefilledAssetId,
     modalState.prefilledPlatformId,
+    modalState.prefilledType,
     assets,
   ])
 
@@ -341,37 +328,20 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
       setFundingError(null)
       return
     }
-    const fundingAsset = assets.find((a) => a.id === fundingSource.assetId)
-    if (!fundingAsset) {
-      setFundingError(null)
-      return
-    }
-    const fundingHolding = holdings.find(
-      (h) =>
-        h.asset_id === fundingSource.assetId &&
-        h.platform_id === fundingSource.platformId,
+    setFundingError(
+      fundingShortfall({
+        amount,
+        unitPrice,
+        priceCurrency,
+        fee,
+        feeCurrency,
+        assets,
+        holdings,
+        fundingSource,
+        fundingPlatformName: labelById(fundingSource.platformId, "platform"),
+        existingChild,
+      }),
     )
-    const cashOnFunding = String(fundingHolding?.balance ?? "0")
-    const fundingPlatformName = labelById(fundingSource.platformId, "platform")
-    const offset =
-      existingChild &&
-      existingChild.platformId === fundingSource.platformId &&
-      existingChild.assetId === fundingSource.assetId
-        ? existingChild.amount
-        : null
-    const err = validateFundingCash({
-      cashOnFunding,
-      totalCost: bn(amount).times(bn(unitPrice)).toNumber(),
-      fee: bn(fee).toNumber(),
-      feeCurrency: fee ? feeCurrency : null,
-      priceCurrency,
-      existingChildOffset: offset,
-      fundingPlatformName,
-      // A stablecoin funding balance is denominated in the coin, not the
-      // price currency (amounts stay 1:1 at the peg).
-      settlementTicker: fundingAsset.ticker,
-    })
-    setFundingError(err)
   }, [
     type,
     fundingSource,
@@ -394,21 +364,18 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
   useEffect(() => {
     if (isEdit || fundingTouched) return
     if (type !== TRANSACTION_TYPES.BUY || !platformId) return
-    const fiat = assets.find(
-      (a) => a.category === "fiat" && a.ticker === priceCurrency,
+    setFundingSource(
+      defaultFundingSource({
+        amount,
+        unitPrice,
+        priceCurrency,
+        fee,
+        feeCurrency,
+        assets,
+        holdings,
+        platformId,
+      }),
     )
-    if (!fiat) {
-      setFundingSource(null)
-      return
-    }
-    const cash = holdings.find(
-      (h) => h.asset_id === fiat.id && h.platform_id === platformId,
-    )
-    const needed = bn(amount).times(bn(unitPrice)).plus(
-      fee && feeCurrency === priceCurrency ? bn(fee) : 0,
-    )
-    const covers = needed.gt(0) && bn(cash?.balance ?? 0).gte(needed)
-    setFundingSource(covers ? { platformId, assetId: fiat.id } : null)
   }, [
     isEdit,
     fundingTouched,
@@ -596,7 +563,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
   // a strict check would falsely flag the very tx being edited as overdrawing.
   const isBalanceLimited = BALANCE_LIMITED_TYPES.has(type)
   const isOverBalance =
-    !isEdit && isBalanceLimited && parsedAmount.gt(selectedPlatformBalance)
+    !isEdit && exceedsBalance(type, amount, selectedPlatformBalance)
 
   // Max fills the amount only for sell/transfer_out — a fee equal to the whole
   // balance is never the intent, even though fee is balance-limited too.
@@ -623,6 +590,25 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
               ? VALIDATION_MESSAGES.overBalance
               : fundingError
 
+  const entry = {
+    type,
+    assetId,
+    platformId,
+    date,
+    amount,
+    unitPrice,
+    priceCurrency,
+    fee,
+    feeCurrency,
+    relatedAssetId,
+    // Editing must not sever an existing link (a transfer_in pointing at
+    // its transfer_out) — carry it through unchanged.
+    linkedTxId: editing?.linked_tx_id ?? null,
+    notes,
+    fundingSource,
+    proceedsAssetId,
+  }
+
   // Negative-balance heads-up (non-blocking): the legs this save books — the
   // row itself and its cash leg, built by the same cash-layer rule the save
   // uses — minus, on an edit, the legs it replaces, projected onto the
@@ -635,52 +621,22 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
   const pendingNegatives = (() => {
     if (!assetId || !platformId || !parsedAmount.gt(0)) return []
     if (isOverBalance || fundingError) return []
-    const changes: BalanceChange[] = [
-      { assetId, platformId, delta: balanceEffect(type, parsedAmount.toFixed()) },
-    ]
-    const fundingPlatformId = fundingSource?.platformId ?? null
-    const cashAssetId =
-      (type === TRANSACTION_TYPES.SELL ? proceedsAssetId : fundingSource?.assetId) ??
-      assets.find(
-        (a) => a.category === FIAT_ASSET_CATEGORY && a.ticker === priceCurrency,
-      )?.id
-    if (shouldCreateChild(type, fundingPlatformId) && cashAssetId && parsedPrice.gt(0)) {
-      const leg = buildChildRow({
-        parent: {
-          user_id: "",
-          platform_id: platformId,
-          type,
-          date: "",
-          total_cost: totalCost.toNumber(),
-          fee: parsedFee.toNumber(),
-          fee_currency: fee ? feeCurrency : null,
-          price_currency: priceCurrency,
-        },
-        parentId: "",
-        fundingPlatformId,
-        cashAssetId,
-      })
-      changes.push({
-        assetId: leg.asset_id,
-        platformId: leg.platform_id,
-        delta: balanceEffect(leg.type, leg.amount),
-      })
-    }
+    const replaced: BalanceChange[] = []
     if (isEdit && editing) {
-      changes.push({
+      replaced.push({
         assetId: editing.asset_id,
         platformId: editing.platform_id,
         delta: balanceEffect(editing.type, editing.amount).negated(),
       })
       if (originalCashLeg) {
-        changes.push({
+        replaced.push({
           assetId: originalCashLeg.assetId,
           platformId: originalCashLeg.platformId,
           delta: balanceEffect(originalCashLeg.type, originalCashLeg.amount).negated(),
         })
       }
     }
-    return projectNegativeBalances(holdings, changes).map((n) => {
+    return projectEntryNegatives(entry, holdings, assets, replaced).map((n) => {
       const asset = assets.find((a) => a.id === n.assetId)
       const ticker = asset?.ticker ?? ""
       const platformName = labelById(n.platformId, "")
@@ -703,34 +659,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
     setSubmitting(true)
 
     try {
-      const payload = {
-        asset_id: assetId,
-        platform_id: platformId,
-        type,
-        date: localDayAsUtcMidnight(date),
-        amount: parsedAmount.toNumber(),
-        unit_price: parsedPrice.toNumber(),
-        price_currency: priceCurrency,
-        total_cost: totalCost.toNumber(),
-        fee: parsedFee.toNumber(),
-        fee_currency: fee ? feeCurrency : null,
-        related_asset_id:
-          (type === "dividend" || type === "interest") && relatedAssetId
-            ? relatedAssetId
-            : null,
-        // Editing must not sever an existing link (a transfer_in pointing at
-        // its transfer_out) — carry it through unchanged.
-        linked_tx_id: isEdit ? (editing?.linked_tx_id ?? null) : null,
-        notes: notes || null,
-      }
-
-      // Which asset the cash leg sits on: a sell follows the proceeds choice,
-      // a buy follows the funding source; null = the price-currency fiat row.
-      const settlementAssetId =
-        type === TRANSACTION_TYPES.SELL
-          ? proceedsAssetId
-          : (fundingSource?.assetId ?? null)
-      const fundingPlatformId = fundingSource?.platformId ?? null
+      const { payload, options } = buildEntry(entry)
 
       if (isEdit && editing) {
         await editTransaction(
@@ -738,18 +667,14 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
           payload,
           { assetId: editing.asset_id, platformId: editing.platform_id },
           {
-            fundingPlatformId,
-            settlementAssetId,
+            ...options,
             transferDestPlatformId:
               editingTransferPair && destPlatformId ? destPlatformId : undefined,
           },
         )
         toast.success("Transaction updated")
       } else {
-        const created = await addTransaction(payload, {
-          fundingPlatformId,
-          settlementAssetId,
-        })
+        const created = await addTransaction(payload, options)
 
         // For transfer_out, create the matching transfer_in on the destination
         // platform, linked to its parent (linked_tx_id) so the pair renders as
@@ -1142,8 +1067,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
             priceCurrency === DEFAULT_CURRENCY &&
             settlementCoins.length > 0 &&
             (proceedsAssetId !== null ||
-              (selectedAsset?.category === "crypto" &&
-                !isSettlementStablecoin(selectedAsset))) && (
+              canSettleInStablecoin(selectedAsset, priceCurrency)) && (
               <div className="space-y-2">
                 <Label>Proceeds credited as</Label>
                 <Select
