@@ -1,5 +1,6 @@
 import BigNumber from "bignumber.js"
 import { bn, BN_ZERO, BN_HUNDRED, homeDayIso } from "@/lib/config"
+import { priceKey } from "@/lib/priceId"
 import { supabase } from "@/lib/supabase"
 import { fetchAllPages } from "@/lib/queries/fetchAllPages"
 import { dropStaleIntraday, type LedgerWrite } from "@/lib/dashboard/intraday"
@@ -123,7 +124,7 @@ export function buildSnapshotInsert(
     // price_cache is keyed by price_id, not the display ticker. Keying by
     // bare ticker zeroed every price_id≠ticker holding (BIST/crypto/gold)
     // and tripped the unpriced guard, so the client snapshot never wrote.
-    const price = prices[h.assets.price_id ?? h.assets.ticker]
+    const price = prices[priceKey(h.assets)]
     const priceUsd = bn(price?.price_usd)
     const priceTry = price?.price_try != null
       ? bn(price.price_try)

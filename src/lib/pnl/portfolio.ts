@@ -5,6 +5,7 @@ import { computeUnrealizedPnL } from "@/lib/pnl/unrealized"
 import { computeIncomeUsd } from "@/lib/pnl/income"
 import { computeHeldIncome } from "@/lib/pnl/heldIncome"
 import { computeCurrentInvestedUsd } from "@/lib/performance"
+import { priceKey } from "@/lib/priceId"
 import type {
   Transaction,
   PriceCache,
@@ -110,8 +111,8 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
     const ticker = h.assets.ticker
     const category = h.assets.category
     const platformName = h.platforms.name
-    const priceKey = h.assets.price_id ?? ticker
-    const livePrice = prices[priceKey]?.price_usd ?? 0
+    const cacheKey = priceKey(h.assets)
+    const livePrice = prices[cacheKey]?.price_usd ?? 0
     const key = `${h.asset_id}|${h.platform_id}`
     const snapshotKey = `${ticker}|${platformName}`
     const snapshotPriceUsd =
@@ -200,7 +201,7 @@ export function computePortfolioPnL(input: PortfolioPnLInput): PortfolioPnL {
       nativeCurrency &&
       costBasisNative !== null
     ) {
-      const pc = prices[priceKey]
+      const pc = prices[cacheKey]
       // Uses the live price-cache (price_try/price_usd), not the snapshot price
       // used for the gross value above — an accepted minor divergence.
       const nativeUnitPrice =

@@ -3,6 +3,7 @@ import { TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { priceKey } from "@/lib/priceId";
 import { formatCurrency } from "@/lib/prices";
 import { assetNativeCurrency } from "@/lib/constants/assets";
 import {
@@ -29,7 +30,7 @@ interface AssetRowProps {
 /** The price a row/card shows, and its optional USD equivalent. One derivation
  *  for both layouts. */
 function derivePrice(asset: Asset, prices: Record<string, PriceCache>) {
-  const price = prices[asset.price_id ?? asset.ticker];
+  const price = prices[priceKey(asset)];
   // Native currency comes from what the asset IS (its category/ticker), not
   // from which price_cache columns are filled — the edge function back-fills
   // both price_usd and price_try for every asset.

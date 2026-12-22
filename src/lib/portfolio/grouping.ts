@@ -8,6 +8,7 @@ import {
   type DailyReturn,
 } from "@/lib/pnl/daily"
 import { computePositionGain } from "@/lib/pnl/heldIncome"
+import { priceKey } from "@/lib/priceId"
 import type {
   Asset,
   ExchangeRate,
@@ -218,7 +219,7 @@ export function enrichAsset(
     totalValue,
   } = ctx
 
-  const livePrice: PriceCache | undefined = prices[asset.price_id ?? asset.ticker]
+  const livePrice: PriceCache | undefined = prices[priceKey(asset)]
   const liveBnPriceUsd = bn(livePrice?.price_usd)
 
   const assetHoldings = holdingsByAsset.get(asset.id) ?? []

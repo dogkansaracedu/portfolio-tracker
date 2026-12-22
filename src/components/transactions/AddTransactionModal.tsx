@@ -56,6 +56,7 @@ import {
   holdingName,
 } from "@/lib/constants/balance"
 import { formatAmount } from "@/lib/prices"
+import { prefillPrice } from "@/lib/transactions/prefillPrice"
 import { cn } from "@/lib/utils"
 import { computeTransferCostBasis } from "@/lib/pnl/fifo"
 import { COST_BASIS_LABEL } from "@/lib/constants/returns"
@@ -70,7 +71,6 @@ import {
 } from "@/lib/constants/transaction-types"
 import {
   FIAT_ASSET_CATEGORY,
-  assetNativeCurrency,
   isSettlementStablecoin,
 } from "@/lib/constants/assets"
 import {
@@ -558,16 +558,11 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
     if (type === "transfer_out") return
     if (isEdit) return // never overwrite an existing tx's price
     if (lastPrefilledTickerRef.current === selectedAsset.ticker) return
-    const cached = prices[selectedAsset.ticker]?.price_usd
-    if (cached && cached > 0) {
-      // Cached figure is price_usd, so the currency must stay USD to match it.
-      setUnitPrice(String(cached))
-      setPriceCurrency("USD")
-    } else {
-      // No cached price: default the currency to the asset's native currency
-      // (BIST→TRY, gram gold→TRY, US/crypto→USD). Still user-editable.
-      setPriceCurrency(assetNativeCurrency(selectedAsset))
-    }
+    // The currency is the asset's native one with or without a cached price
+    // (BIST→TRY, gram gold→TRY, US/crypto→USD). Still user-editable.
+    const { unitPrice: cached, currency } = prefillPrice(selectedAsset, prices)
+    if (cached != null) setUnitPrice(String(cached))
+    setPriceCurrency(currency)
     lastPrefilledTickerRef.current = selectedAsset.ticker
   }, [selectedAsset, type, prices, isEdit])
 
