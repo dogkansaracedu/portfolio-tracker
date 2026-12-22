@@ -11,6 +11,7 @@ const MINUS = "−"
 const WHOLE_FROM = 100
 /** Below half a cent (or half the last digit) a figure is flat, not a gain. */
 const FLAT = 0.005
+export const isFlat = (value: number) => Math.abs(value) < FLAT
 
 const signOf = (value: number, signed: boolean) =>
   value < 0 ? MINUS : signed && value > 0 ? "+" : ""
@@ -22,7 +23,7 @@ export function formatNative(
 ): string {
   const { symbol, locale, decimals } = CURRENCY_CONFIG[currency]
   const abs = Math.abs(value)
-  const flat = abs < FLAT
+  const flat = isFlat(value)
   const digits = flat || abs >= WHOLE_FROM ? 0 : decimals
   const text = new Intl.NumberFormat(locale, {
     minimumFractionDigits: digits,
@@ -55,6 +56,6 @@ export function formatShare(pct: number): string {
 }
 
 export function toneClass(value: number): string {
-  if (Math.abs(value) < FLAT) return "text-(--nx-mut)"
+  if (isFlat(value)) return "text-(--nx-mut)"
   return value > 0 ? "text-(--nx-up)" : "text-(--nx-down)"
 }

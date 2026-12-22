@@ -25,7 +25,7 @@ export interface AllocationNode {
  *  split by currency underneath. Single source for that rule. */
 const FIAT_ALLOCATION_KEY = "fiat"
 
-function isFiatAllocation(asset: Asset): boolean {
+export function isFiatAllocation(asset: Pick<Asset, "category" | "ticker">): boolean {
   return (
     asset.category === "fiat" || asset.category === "fund" || isStablecoin(asset)
   )

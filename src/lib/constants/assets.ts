@@ -66,6 +66,9 @@ export const DEFAULT_PRICE_SOURCE: Record<AssetCategoryValue, PriceSourceValue> 
  *  (PAXG, XAUT, …) is priced from its Yahoo `*-USD` symbol and stays USD-native. */
 export const PHYSICAL_GOLD_TICKER = "XAU_GRAM"
 
+/** Gold tokens, whichever category they were added under. */
+export const GOLD_TOKEN_TICKERS = new Set(["XAUT", "PAXG"])
+
 /** USD-pegged stablecoins are tracked as `crypto` but are economically USD cash.
  *  Like funds nest under their fiat, these nest under the USD row in the
  *  portfolio's currency view. Curated set — add new USD pegs here. */
