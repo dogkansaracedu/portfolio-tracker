@@ -300,6 +300,7 @@ export function useTransactions(filters?: TransactionFilters) {
     } finally {
       setLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass a new `filters` object each render; its fields are the real inputs
   }, [user, filters?.assetId, filters?.platformId, filters?.type, filters?.dateFrom, filters?.dateTo])
 
   // Re-fetch on filter changes AND whenever any consumer bumps txVersion.

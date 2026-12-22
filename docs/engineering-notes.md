@@ -191,8 +191,6 @@ unreachable.
 - **Retirement TRY figures:** future values are shown at today's live `usd_try`,
   and the Compare tab's tax brackets use a hardcoded TL/USD rate
   (`src/lib/retirement/tax/constants.ts`) that the UI cannot edit.
-- **`react-refresh/only-export-components` fails on every context file** by
-  convention; it is not a regression.
 
 ## Where the build falls short of the spec
 

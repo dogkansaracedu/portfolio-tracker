@@ -27,7 +27,7 @@ Deno.test("mcp end to end", async () => {
   await admin.from("app_admins").insert({ user_id: userId })
 
   // Book: a platform with USD cash, and a catalog asset.
-  const { data: platform } = await admin.from("platforms").insert({ user_id: userId, name: "Midas" }).select().single()
+  await admin.from("platforms").insert({ user_id: userId, name: "Midas" }).select().single()
   // The bulk-import RPC books cash legs on the caller's own fiat asset row.
   let { data: usd } = await admin.from("assets").select("id").eq("category", "fiat").eq("ticker", "USD").maybeSingle()
   if (usd) await admin.from("assets").update({ user_id: userId }).eq("id", usd.id)
@@ -39,7 +39,7 @@ Deno.test("mcp end to end", async () => {
       .single())
   }
   const ticker = `E2E${Date.now() % 100000}`
-  const { data: stock } = await admin
+  await admin
     .from("assets")
     .insert({ user_id: userId, ticker, name: "E2E Corp", category: "stock_us" })
     .select()

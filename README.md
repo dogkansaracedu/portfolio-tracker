@@ -151,7 +151,7 @@ vercel deploy --prod --yes
 Push to `main` — the GitHub integrations deploy the frontend (Vercel) and apply migrations (Supabase) automatically. Manual fallbacks:
 
 ```bash
-npm run deploy            # frontend: = npm run build && vercel --prod
+npm run deploy            # frontend: test + lint + build, then vercel --prod
 supabase db push          # migrations (normally auto-applied on push)
 ```
 
