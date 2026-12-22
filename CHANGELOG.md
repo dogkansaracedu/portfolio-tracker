@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.44.5] — 2026-12-23
+- **Pulling down refreshes again** on a phone; the new look had switched it off.
+
 ## [0.44.4] — 2026-12-23
 - **More shows the version** at its foot, so a phone can tell which one it runs.
 

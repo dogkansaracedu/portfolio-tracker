@@ -87,7 +87,9 @@ export default function NextLayout() {
     <AddSheetContext.Provider value={openAdd}>
       <div className="nx flex h-dvh flex-col overflow-hidden bg-background lg:flex-row">
         {desktop && <SideNav onAdd={() => openAdd()} onSearch={openPalette} />}
-        <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto overscroll-contain">
+        {/* On a phone the scroll must chain to the page: containing it turns off the
+            browser's own pull-to-refresh. */}
+        <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto lg:overscroll-contain">
           {/* With the 20 px text padding every screen has, 32 px on a laptop. No
               fixed height: a sticky top bar leaves with the box around it. */}
           <div className="contents lg:mx-auto lg:block lg:max-w-[1440px] lg:px-3">

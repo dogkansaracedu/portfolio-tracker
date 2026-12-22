@@ -15,6 +15,8 @@ screen are in its own component ([Home](07-dashboard.md), [Portfolio](08-portfol
 
 - A tab bar: Home, Portfolio, Add, Activity, More. An asset's page replaces it with Sell and
   Buy. More lists the other pages, the Glossary, refresh prices, theme and sign out.
+- Pulling down at the top of a page reloads the app, prices included: the browser's own
+  gesture.
 - Hide amounts is in Home's top bar, and so is the [owner view](22-owners.md#selector). The
   currency switch is in the top bar of every screen but Activity, Glossary and More.
 - Watchlist, retirement, budget, campaigns, foreign income, vehicle, settings and admin
