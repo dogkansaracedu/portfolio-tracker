@@ -1,5 +1,4 @@
 import { useDisplayCurrency } from "@/contexts/DisplayContext"
-import { useTransactionModal } from "@/contexts/TransactionContext"
 import { useTransactionRowDisplay } from "@/hooks/useTransactionRowDisplay"
 import { TRANSACTION_TYPE_DISPLAY, TRANSFER_PAIR_DISPLAY } from "@/lib/constants/transaction-types"
 import type { TransactionWithDetails } from "@/lib/queries/transactions"
@@ -7,12 +6,13 @@ import { signedTotal } from "@/next/activity/activityModel"
 import { formatPrice, MISSING } from "@/next/lib/format"
 import { formatQuantity } from "@/next/lib/formatQuantity"
 import { tickerLabel } from "@/next/lib/tickerLabel"
+import { useEditTransaction } from "@/next/lib/useEditTransaction"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 
 /** What one transaction shows, as a phone row or a table row. */
 export function useActivityRow(tx: TransactionWithDetails, child: TransactionWithDetails | null) {
   const { currency } = useDisplayCurrency()
-  const { openTransactionModal } = useTransactionModal()
+  const edit = useEditTransaction()
   const { native, hide } = useNextMoney()
   const { route, labelById, display } = useTransactionRowDisplay({
     transaction: tx,
@@ -39,6 +39,6 @@ export function useActivityRow(tx: TransactionWithDetails, child: TransactionWit
     total: route
       ? cash ? native(Math.abs(total), nativeCurrency) : MISSING
       : total === 0 ? MISSING : native(total, nativeCurrency, true),
-    edit: () => openTransactionModal({ edit: tx }),
+    edit: () => edit(tx),
   }
 }

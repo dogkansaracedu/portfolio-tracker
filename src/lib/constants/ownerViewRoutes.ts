@@ -11,6 +11,7 @@ export const OWNER_VIEW_ROUTES = [
   "/portfolio",
   "/assets",
   "/transactions",
+  "/performance",
   "/foreign-income",
 ] as const
 

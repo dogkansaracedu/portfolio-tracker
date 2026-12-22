@@ -51,11 +51,18 @@ describe("parseTrade", () => {
 })
 
 describe("find", () => {
-  const trades = (side: string) => [thyao, gold].map((a) => ({ ...a, title: `${side} ${a.title}` }))
+  const trades = (side: string) => [thyao, gold].map((a) => ({ ...a, side }))
+  const found = (query: string) =>
+    find<{ title: string; words?: string; side?: string }>(query, all, trades)
+      .map((i) => [i.side, i.title].filter(Boolean).join(" "))
   it("leads with the trade once an asset is named", () => {
-    expect(titles(find("sat thy", all, trades))).toEqual(["sell THYAO"])
+    expect(found("sat thy")).toEqual(["sell THYAO"])
   })
   it("leads with names while the verb stands alone", () => {
-    expect(titles(find("al", all, trades))).toEqual(["Gold", "buy THYAO", "buy Gold"])
+    expect(found("al")).toEqual(["Gold", "buy THYAO", "buy Gold"])
+  })
+  it("puts the exact ticker above one that starts with it", () => {
+    const usd = [{ title: "USDT" }, { title: "USD" }]
+    expect(titles(find("sell usd", [], () => usd))).toEqual(["USD", "USDT"])
   })
 })

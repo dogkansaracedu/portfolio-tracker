@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { followsOwnerView } from "@/lib/constants/ownerViewRoutes"
 
 describe("followsOwnerView", () => {
-  it.each(["/", "/portfolio", "/assets/abc", "/transactions", "/foreign-income"])(
+  it.each(["/", "/portfolio", "/assets/abc", "/transactions", "/performance", "/foreign-income"])(
     "%s follows the owner view",
     (path) => expect(followsOwnerView(path)).toBe(true),
   )

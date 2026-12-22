@@ -70,6 +70,9 @@ const VIEW_TITLE: Record<Exclude<View, "amount">, string> = {
   proceeds: "Proceeds",
 }
 
+/** Enter does nothing for this long after the step opens, unless something is typed. */
+const SETTLE_MS = 600
+
 const CASH = "Cash"
 const EXTERNAL = "External"
 
@@ -245,6 +248,12 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
   const confirm = view === "amount" ? submit : finishDraft
 
   const rootRef = useRef<HTMLDivElement>(null)
+  // The Enter that picked the asset, pressed twice, must not save a repeated buy.
+  const settled = useRef(false)
+  useEffect(() => {
+    const timer = setTimeout(() => { settled.current = true }, SETTLE_MS)
+    return () => clearTimeout(timer)
+  }, [])
   useEffect(() => {
     rootRef.current?.focus()
   }, [view])
@@ -257,10 +266,11 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
       e.preventDefault()
       // From a chip back to the figure, so Enter saves rather than presses it.
       rootRef.current?.focus()
+      settled.current = true
       typeKey(key)
     } else if (e.key === "Enter" && !e.repeat && !(e.target as HTMLElement).closest("button")) {
       e.preventDefault()
-      void confirm()
+      if (settled.current) void confirm()
     }
   }
 

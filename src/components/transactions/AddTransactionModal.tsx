@@ -32,6 +32,7 @@ import { FundingSourceSelect } from "./FundingSourceSelect"
 import { PlatformDot } from "@/components/common/PlatformDot"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { useTransactionModal } from "@/contexts/TransactionContext"
+import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { DeleteTransactionDialog } from "@/components/transactions/TransactionRowShared"
 import { useTransactionMutations } from "@/hooks/useTransactions"
@@ -108,6 +109,7 @@ interface Props {
 export function AddTransactionModal({ assets, platforms, onSuccess, canDelete }: Props) {
   const { user } = useAuth()
   const { modalState, closeTransactionModal } = useTransactionModal()
+  const { platforms: scopedPlatforms } = useOwnerScope()
   const { addTransaction, editTransaction } = useTransactionMutations()
   const { holdings, getTotalBalance, getHoldingsForAsset } = useHoldings()
   const { transactions, rates } = useTransactionData()
@@ -551,8 +553,11 @@ export function AddTransactionModal({ assets, platforms, onSuccess, canDelete }:
   useEffect(() => {
     if (isEdit || !assetId || platformId) return
     const held = getHoldingsForAsset(assetId).filter((h) => bn(h.balance).gt(0))
-    if (held.length === 1) setPlatformId(held[0].platform_id)
-  }, [isEdit, assetId, platformId, getHoldingsForAsset])
+    // In an owner's view another owner's place is no default.
+    if (held.length === 1 && scopedPlatforms.some((p) => p.id === held[0].platform_id)) {
+      setPlatformId(held[0].platform_id)
+    }
+  }, [isEdit, assetId, platformId, getHoldingsForAsset, scopedPlatforms])
 
   // Get the balance for the selected asset on the selected platform
   const holdingsForAsset = assetId ? getHoldingsForAsset(assetId) : []

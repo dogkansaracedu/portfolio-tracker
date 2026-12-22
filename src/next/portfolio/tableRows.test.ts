@@ -31,6 +31,15 @@ describe("portfolio table", () => {
     expect(listed({ key: "gain", desc: true })).toEqual([[undefined, "VOO", "TP2", "AAPL"]])
   })
 
+  it("sorts lira unit costs by the lira paid, not by the dollars of the day", () => {
+    const lira = { nativeCurrency: "TRY", currentPriceUsd: 5, currentPriceTry: 200 } as const
+    const rows = [{ assets: [
+      asset("OLD", "stock_bist", 1, { ...lira, paidCostNative: 100, paidCostUsd: 5 }),
+      asset("NEW", "stock_bist", 1, { ...lira, paidCostNative: 120, paidCostUsd: 3 }),
+    ] }] as AssetGroup[]
+    expect(tableGroups(rows, "", { key: "cost", desc: true })[0].rows.map((r) => r.ticker)).toEqual(["NEW", "OLD"])
+  })
+
   it("sorts what the search left", () => {
     expect(listed({ key: "asset", desc: false }, "a")).toEqual([[undefined, "AAPL"]])
     expect(listed({ key: "today", desc: true }, "zzz")).toEqual([])

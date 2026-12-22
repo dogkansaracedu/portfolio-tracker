@@ -19,11 +19,22 @@ export const DEFAULT_SORT: Sort = { key: "value", desc: true }
 export const nextSort = (sort: Sort, key: SortKey): Sort =>
   sort.key === key ? { key, desc: !sort.desc } : { key, desc: key !== "asset" }
 
+/** The unit cost as the column shows it. One written in lira is compared at
+ *  today's rate: at the rates it was paid at, ₺100 could come above ₺120. */
+function unitCostUsd(a: EnrichedAsset): number {
+  if (a.totalBalance <= 0) return 0
+  const inLira = a.category !== "fiat" && a.nativeCurrency === "TRY" && a.paidCostNative !== null
+  const cost = inLira && a.currentPriceTry > 0
+    ? bn(a.paidCostNative!).times(a.currentPriceUsd).div(a.currentPriceTry)
+    : bn(a.paidCostUsd)
+  return cost.div(a.totalBalance).toNumber()
+}
+
 /** Amounts in USD, whatever they are shown in. */
 const SORT_BY: Record<Exclude<SortKey, "asset">, (a: EnrichedAsset) => number> = {
   quantity: (a) => a.totalBalance,
   price: (a) => a.currentPriceUsd,
-  cost: (a) => rowFigures(a, "total", true, "USD").costUsdPerUnit ?? 0,
+  cost: unitCostUsd,
   value: (a) => a.currentValueUsd,
   share: (a) => a.allocationPct,
   today: (a) => a.dailyReturnUsd,

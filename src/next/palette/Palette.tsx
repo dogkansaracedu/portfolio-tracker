@@ -15,7 +15,7 @@ import { usePrices } from "@/hooks/usePrices"
 import { formatTimeAgo } from "@/lib/age"
 import { CURRENCY_SYMBOLS } from "@/lib/constants/currencies"
 import { HANE_LABEL, HANE_VIEW } from "@/lib/constants/owners"
-import { OWNER_VIEW_SELECTOR_LABEL } from "@/lib/constants/ownerViewRoutes"
+import { followsOwnerView, OWNER_VIEW_SELECTOR_LABEL } from "@/lib/constants/ownerViewRoutes"
 import { TRANSACTION_TYPE_DISPLAY } from "@/lib/constants/transaction-types"
 import { LOOK_COPY, setLook } from "@/lib/look"
 import { rowFigures } from "@/lib/portfolio/row-figures"
@@ -43,6 +43,8 @@ interface Props {
 
 interface Item extends Findable {
   id: string
+  /** Shown instead of the title, which is what the search reads. */
+  label?: string
   icon: ReactNode
   detail?: string
   /** On the right: what a held asset is worth and did today, or its keys. */
@@ -161,7 +163,7 @@ function Finder({ inputRef, onClose, onAdd }: {
               )}
             >
               {item.icon}
-              <span className="shrink-0 font-[550]">{item.title}</span>
+              <span className="shrink-0 font-[550]">{item.label ?? item.title}</span>
               <span className="min-w-0 flex-1 truncate text-sm text-(--nx-mut)">{item.detail}</span>
               {item.right}
             </div>
@@ -239,9 +241,8 @@ function useItems(onClose: () => void, onAdd: (request?: AddRequest) => void) {
       return {
         ...name,
         id: `${side}-${asset.id}`,
-        title: `${TRANSACTION_TYPE_DISPLAY[side].label} ${name.title}`,
         // The asset's own name is what is looked for, not the verb.
-        words: `${name.title} ${name.words}`,
+        label: `${TRANSACTION_TYPE_DISPLAY[side].label} ${name.title}`,
         run: () => onAdd({ assetId: asset.id, side }),
       }
     })
@@ -297,7 +298,7 @@ function useItems(onClose: () => void, onAdd: (request?: AddRequest) => void) {
       icon: <RefreshCw />,
       run: act(refreshPrices),
     },
-    ...(hasOwnerViews ? [{ id: HANE_VIEW, name: HANE_LABEL }, ...owners] : [])
+    ...(hasOwnerViews && followsOwnerView(pathname) ? [{ id: HANE_VIEW, name: HANE_LABEL }, ...owners] : [])
       .filter(({ id }) => id !== view)
       .map(({ id, name }) => ({
         id: `owner-${id}`,

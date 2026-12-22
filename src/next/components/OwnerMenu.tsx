@@ -1,7 +1,8 @@
+import { useLocation } from "react-router"
 import { ChevronDown } from "lucide-react"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { HANE_LABEL, HANE_VIEW } from "@/lib/constants/owners"
-import { OWNER_VIEW_SELECTOR_LABEL } from "@/lib/constants/ownerViewRoutes"
+import { followsOwnerView, OWNER_VIEW_SELECTOR_LABEL } from "@/lib/constants/ownerViewRoutes"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,10 +11,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-/** The owner view as the screen's title. Plain text with fewer than two owners. */
+/** The owner view as the screen's title. Plain text with fewer than two owners,
+ *  and on a page that shows the household whatever the view. */
 export function OwnerMenu({ fallback }: { fallback: string }) {
+  const { pathname } = useLocation()
   const { hasOwnerViews, owners, view, setView, currentOwner } = useOwnerScope()
   if (!hasOwnerViews) return <h1 className="truncate text-lg font-semibold">{fallback}</h1>
+
+  if (!followsOwnerView(pathname)) return <p className="truncate text-lg font-semibold">{HANE_LABEL}</p>
 
   const name = currentOwner?.name ?? HANE_LABEL
   return (

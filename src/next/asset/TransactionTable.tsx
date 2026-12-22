@@ -1,12 +1,12 @@
 import type { ReactNode } from "react"
 import { useNavigate } from "react-router"
 import { formatTxDate } from "@/components/transactions/transactionRowModel"
-import { useTransactionModal } from "@/contexts/TransactionContext"
 import { BULK_ADD_ROUTE } from "@/lib/constants/app"
 import type { TransactionWithDetails } from "@/lib/queries/transactions"
 import type { Asset } from "@/types/database"
 import { useTransactionText } from "@/next/asset/useTransactionText"
 import { MISSING } from "@/next/lib/format"
+import { useEditTransaction } from "@/next/lib/useEditTransaction"
 import { cn } from "@/lib/utils"
 
 /** The laptop's list: one line per transaction. Cash counts in its own amount,
@@ -16,7 +16,7 @@ export function TransactionTable({ transactions, asset }: {
   asset: Asset
 }) {
   const navigate = useNavigate()
-  const { openTransactionModal } = useTransactionModal()
+  const edit = useEditTransaction()
   const textOf = useTransactionText()
   const cash = asset.is_currency
   if (transactions.length === 0) return null
@@ -52,7 +52,7 @@ export function TransactionTable({ transactions, asset }: {
                 // keyboard's order; its click is the row's own.
                 <tr
                   key={tx.id}
-                  onClick={() => openTransactionModal({ edit: tx })}
+                  onClick={() => edit(tx)}
                   className="cursor-pointer border-b border-(--nx-line) last:border-0 hover:bg-(--nx-soft) has-focus-visible:bg-(--nx-soft)"
                 >
                   <Cell>

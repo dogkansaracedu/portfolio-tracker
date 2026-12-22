@@ -62,6 +62,8 @@ export default function NextLayout() {
     open: false,
     opener: null,
   })
+  // A phone has no palette: one left open must not come back with the width.
+  if (!desktop && palette.open) setPalette({ open: false, opener: null })
   const openPalette = () => setPalette({ open: true, opener: document.activeElement })
   const closePalette = () => setPalette((last) => ({ ...last, open: false }))
   useShortcuts({ enabled: desktop, onAdd: openAdd, onPalette: openPalette })
