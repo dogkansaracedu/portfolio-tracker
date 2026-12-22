@@ -181,7 +181,7 @@ export interface AssetPriceSource {
   asset_id: string;
   priority: number;
   source: PriceSourceKind;
-  /** The source's own id for the asset (`btc`, `brk.b`, `BTC-USD`, `TP2`). */
+  /** The source's own id for the asset (`btc`, `brk.b`, `BTC-USD`, `AFT`). */
   symbol: string;
   last_ok_at: string | null;
   last_error: string | null;

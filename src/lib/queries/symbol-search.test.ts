@@ -53,7 +53,7 @@ describe("yahooCandidates", () => {
 
 describe("isTefasCode", () => {
   it("accepts three letters/digits only", () => {
-    expect(isTefasCode("TP2")).toBe(true)
+    expect(isTefasCode("AFT")).toBe(true)
     expect(isTefasCode("AFT")).toBe(true)
     expect(isTefasCode("AAPL")).toBe(false)
   })

@@ -64,7 +64,7 @@ export function yahooCandidates(q: string): string[] {
   return out
 }
 
-/** TEFAS fund codes are three letters/digits (TP2, TI1, AFT). */
+/** TEFAS fund codes are three letters/digits (TI1, AFT). */
 export function isTefasCode(q: string): boolean {
   return /^[A-Z0-9]{3}$/.test(q)
 }

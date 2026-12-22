@@ -56,8 +56,8 @@ describe("watchItemFromAsset", () => {
       watchItemFromAsset({ ...base, ticker: "BTC", category: "crypto", price_id: "BTC-USD" }),
     ).toEqual({ ticker: "BTC", name: "N", price_id: "BTC-USD", currency: "USD" })
     expect(
-      watchItemFromAsset({ ...base, ticker: "TP2", category: "fund", price_id: null }),
-    ).toEqual({ ticker: "TP2", name: "N", price_id: "TP2", currency: "TRY" })
+      watchItemFromAsset({ ...base, ticker: "AFT", category: "fund", price_id: null }),
+    ).toEqual({ ticker: "AFT", name: "N", price_id: "AFT", currency: "TRY" })
     expect(
       watchItemFromAsset({ ...base, ticker: "THYAO", category: "stock_bist", price_id: "THYAO.IS" })
         .currency,

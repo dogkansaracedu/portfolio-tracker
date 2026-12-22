@@ -111,7 +111,7 @@ class WidgetStore private constructor(private val appContext: Context) {
                 WatchItem("USDTRY", "USD/TRY", 50.382, "TRY", 2.04, asOf),
                 WatchItem("AAPL", "Apple Inc.", 231.45, "USD", -0.85, asOf),
                 WatchItem("ASELS", "Aselsan", 182.4, "TRY", null, asOf),
-                WatchItem("TP2", "Tera Portföy Para Piyasası", 1.94817, "TRY", 0.11, asOf, stale = true),
+                WatchItem("AFT", "Sample fund", 1.94817, "TRY", 0.11, asOf, stale = true),
             ),
         )
         return CacheState(payload = payload, fetchedAt = now, attemptedAt = now, demo = true).withSession()

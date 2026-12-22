@@ -67,7 +67,7 @@ describe("baselinePrices", () => {
 describe("quoteCurrency", () => {
   it("shows TRY natives in TRY and everything else in USD", () => {
     expect(quoteCurrency({ category: "stock_bist", ticker: "THYAO" })).toBe("TRY")
-    expect(quoteCurrency({ category: "fund", ticker: "TP2" })).toBe("TRY")
+    expect(quoteCurrency({ category: "fund", ticker: "AFT" })).toBe("TRY")
     expect(quoteCurrency({ category: "gold", ticker: "XAU_GRAM" })).toBe("TRY")
     expect(quoteCurrency({ category: "gold", ticker: "PAXG" })).toBe("USD")
     expect(quoteCurrency({ category: "fiat", ticker: "TRY" })).toBe("TRY")
@@ -142,18 +142,18 @@ describe("buildWatchlist", () => {
   const items = [
     { ticker: "USDTRY", name: "USD/TRY", price_id: "USDTRY=X", currency: "TRY" as const },
     { ticker: "AAPL", name: "Apple", price_id: "AAPL", currency: "USD" as const },
-    { ticker: "TP2", name: "Tera PPF", price_id: "TP2", currency: "TRY" as const },
+    { ticker: "AFT", name: "Sample fund", price_id: "AFT", currency: "TRY" as const },
     { ticker: "NEW", name: "Never priced", price_id: "NEW", currency: "USD" as const },
   ]
   const prices = {
     "USDTRY=X": { price_usd: 1, price_try: 42, updated_at: minsAgo(5), baseline_usd: 1, baseline_try: 40 },
     AAPL: { price_usd: 99, price_try: 4158, updated_at: minsAgo(45), baseline_usd: 100, baseline_try: 4000 },
-    TP2: { price_usd: null, price_try: null, updated_at: minsAgo(1), baseline_usd: 0.1, baseline_try: 4 },
+    AFT: { price_usd: null, price_try: null, updated_at: minsAgo(1), baseline_usd: 0.1, baseline_try: 4 },
   }
 
   it("keeps the user's order and compares with the row's own baseline in the shown currency", () => {
     const w = buildWatchlist(items, prices, 40, NOW)
-    expect(w.map((e) => e.ticker)).toEqual(["USDTRY", "AAPL", "TP2", "NEW"])
+    expect(w.map((e) => e.ticker)).toEqual(["USDTRY", "AAPL", "AFT", "NEW"])
     expect(w[0]).toMatchObject({ price: 42, priceCurrency: "TRY", stale: false })
     expect(w[0].changePct).toBeCloseTo(5)
     expect(w[1]).toMatchObject({ price: 99, priceCurrency: "USD", stale: true })

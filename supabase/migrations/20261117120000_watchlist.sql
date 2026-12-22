@@ -22,7 +22,7 @@ CREATE TABLE public.watchlist_items (
   category     text NOT NULL,
   -- Same values as assets.price_source, minus 'manual' (nothing to type in).
   price_source text NOT NULL CHECK (price_source IN ('yahoo', 'tcmb', 'tefas')),
-  -- Price-fetch key = the price_cache key (THYAO.IS, BTC-USD, USDTRY=X, TP2).
+  -- Price-fetch key = the price_cache key (THYAO.IS, BTC-USD, USDTRY=X, AFT).
   price_id     text NOT NULL CHECK (char_length(price_id) BETWEEN 1 AND 32),
   -- The currency the price is shown in: TRY when the source quotes TRY, USD
   -- otherwise (price_cache keeps only USD + TRY, so EUR falls back to USD).

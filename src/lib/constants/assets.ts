@@ -85,6 +85,12 @@ export function isStablecoin(asset: {
   )
 }
 
+/** Dollars: USD cash and its stablecoins. Everything is measured in dollars, so
+ *  a dollar's own unit cost says nothing. */
+export function isDollar(asset: { category: string; ticker: string }): boolean {
+  return (asset.category === "fiat" && asset.ticker === "USD") || isStablecoin(asset)
+}
+
 /** Stablecoins usable as a trade's settlement asset — a buy's funding source
  *  or a sell's proceeds destination, via the same linked cash-leg machinery
  *  fiat uses. Settlement books the leg at the $1 peg (`unit_price = 1`,

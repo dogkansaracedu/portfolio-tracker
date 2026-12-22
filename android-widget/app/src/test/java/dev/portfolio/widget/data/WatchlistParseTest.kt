@@ -18,12 +18,12 @@ class WatchlistParseTest {
                 "updatedAt":"2026-11-17T08:58:00Z","stale":false},
                {"ticker":"ASELS","name":"Aselsan","price":182.4,"priceCurrency":"TRY","changePct":null,
                 "updatedAt":"2026-11-17T08:58:00Z","stale":false,"future":1},
-               {"ticker":"TP2","name":null,"price":null,"priceCurrency":"TRY","changePct":null,
+               {"ticker":"AFT","name":null,"price":null,"priceCurrency":"TRY","changePct":null,
                 "updatedAt":null,"stale":true}
              ]}
             """.trimIndent(),
         )
-        assertEquals(listOf("USDTRY", "ASELS", "TP2"), p.watchlist.map { it.ticker })
+        assertEquals(listOf("USDTRY", "ASELS", "AFT"), p.watchlist.map { it.ticker })
         assertEquals(50.382, p.watchlist[0].price!!, 0.0)
         assertEquals(2.04, p.watchlist[0].changePct!!, 0.0)
         assertFalse(p.watchlist[0].stale)

@@ -20,6 +20,7 @@ export function AssetFacts({ asset, enriched, detail }: {
 }) {
   const { money, hide, quantityLocale } = useNextMoney()
   const desktop = useIsDesktop()
+  const avgCost = averageCost(asset, enriched)
   const { held, realizedPnlUsd, mwrAnnualizedPct, incomeUsd, taxesUsd, feesUsd } = detail
   return (
     <dl className="grid grid-cols-2 gap-x-5 gap-y-4 px-5 pt-[22px] pb-2 tabular-nums lg:grid-cols-1 lg:gap-0 lg:pt-1">
@@ -28,7 +29,7 @@ export function AssetFacts({ asset, enriched, detail }: {
           <Fact label="Quantity">
             {hide(formatAmount(enriched.totalBalance, enriched.category, enriched.ticker, quantityLocale))}
           </Fact>
-          <Fact label="Avg cost">{hide(averageCost(asset, enriched))}</Fact>
+          {avgCost !== null && <Fact label="Avg cost">{hide(avgCost)}</Fact>}
           <Fact label={DAILY_RETURN_LABEL}>
             {detail.dailyReturnAvailable ? (
               <Signed usd={enriched.dailyReturnUsd} pct={desktop ? enriched.dailyReturnPct : null} />

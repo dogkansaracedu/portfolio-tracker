@@ -32,7 +32,7 @@ Ranked by how often the owner will hit it. Each: what is wrong, evidence, the ch
 lands under the v2 rule.
 
 ### A-1 · Dashboard — "Top Movers" shows lifetime P&L, not movement
-- **Evidence:** `shots/desk-home-tall.png` — TP2 −$3,487 (−56%) tops the card; spec
+- **Evidence:** `shots/desk-home-tall.png` — fund −$3,487 (−56%) tops the card; spec
   `07-dashboard.md:93` defines the card as largest *absolute unrealized* gain/loss.
 - **Why:** "Movers" is a daily word. The owner opens the dashboard to learn what changed today;
   the card answers a different question (biggest lifetime winners/losers) under a misleading name.
@@ -108,7 +108,7 @@ lands under the v2 rule.
 - **Lands as:** `AssetListV2` on `SettingsV2`.
 
 ### A-9 · Portfolio — group header counts nested children wrong
-- **Evidence:** `shots/desk-portfolio-tall.png` — "Fiat (3 assets)" over five rows (TRY→TP2,
+- **Evidence:** `shots/desk-portfolio-tall.png` — "Fiat (3 assets)" over five rows (TRY→fund,
   USD→USDT nested).
 - **Change:** "Fiat · 5" counting children, or drop the count (M-14 already asks the same on
   phone; do both in one change).

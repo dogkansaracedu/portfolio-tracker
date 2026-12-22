@@ -18,7 +18,7 @@ export const PRICE_SOURCE_KINDS: readonly {
   { value: "paribu_us", label: "Paribu US", example: "brk.b" },
   { value: "paribu_bist", label: "Paribu BIST", example: "asels" },
   { value: "yahoo", label: "Yahoo Finance", example: "BTC-USD" },
-  { value: "tefas", label: "TEFAS", example: "TP2" },
+  { value: "tefas", label: "TEFAS", example: "AFT" },
 ] as const
 
 export const PRICE_SOURCE_KIND_LABELS: Record<PriceSourceKind, string> =

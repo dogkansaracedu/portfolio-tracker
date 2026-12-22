@@ -48,15 +48,15 @@ describe("fetchTefasHistory", () => {
     fetchMock.mockResolvedValue(
       jsonResponse({
         resultList: [
-          { tarih: "2026-05-26", fiyat: 1.9403, fonUnvan: "TP2 FON" },
-          { tarih: "2026-06-01", fiyat: 1.955275, fonUnvan: "TP2 FON" },
-          { tarih: "2026-06-10", fiyat: 1.978683, fonUnvan: "TP2 FON" },
-          { tarih: "2026-06-11", fiyat: 1.981275, fonUnvan: "TP2 FON" },
+          { tarih: "2026-05-26", fiyat: 1.9403, fonUnvan: "AFT FON" },
+          { tarih: "2026-06-01", fiyat: 1.955275, fonUnvan: "AFT FON" },
+          { tarih: "2026-06-10", fiyat: 1.978683, fonUnvan: "AFT FON" },
+          { tarih: "2026-06-11", fiyat: 1.981275, fonUnvan: "AFT FON" },
         ],
       }),
     )
 
-    const { status, closes } = await fetchTefasHistory("TP2", "2026-06-01")
+    const { status, closes } = await fetchTefasHistory("AFT", "2026-06-01")
 
     expect(status).toBe(200)
     expect(closes.size).toBe(4)
@@ -66,7 +66,7 @@ describe("fetchTefasHistory", () => {
 
     expect(fetchMock).toHaveBeenCalledOnce()
     expect(fetchMock.mock.calls[0][0]).toBe(TEFAS_URL)
-    expect(sentBody(fetchMock)).toMatchObject({ fonKodu: "TP2", dil: "TR" })
+    expect(sentBody(fetchMock)).toMatchObject({ fonKodu: "AFT", dil: "TR" })
   })
 
   it("skips rows with a missing date or a missing/non-numeric/zero NAV", async () => {
@@ -83,7 +83,7 @@ describe("fetchTefasHistory", () => {
       }),
     )
 
-    const { closes } = await fetchTefasHistory("TP2", "2026-06-01")
+    const { closes } = await fetchTefasHistory("AFT", "2026-06-01")
 
     expect([...closes.keys()]).toEqual(["2026-06-01", "2026-06-05"])
   })
@@ -102,7 +102,7 @@ describe("fetchTefasHistory", () => {
     fetchMock.mockResolvedValue(jsonResponse({ resultList: [] }))
 
     for (const [fromDate] of cases) {
-      await fetchTefasHistory("TP2", fromDate)
+      await fetchTefasHistory("AFT", fromDate)
     }
 
     cases.forEach(([, periyod], i) => {
@@ -115,7 +115,7 @@ describe("fetchTefasHistory", () => {
   it("returns the HTTP status and no closes on a non-OK response", async () => {
     fetchMock.mockResolvedValue(jsonResponse({}, 403)) // WAF block
 
-    const { status, closes } = await fetchTefasHistory("TP2", "2026-06-01")
+    const { status, closes } = await fetchTefasHistory("AFT", "2026-06-01")
 
     expect(status).toBe(403)
     expect(closes.size).toBe(0)
@@ -124,7 +124,7 @@ describe("fetchTefasHistory", () => {
   it("returns status null and no closes when the request itself fails", async () => {
     fetchMock.mockRejectedValue(new TypeError("network error"))
 
-    const { status, closes } = await fetchTefasHistory("TP2", "2026-06-01")
+    const { status, closes } = await fetchTefasHistory("AFT", "2026-06-01")
 
     expect(status).toBeNull()
     expect(closes.size).toBe(0)
@@ -133,7 +133,7 @@ describe("fetchTefasHistory", () => {
   it("returns no closes when the body is not JSON", async () => {
     fetchMock.mockResolvedValue(new Response("<html>blocked</html>", { status: 200 }))
 
-    const { status, closes } = await fetchTefasHistory("TP2", "2026-06-01")
+    const { status, closes } = await fetchTefasHistory("AFT", "2026-06-01")
 
     expect(status).toBe(200)
     expect(closes.size).toBe(0)
@@ -141,15 +141,15 @@ describe("fetchTefasHistory", () => {
 
   it("returns no closes when resultList is absent or empty", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({}))
-    expect((await fetchTefasHistory("TP2", "2026-06-01")).closes.size).toBe(0)
+    expect((await fetchTefasHistory("AFT", "2026-06-01")).closes.size).toBe(0)
 
     fetchMock.mockResolvedValueOnce(jsonResponse({ resultList: [] }))
-    expect((await fetchTefasHistory("TP2", "2026-06-01")).closes.size).toBe(0)
+    expect((await fetchTefasHistory("AFT", "2026-06-01")).closes.size).toBe(0)
   })
 })
 
 function navRow(tarih: string, fiyat: number) {
-  return { fonKodu: "TP2", fonUnvan: "TERA PORTFÖY PARA PİYASASI (TL) FONU", tarih, fiyat }
+  return { fonKodu: "AFT", fonUnvan: "ÖRNEK FON", tarih, fiyat }
 }
 
 describe("pickLatestNav", () => {
@@ -160,7 +160,7 @@ describe("pickLatestNav", () => {
   })
 
   it("skips today's fiyat:0 placeholder and falls back to the last published NAV", () => {
-    // Exactly the 2026-09-18 TEFAS response for TP2: the two newest rows are 0.
+    // As TEFAS answered on 2026-09-18: the two newest rows are 0.
     // Booking that 0 froze every snapshot writer behind the unpriced guard.
     const latest = pickLatestNav([
       navRow("2026-09-16", 2.243343),
@@ -201,19 +201,19 @@ describe("fetchTefasQuote", () => {
       }),
     )
 
-    const { status, quote } = await fetchTefasQuote("TP2")
+    const { status, quote } = await fetchTefasQuote("AFT")
 
     expect(status).toBe(200)
     expect(quote?.price).toBe(2.243343)
     expect(quote?.date).toBe("2026-09-16")
     expect(quote?.currency).toBe("TRY")
-    expect(sentBody(fetchMock)).toMatchObject({ fonKodu: "TP2", dil: "TR", periyod: 1 })
+    expect(sentBody(fetchMock)).toMatchObject({ fonKodu: "AFT", dil: "TR", periyod: 1 })
   })
 
   it("returns no quote when every row is a zero placeholder", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ resultList: [navRow("2026-09-18", 0)] }))
 
-    const { status, quote } = await fetchTefasQuote("TP2")
+    const { status, quote } = await fetchTefasQuote("AFT")
 
     expect(status).toBe(200)
     expect(quote).toBeNull()
@@ -222,7 +222,7 @@ describe("fetchTefasQuote", () => {
   it("returns the HTTP status and no quote on a non-OK response", async () => {
     fetchMock.mockResolvedValue(jsonResponse({}, 403)) // WAF block
 
-    const { status, quote } = await fetchTefasQuote("TP2")
+    const { status, quote } = await fetchTefasQuote("AFT")
 
     expect(status).toBe(403)
     expect(quote).toBeNull()
@@ -231,7 +231,7 @@ describe("fetchTefasQuote", () => {
   it("returns status null and no quote when the request itself fails", async () => {
     fetchMock.mockRejectedValue(new TypeError("network error"))
 
-    const { status, quote } = await fetchTefasQuote("TP2")
+    const { status, quote } = await fetchTefasQuote("AFT")
 
     expect(status).toBeNull()
     expect(quote).toBeNull()

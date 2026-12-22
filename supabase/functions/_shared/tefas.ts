@@ -56,7 +56,7 @@ export interface TefasRow {
 
 /** A row carries a usable NAV only when `fiyat` is a positive number. TEFAS
  *  publishes the current day's row *before* the NAV is known, with `fiyat: 0`
- *  (seen 2026-09-17/18 for TP2) — a zero is "not published yet", never a price.
+ *  (seen 2026-09-17/18) — a zero is "not published yet", never a price.
  *  Booking it froze every snapshot writer behind the unpriced guard. */
 export function hasNav(row: TefasRow | null | undefined): row is TefasRow & { fiyat: number } {
   return typeof row?.fiyat === "number" && row.fiyat > 0
@@ -75,7 +75,7 @@ export function pickLatestNav(rows: TefasRow[]): (TefasRow & { fiyat: number }) 
 }
 
 /** Fetch a single fund's latest NAV by its TEFAS fund code (`fonKodu`, e.g.
- *  `TP2`). Never throws — network/HTTP/parse failures and an empty result list
+ *  `AFT`). Never throws — network/HTTP/parse failures and an empty result list
  *  surface as `{ status, quote: null }`, mirroring `fetchYahooQuote` so callers
  *  branch on one `quote` check. */
 export async function fetchTefasQuote(fonKodu: string): Promise<TefasResult> {

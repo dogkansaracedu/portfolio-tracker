@@ -149,7 +149,7 @@ Why: a quarter of the phone chart is spent on ".00".
 ## Do not change
 - No route scrolls the body sideways; every wide table sits in its own `overflow-x-auto` wrapper and `main` never exceeds 390px.
 - Tab-bar active state is right on every route (Asset → Portfolio, Retirement/Settings → More); `main pb-20` clears the 57px bar; the phone header shows the page title.
-- Portfolio and Transactions cards are well-formed — ticker/price/platform left, bold Value with P&L stacked right, Quantity/Total label-over-value, `tabular-nums`, gain/loss palette correct on dark; nested TP2/USDT cards mirror the desktop nesting; the linked-leg subtitle, type badge and realized line survive on cards.
+- Portfolio and Transactions cards are well-formed — ticker/price/platform left, bold Value with P&L stacked right, Quantity/Total label-over-value, `tabular-nums`, gain/loss palette correct on dark; nested fund/USDT cards mirror the desktop nesting; the linked-leg subtitle, type badge and realized line survive on cards.
 - Charts answer to tap: hero tooltip, donut legend/slice centre swap, asset chart tooltip — no hover dependency.
 - The delete confirmation, the date picker and the Add dialog's type/asset/platform pickers fit the phone viewport.
 - Dark mode on phone has no light-only artefacts on the reviewed pages.

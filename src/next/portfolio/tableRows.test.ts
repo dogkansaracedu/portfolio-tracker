@@ -13,7 +13,7 @@ const groups = [{
     asset("AAPL", "stock_us", 300, { gainUsd: 10, dailyReturnUsd: -1 }),
     asset("VOO", "stock_us", 100, { gainUsd: 90, dailyReturnUsd: 3 }),
     // Taxed at source: its gain is 40 after tax.
-    asset("TP2", "fund", 600, { gainUsd: 100, taxAccrualUsd: 60 }),
+    asset("TI1", "fund", 600, { gainUsd: 100, taxAccrualUsd: 60 }),
   ],
 }] as AssetGroup[]
 
@@ -22,9 +22,9 @@ const listed = (sort: Sort, query = "") =>
 
 describe("portfolio table", () => {
   it("keeps the classes only while sorted by value", () => {
-    expect(listed(DEFAULT_SORT)).toEqual([["Cash", "TP2"], ["Stocks", "AAPL", "VOO"]])
-    expect(listed({ key: "value", desc: false })).toEqual([["Stocks", "VOO", "AAPL"], ["Cash", "TP2"]])
-    expect(listed({ key: "share", desc: true })).toEqual([[undefined, "TP2", "AAPL", "VOO"]])
+    expect(listed(DEFAULT_SORT)).toEqual([["Cash", "TI1"], ["Stocks", "AAPL", "VOO"]])
+    expect(listed({ key: "value", desc: false })).toEqual([["Stocks", "VOO", "AAPL"], ["Cash", "TI1"]])
+    expect(listed({ key: "share", desc: true })).toEqual([[undefined, "TI1", "AAPL", "VOO"]])
   })
 
   it("keeps the places whatever it is sorted by", () => {
@@ -38,7 +38,7 @@ describe("portfolio table", () => {
   })
 
   it("sorts by the gain it shows, after tax", () => {
-    expect(listed({ key: "gain", desc: true })).toEqual([[undefined, "VOO", "TP2", "AAPL"]])
+    expect(listed({ key: "gain", desc: true })).toEqual([[undefined, "VOO", "TI1", "AAPL"]])
   })
 
   it("sorts lira unit costs by the lira paid, not by the dollars of the day", () => {

@@ -108,7 +108,7 @@ The current/cached unit price of an asset, in USD and TRY, with its `source` and
 ### Price source
 One place an asset's price can be fetched from: a **source** (`paribu_crypto`,
 `paribu_us`, `paribu_bist`, `yahoo`, `tefas`) plus that source's own
-**symbol** for the asset (`btc`, `brk.b`, `asels`, `BTC-USD`, `TP2`) — separate
+**symbol** for the asset (`btc`, `brk.b`, `asels`, `BTC-USD`, `AFT`) — separate
 from the display `ticker`. Each Yahoo/TEFAS-priced asset has an **ordered list**
 of them, kept by the [Admin](#admin): the first is tried first, the rest are
 fallbacks. Each entry carries its own health (last success, last failure and
@@ -311,7 +311,8 @@ figure: no engine total reads it.
 An amount: `paid cost = cost basis − held income` — what the owner actually
 paid for the units held, with income received in kind counted at zero cost.
 A position's average cost (the Portfolio table's and the asset page's **Avg cost**) is
-this figure per unit, so quantity × cost, value and gain reconcile by eye. Not the same as
+this figure per unit, so quantity × cost, value and gain reconcile by eye. Dollars (USD, USDT, USDC) show none:
+everything is measured in dollars, and interest alone would move theirs off $1.00. Not the same as
 [cost basis](#fifo-lots-and-cost-basis), which the engine keeps.
 
 ### Gain

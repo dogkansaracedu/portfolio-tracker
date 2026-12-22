@@ -6,7 +6,7 @@ describe("assetClass", () => {
     ["stock_us", "AAPL", "stock"],
     ["stock_bist", "THYAO.IS", "stock"],
     ["fiat", "TRY", "cash"],
-    ["fund", "TP2", "cash"],
+    ["fund", "AFT", "cash"],
     ["crypto", "USDT", "cash"],
     ["crypto", "usdc", "cash"],
     ["gold", "XAU_GRAM", "gold"],

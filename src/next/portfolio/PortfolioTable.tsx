@@ -129,6 +129,7 @@ function AssetRow({ asset, source, dailyReturnAvailable, topShare }: {
   const navigate = useNavigate()
   const { money, hide, quantityLocale } = useNextMoney()
   const quote = source ? quoteCurrency(source) : "USD"
+  const avgCost = source ? averageCost(source, asset) : null
   const to = `/assets/${asset.id}`
   return (
     <tr
@@ -150,7 +151,7 @@ function AssetRow({ asset, source, dailyReturnAvailable, topShare }: {
         {formatPrice(quote === "TRY" ? asset.currentPriceTry : asset.currentPriceUsd, quote)}
       </Td>
       <Td className={cn(WIDE, "text-(--nx-mut)")}>
-        {source ? hide(averageCost(source, asset)) : MISSING}
+        {avgCost === null ? MISSING : hide(avgCost)}
       </Td>
       <Td className="font-semibold">{money(asset.currentValueUsd)}</Td>
       <Td>

@@ -1,4 +1,4 @@
-// sources: b9f50956e85c1afedcfe932d62abfbade9ab3e37df649d4b20b562c86c67ceb0
+// sources: 87567649a56b9a07d3bd41f1c100f412a91eaf0768c28fa9e79a491d905eda2f
 // npm:bignumber.js/10.0.2/dist/bignumber.mjs
 var BigNumber = clone();
 var isNumeric = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;

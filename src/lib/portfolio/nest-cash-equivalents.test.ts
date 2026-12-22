@@ -29,12 +29,12 @@ describe("nestCashEquivalentsUnderFiat", () => {
 
   it("still nests funds under their fiat (regression)", () => {
     const tryRow = asset("try", "fiat", "TRY")
-    const tp2 = asset("tp2", "fund", "TP2")
+    const fund = asset("fund", "fund", "AFT")
 
-    const out = nestCashEquivalentsUnderFiat([tryRow, tp2])
+    const out = nestCashEquivalentsUnderFiat([tryRow, fund])
 
     expect(out.map((a) => a.id)).toEqual(["try"])
-    expect(out[0].children?.map((c) => c.id)).toEqual(["tp2"])
+    expect(out[0].children?.map((c) => c.id)).toEqual(["fund"])
   })
 
   it("keeps a stablecoin top-level when there is no USD fiat row (orphan)", () => {
