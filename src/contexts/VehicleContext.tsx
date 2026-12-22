@@ -98,10 +98,9 @@ async function ensureRatesFor(
 }
 
 /**
- * Single shared fetch of the user's vehicle data (Component 17). Two surfaces
- * read it — the Vehicle page and the dashboard maintenance banner — so it
- * follows the house rule and loads once per session rather than fetching on
- * mount at each call site.
+ * Single shared fetch of the user's vehicle data (Component 17). It follows
+ * the house rule and loads once per session rather than fetching on mount at
+ * each call site.
  *
  * All three tables load together: the schedule cannot say what is due without
  * both the plan and the cost entries that closed its items, so splitting them

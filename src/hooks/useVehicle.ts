@@ -6,7 +6,6 @@ import {
   computeOpportunityCost,
   estimateMonthlyFuel,
   computeOwnershipCost,
-  dueItems,
   maintenancePlanState,
   lastServiceSummary,
   nextServiceBundle,
@@ -29,7 +28,6 @@ import { usePnLSummary } from "@/hooks/usePnLSummary"
 import {
   ASSUMED_CONSUMPTION,
   DEFAULT_FUEL_PRICE,
-  MAINTENANCE_STATUS,
 } from "@/lib/constants/vehicle"
 import { normalizeToUsd } from "@/lib/pnl/currency"
 import type {
@@ -222,47 +220,4 @@ export function useVehicle(vehicleId?: string): VehicleView {
     loading: loading || txLoading || pnlLoading,
     error,
   }
-}
-
-export interface VehicleAlerts {
-  overdue: { vehicle: Vehicle; state: MaintenanceItemState }[]
-  dueSoon: { vehicle: Vehicle; state: MaintenanceItemState }[]
-}
-
-/**
- * The dashboard banner's data, across **every** active vehicle.
- *
- * Deliberately separate from {@link useVehicle}: the schedule needs no
- * exchange rates and no P&L, so the banner costs nothing beyond the rows the
- * provider already holds — no rate table, no XIRR solve, no P&L engine.
- */
-export function useVehicleAlerts(): VehicleAlerts {
-  const { vehicles, items, entries } = useVehicleContext()
-  const today = homeDayIso()
-
-  return useMemo(() => {
-    const overdue: VehicleAlerts["overdue"] = []
-    const dueSoon: VehicleAlerts["dueSoon"] = []
-
-    for (const vehicle of vehicles) {
-      if (!vehicle.is_active) continue
-      const scopedEntries = entries.filter((e) => e.vehicle_id === vehicle.id)
-      const scopedItems = items.filter((i) => i.vehicle_id === vehicle.id)
-      const view = odometerView(vehicle, scopedEntries)
-      const states = maintenancePlanState(
-        scopedItems,
-        vehicle,
-        scopedEntries,
-        view,
-        today,
-      )
-      for (const state of dueItems(states)) {
-        const bucket =
-          state.status === MAINTENANCE_STATUS.overdue ? overdue : dueSoon
-        bucket.push({ vehicle, state })
-      }
-    }
-
-    return { overdue, dueSoon }
-  }, [vehicles, items, entries, today])
 }

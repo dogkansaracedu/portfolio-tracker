@@ -404,22 +404,6 @@ export const MAINTENANCE_TEXT_CLASSES: Record<MaintenanceStatus, string> = {
   [MAINTENANCE_STATUS.dormant]: "text-muted-foreground",
 }
 
-/** Dashboard banner tones, matching `INTEREST_ALERT_CLASSES`' two levels. */
-export const VEHICLE_ALERT_CLASSES: Record<string, string> = {
-  [MAINTENANCE_STATUS.overdue]:
-    "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400",
-  [MAINTENANCE_STATUS.dueSoon]:
-    "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-500",
-}
-
-/** Named items per banner before it summarizes ("and N more"). Same limit as
- *  `INTEREST_ALERT_NAMED_LIMIT` so the two banners read alike. */
-export const VEHICLE_ALERT_NAMED_LIMIT = 3
-
-/** Session-scoped dismissal, like the interest banners: a nudge, not a task
- *  list, so it must return on the next visit if nothing was done. */
-export const VEHICLE_ALERT_DISMISS_KEY = "vehicle-maintenance-alert-dismissed"
-
 // ─── Fuel economy ───────────────────────────────────────────────────
 
 /** Litres per 100 km is the unit Turkey quotes consumption in. */
@@ -942,12 +926,6 @@ export const VEHICLE_COPY = {
   tankMeasured: "tank measured",
   tanksMeasured: "tanks measured",
 
-  // Dashboard banner
-  alertOverdueTitle: "Car maintenance overdue",
-  alertDueSoonTitle: "Car maintenance due soon",
-  alertAndMorePrefix: "and ",
-  alertAndMoreSuffix: " more",
-  alertDismiss: "Dismiss",
   switcherLabel: "Which car",
   deleteVehicle: "Delete car",
   showLess: "Show less",

@@ -36,8 +36,6 @@ keep.
   lifetime return rate, used by [foregone return](GLOSSARY.md#foregone-return).
   Nothing is written back.
 
-Surfaces it appears on: Component 7 (dashboard warnings).
-
 ## Concepts used
 
 The cost-rate vocabulary this component introduces — variable, fixed, one-off
@@ -376,7 +374,7 @@ a stored status is wrong the morning after it is written.
 Its percentage is measured from the purchase, which is a floor and not a fact,
 so it shows that estimate but never asserts it: it stays out of the
 next-service bundle — it is offered as something to ask the mechanic about
-instead — and never warns on the dashboard. This is the honest-blank rule
+instead. This is the honest-blank rule
 applied to the schedule — money on this page renders unknown with a reason
 rather than a flattering zero, and a red badge built on a placeholder anchor
 was the one place the component contradicted itself.
@@ -392,15 +390,6 @@ action opens a cost entry with every listed item already closing — categorized
 as maintenance, since a row that closes service items is a visit and not a fill
 — so closing a whole visit does not mean hunting for each item in a long
 checkbox list.
-
-Overdue and due-soon items raise **one dashboard banner** covering both levels
-across every active car, overdue first and taking their tone. Deliberately one
-rather than one per level: both levels mean the same thing to the owner ("book
-a servis"), and a second banner costs a phone's whole first screen on the
-dashboard of a *portfolio* tracker. It names a few items, summarizes the rest,
-names the car only when several are involved, and links to the vehicle page.
-Dismissal lasts the browser session only: this is a nudge, not a task list, so
-it returns on the next visit if nothing was done.
 
 ### The odometer
 
@@ -633,7 +622,7 @@ of outlay where the car was actually there.
 - **A deleted maintenance item** — the cost entries that closed it survive; they
   simply stop anchoring anything.
 - **Several cars** — supported; a switcher appears only when more than one
-  exists. Dashboard banners span all active cars.
+  exists.
 - **Deletes are confirmed.** Removing a car removes everything logged against
   it, and the confirmation says so.
 - **Every write reports its own failure** on the surface that made it, with the

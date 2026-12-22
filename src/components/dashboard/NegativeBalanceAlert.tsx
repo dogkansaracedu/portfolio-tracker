@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils"
  * holding below zero, each row opening that asset so the transaction behind it
  * can be fixed. Renders nothing when there are none.
  *
- * No dismissal, unlike the interest and maintenance banners: those are nudges,
+ * No dismissal, unlike the interest banners: those are nudges,
  * this is a data error — the live figures and the snapshots disagree about it
  * until it is fixed, so it stays until the balance does.
  *
@@ -59,7 +59,7 @@ export function NegativeBalanceAlert() {
             return (
               <li key={h.id}>
                 {/* The whole row is the tap target — same rule as the
-                    maintenance banner. */}
+                    interest banner. */}
                 <Link
                   to={assetDetailRoute(h.asset_id)}
                   className="flex items-center gap-2 underline-offset-4 hover:underline max-sm:min-h-10"
