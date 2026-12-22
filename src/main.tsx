@@ -1,3 +1,4 @@
+import "@/lib/staleChunk"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -19,6 +20,7 @@ import { TransactionProvider } from "@/contexts/TransactionContext"
 import { TransactionDataProvider } from "@/contexts/TransactionDataContext"
 import { VehicleProvider } from "@/contexts/VehicleContext"
 import { Toaster } from "@/components/ui/sonner"
+import { ErrorBoundary } from "@/components/common/ErrorBoundary"
 import App from "./App"
 import { initAnalytics } from "@/lib/analytics"
 import "./index.css"
@@ -45,7 +47,7 @@ createRoot(document.getElementById("root")!).render(
                                   <InterestProvider>
                                     <OwnerScopeProvider>
                                       <VehicleProvider>
-                                        <App />
+                                        <ErrorBoundary><App /></ErrorBoundary>
                                         <Toaster />
                                       </VehicleProvider>
                                     </OwnerScopeProvider>

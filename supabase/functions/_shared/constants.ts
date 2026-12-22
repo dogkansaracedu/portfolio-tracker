@@ -21,3 +21,6 @@ export const TROY_OZ_GRAMS = 31.1035
  * take-intraday-snapshots via _shared/valuation.ts.
  */
 export const STALE_PRICE_MS = 36 * 60 * 60 * 1000
+
+/** `assets.price_source` of an asset whose price is entered by hand. */
+export const MANUAL_PRICE_SOURCE = "manual"

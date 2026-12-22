@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
   // ── Load shared data once ──────────────────────────────────────────
   const { data: priceRows, error: priceErr } = await supabase
     .from("price_cache")
-    .select("ticker, price_usd, price_try")
+    .select("ticker, price_usd, price_try, updated_at")
 
   if (priceErr) {
     return new Response(
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
   const { data: holdingRows, error: holdingsErr } = await supabase
     .from("holdings")
     .select(
-      "user_id, balance, assets(ticker, price_id, name, category, tags, is_active), platforms(name, color)"
+      "user_id, balance, assets(ticker, price_id, name, category, tags, is_active, price_source), platforms(name, color)"
     )
     .neq("balance", 0)
 
@@ -127,11 +127,12 @@ Deno.serve(async (req) => {
     // the dashboard then trusts indefinitely (the 2026-04-09 orphan). Honest
     // answer: skip the whole date.
     if (v.unpriced.length > 0) {
-      errors.push(
-        `user ${userId}: skipped — ${v.unpriced.length} unpriced/stale holding(s): ${v.unpriced
-          .map((a) => (a.stale ? `${a.ticker} (stale)` : a.ticker))
-          .join(", ")}`,
-      )
+      const message = `user ${userId}: skipped — ${v.unpriced.length} unpriced/stale holding(s): ${v.unpriced
+        .map((a) => (a.stale ? `${a.ticker} (stale)` : a.ticker))
+        .join(", ")}`
+      // The cron caller drops the response body, so the log is the only trace.
+      console.error(`[take-snapshots] ${message}`)
+      errors.push(message)
       continue
     }
 

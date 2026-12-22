@@ -108,6 +108,7 @@ export function useTransactionLog(scope?: TransactionLogScope) {
     if (fromParams.platformId && !isHane && !ownerPlatformIds.has(fromParams.platformId)) {
       fromParams.platformId = undefined
     }
+    // eslint-disable-next-line react-hooks/refs -- deliberate: state would add the second fetch this avoids
     if (!initialized.current && searchParams.toString() === "") {
       return { ...fromParams, ...defaultFilters(Boolean(scopedAssetId)) }
     }

@@ -41,6 +41,7 @@ import {
   positionStatus,
   sortPositions,
 } from "@/lib/interest"
+import { priceKey } from "@/lib/priceId"
 import { formatAmount, formatCurrency } from "@/lib/prices"
 import { cn } from "@/lib/utils"
 import type { Asset, InterestPosition } from "@/types/database"
@@ -70,7 +71,7 @@ export function AssetInterestSection({ asset }: { asset: Asset }) {
   const [deleting, setDeleting] = useState<InterestPosition | null>(null)
 
   const today = homeDayIso()
-  const priceUsd = prices[asset.price_id ?? asset.ticker]?.price_usd ?? null
+  const priceUsd = prices[priceKey(asset)]?.price_usd ?? null
 
   const mine = useMemo(
     () => positions.filter((p) => p.asset_id === asset.id),

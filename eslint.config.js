@@ -19,5 +19,15 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // `({ secret: _secret, ...rest }) => rest` is how a field is dropped.
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+    },
+  },
+  {
+    // A context lives with its hook, a shadcn primitive with its variants. The
+    // rule only guards dev hot reload, which falls back to a full reload here.
+    files: ['src/contexts/**', 'src/components/ui/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 ])

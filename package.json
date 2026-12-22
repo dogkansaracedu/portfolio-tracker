@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "preview": "vite preview",
-    "deploy": "npm run build && vercel --prod",
+    "deploy": "npm test && npm run lint && npm run build && vercel --prod",
     "build:mcp": "deno bundle -c src/lib/mcp/bundle.deno.json --platform deno -o supabase/functions/mcp/_generated/app-lib.js src/lib/mcp/index.ts"
   },
   "dependencies": {
@@ -25,7 +25,6 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.1.0",
     "lucide-react": "^1.7.0",
-    "next-themes": "^0.4.6",
     "papaparse": "^5.5.3",
     "pdfjs-dist": "^5.6.205",
     "posthog-js": "^1.422.5",

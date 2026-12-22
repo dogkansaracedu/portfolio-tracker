@@ -5,6 +5,11 @@
 /** Yahoo suffix for Borsa İstanbul symbols (e.g. THYAO → THYAO.IS). */
 export const BIST_YAHOO_SUFFIX = ".IS"
 
+/** The `price_cache` key an asset's price is stored under. */
+export function priceKey(asset: { price_id?: string | null; ticker: string }): string {
+  return asset.price_id ?? asset.ticker
+}
+
 /** Convert raw user/PDF input to the canonical Yahoo-aligned ticker
  *  shape: uppercase + trimmed, with US class-share dots rewritten to
  *  dashes (BRK.B → BRK-B). BIST tickers ending in `.IS` keep their dot.

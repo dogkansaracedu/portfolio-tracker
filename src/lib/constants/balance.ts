@@ -27,7 +27,7 @@ export const NEGATIVE_BALANCE_COPY = {
 export const NEGATIVE_BALANCE_FORM_LIMIT = 2
 
 /** The dashboard banner names this many, then "and N more" — same cap as the
- *  interest and maintenance banners. */
+ *  interest banners. */
 export const NEGATIVE_BALANCE_ALERT_NAMED_LIMIT = 3
 
 /** Warning tone — the dashboard banners' amber heads-up. */

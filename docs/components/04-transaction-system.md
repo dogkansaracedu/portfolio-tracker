@@ -284,6 +284,9 @@ A type-driven form: choosing the type reveals only the relevant fields.
   (asset → platform → quantity → unit price → destination → balance → funding),
   in one line beside the actions. Field-level errors (over-balance, insufficient
   funding cash) still show at their own field as they are typed.
+  One exception: while editing, Save stays disabled until the row's linked entry
+  (cash leg or transfer destination) has loaded. If it cannot be loaded the form
+  says so and Save stays disabled, so an edit never drops a leg it could not see.
 
 ### Bulk import
 

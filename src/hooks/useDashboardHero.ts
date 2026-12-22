@@ -234,6 +234,7 @@ export function useDashboardHero({
     // is re-anchored to end on that headline. The index/benchmark overlay is
     // suppressed for 1D (one daily close can't draw an intraday line).
     if (timeRange === "1D") {
+      // eslint-disable-next-line react-hooks/purity -- "now" is the line's end point; it may only move when the inputs do
       const nowMs = Date.now()
       const investedNow = computeCurrentInvestedUsd(transactions, rates)
       const todayReturn = computePortfolioDailyReturn(

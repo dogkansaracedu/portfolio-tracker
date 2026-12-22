@@ -3,6 +3,7 @@
  * add flow offers for a query, and how a watched asset becomes the row the
  * shared `buildWatchlist` formula reads. No IO.
  */
+import { priceKey } from "@/lib/priceId"
 import type { WatchlistAsset } from "@/types/database"
 import {
   quoteCurrency,
@@ -60,7 +61,7 @@ export function watchItemFromAsset(asset: WatchlistAsset): WidgetWatchItem {
   return {
     ticker: asset.ticker,
     name: asset.name,
-    price_id: asset.price_id ?? asset.ticker,
+    price_id: priceKey(asset),
     currency: quoteCurrency(asset),
   }
 }

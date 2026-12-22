@@ -26,6 +26,9 @@ function resolveCommitSha(): string {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Not the default "assets": /assets/:assetId is a page. vercel.json serves
+  // /static/ as immutable files and everything else as the app.
+  build: { assetsDir: "static" },
   define: {
     __BUILD_VERSION__: JSON.stringify(pkg.version),
     __BUILD_COMMIT__: JSON.stringify(resolveCommitSha()),

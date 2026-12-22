@@ -47,6 +47,7 @@ import {
 import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
 import { INTEREST_COPY } from "@/lib/constants/interest"
 import { buildPositionPrefill, type PositionPrefill } from "@/lib/interest"
+import { priceKey } from "@/lib/priceId"
 import { formatCryptoAmount, formatCurrency } from "@/lib/prices"
 import { cn } from "@/lib/utils"
 import type { Campaign } from "@/types/database"
@@ -100,7 +101,7 @@ export default function CampaignsPage() {
       if (!balance.isGreaterThan(0)) continue
       const ticker = holding.assets.ticker.toUpperCase()
       const priceUsd =
-        prices[holding.assets.price_id ?? holding.assets.ticker]?.price_usd ??
+        prices[priceKey(holding.assets)]?.price_usd ??
         null
       const existing = map.get(ticker)
       map.set(ticker, {
