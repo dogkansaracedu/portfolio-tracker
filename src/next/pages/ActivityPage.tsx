@@ -1,12 +1,15 @@
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { useTransactionLog } from "@/hooks/useTransactionLog"
 import { filterAssetsBySearch } from "@/lib/portfolio/grouping"
 import { ActivityFilters } from "@/next/activity/ActivityFilters"
 import { ActivityList } from "@/next/activity/ActivityList"
+import { ActivityTable } from "@/next/activity/ActivityTable"
 import { isLinkedCashLeg } from "@/next/activity/activityModel"
 import { ListMessage, NO_RESULTS } from "@/next/components/ListMessage"
 import { LoadError, Screen, ScreenSkeleton } from "@/next/components/Screen"
 import { SearchBar } from "@/next/components/SearchBar"
+import { useIsDesktop } from "@/next/lib/useIsDesktop"
+import { useSearchText } from "@/next/lib/useSearchText"
 import { useSources } from "@/next/lib/useSources"
 
 const WHOLE_HISTORY = { allTime: true }
@@ -15,8 +18,9 @@ export default function ActivityPage() {
   const { transactions, loading, error, refetch, filters, setFilters, filtered } =
     useTransactionLog(WHOLE_HISTORY)
   const { retry } = useSources()
-  const [searching, setSearching] = useState(false)
-  const [query, setQuery] = useState("")
+  const desktop = useIsDesktop()
+  const [search, setSearch] = useSearchText()
+  const query = search ?? ""
 
   const rows = useMemo(() => {
     const listed = transactions.filter((tx) => !isLinkedCashLeg(tx))
@@ -33,7 +37,8 @@ export default function ActivityPage() {
       return <ListMessage>{filtered || query.trim() ? NO_RESULTS : "No activity"}</ListMessage>
     }
     // A new search or filter starts again from the first page.
-    return <ActivityList key={JSON.stringify([filters, query])} rows={rows} />
+    const List = desktop ? ActivityTable : ActivityList
+    return <List key={JSON.stringify([filters, query])} rows={rows} />
   }
 
   return (
@@ -41,13 +46,11 @@ export default function ActivityPage() {
       <SearchBar
         title="Activity"
         currency={false}
-        open={searching}
-        onOpenChange={setSearching}
-        query={query}
-        onQueryChange={setQuery}
+        search={search}
+        onSearch={setSearch}
         filtered={filtered}
       />
-      {searching && (
+      {(desktop || search !== null) && (
         <ActivityFilters filters={filters} onChange={setFilters} filtered={filtered} />
       )}
       {error ? (

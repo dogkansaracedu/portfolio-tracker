@@ -1,0 +1,63 @@
+import type { AssetGroup, EnrichedAsset } from "@/hooks/usePortfolio"
+import { bn, BN_ZERO } from "@/lib/config"
+import { rowFigures } from "@/lib/portfolio/row-figures"
+import { tickerLabel } from "@/next/lib/tickerLabel"
+import { groupRows, type RowGroup } from "@/next/portfolio/groupRows"
+
+export type SortKey =
+  | "asset" | "quantity" | "price" | "cost" | "value" | "share" | "today" | "gain"
+
+export interface Sort {
+  key: SortKey
+  desc: boolean
+}
+
+export const DEFAULT_SORT: Sort = { key: "value", desc: true }
+
+/** The same header again turns the order round; a new one starts with the
+ *  largest, names with A. */
+export const nextSort = (sort: Sort, key: SortKey): Sort =>
+  sort.key === key ? { key, desc: !sort.desc } : { key, desc: key !== "asset" }
+
+/** Amounts in USD, whatever they are shown in. */
+const SORT_BY: Record<Exclude<SortKey, "asset">, (a: EnrichedAsset) => number> = {
+  quantity: (a) => a.totalBalance,
+  price: (a) => a.currentPriceUsd,
+  cost: (a) => rowFigures(a, "total", true, "USD").costUsdPerUnit ?? 0,
+  value: (a) => a.currentValueUsd,
+  share: (a) => a.allocationPct,
+  today: (a) => a.dailyReturnUsd,
+  gain: (a) => rowFigures(a, "total", true, "USD").netUsd,
+}
+
+/** Sorted by value the rows stay in their classes; by anything else they are
+ *  one list, without a label. */
+export function tableGroups(
+  groups: AssetGroup[],
+  query: string,
+  { key, desc }: Sort,
+): (Pick<RowGroup, "rows"> & { label?: string })[] {
+  const byClass = groupRows(groups, query)
+  if (key === "value") {
+    return desc
+      ? byClass
+      : byClass.map((g) => ({ ...g, rows: g.rows.toReversed() })).toReversed()
+  }
+  const compare = key === "asset"
+    ? (a: EnrichedAsset, b: EnrichedAsset) => tickerLabel(a.ticker).localeCompare(tickerLabel(b.ticker))
+    : (a: EnrichedAsset, b: EnrichedAsset) => SORT_BY[key](a) - SORT_BY[key](b)
+  const rows = byClass.flatMap((g) => g.rows).sort((a, b) => (desc ? compare(b, a) : compare(a, b)))
+  return rows.length > 0 ? [{ rows }] : []
+}
+
+/** The columns that add up, over any rows. */
+export function sumRows(rows: EnrichedAsset[]) {
+  const sum = (of: (a: EnrichedAsset) => number) =>
+    rows.reduce((total, a) => total.plus(bn(of(a))), BN_ZERO).toNumber()
+  return {
+    valueUsd: sum(SORT_BY.value),
+    sharePct: sum(SORT_BY.share),
+    todayUsd: sum(SORT_BY.today),
+    gainUsd: sum(SORT_BY.gain),
+  }
+}

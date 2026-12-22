@@ -7,11 +7,11 @@ import { NOW_LABEL } from "@/lib/constants/app"
 import { DAILY_RETURN_LABEL, REALIZED_LABEL, TOTAL_PNL_LABEL } from "@/lib/constants/returns"
 import { formatAmount } from "@/lib/prices"
 import type { Asset } from "@/types/database"
+import { averageCost } from "@/next/asset/averageCost"
 import { buildAssetChart, paidCostUsd } from "@/next/asset/assetChart"
-import { quoteCurrency } from "@/next/asset/quote"
 import { ScrubChart } from "@/next/components/ScrubChart"
 import { chartDayLabel, chartStartLabel } from "@/next/lib/chartLabels"
-import { formatPrice, formatReturn, formatShare, MISSING, toneClass } from "@/next/lib/format"
+import { formatReturn, formatShare, MISSING, toneClass } from "@/next/lib/format"
 import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 import { cn } from "@/lib/utils"
@@ -142,15 +142,6 @@ export function AssetPosition({ asset, enriched, detail }: {
       </dl>
     </>
   )
-}
-
-/** Paid cost per unit, so quantity × cost, value and gain agree. */
-function averageCost(asset: Asset, e: EnrichedAsset): string {
-  if (e.totalBalance <= 0) return MISSING
-  if (quoteCurrency(asset) === "TRY" && e.nativeCurrency === "TRY" && e.paidCostNative !== null) {
-    return formatPrice(bn(e.paidCostNative).div(e.totalBalance).toNumber(), "TRY")
-  }
-  return formatPrice(bn(e.paidCostUsd).div(e.totalBalance).toNumber(), "USD")
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
