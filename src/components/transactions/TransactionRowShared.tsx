@@ -119,6 +119,7 @@ export function DeleteTransactionDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
           <AlertDialogAction
+              variant="destructive"
             onClick={(e) => {
               e.preventDefault()
               confirmDelete()
