@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>New look mockup (made-up data)</title>
+<style>
+:root{--bg:#fff;--fg:#0f172a;--mut:#5b6780;--line:#e7ebf1;--soft:#f4f6f9;--up:#047857;--down:#d31f2f;--warn:#a34a05;--warnbg:#fdf1df;--btn:#0f172a;--btnfg:#fff;
+--stock:#3b6fe0;--cash:#8a97ab;--gold:#d6a21b;--crypto:#8b5cf6;--page:#e9edf3}
+.dark{--bg:#0d0e10;--fg:#f4f5f6;--mut:#a0a6b0;--line:#25282d;--soft:#191b1f;--up:#34d399;--down:#f87f86;--warn:#f5b55c;--warnbg:#2c2110;--btn:#f4f5f6;--btnfg:#0d0e10;
+--stock:#6d96f2;--cash:#7d8899;--gold:#e2b53a;--crypto:#a482fa;--page:#000}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Geist,system-ui,sans-serif;background:var(--page);color:var(--fg);font-size:16px;line-height:1.35;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--stock);outline-offset:2px;border-radius:8px}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}.mut{color:var(--mut)}.warn{color:var(--warn)}
+.stage{height:100%;display:flex;align-items:center;justify-content:center;gap:56px}
+.phone{position:relative;width:390px;height:min(844px,100dvh);background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+.old{display:none}
+@media(min-width:900px){
+ .phone,.old{border-radius:36px;box-shadow:0 0 0 1px var(--line),0 24px 60px rgba(15,23,42,.16);height:min(844px,calc(100dvh - 96px))}
+ .old{display:block;width:390px;overflow:auto;background:#fff;scrollbar-width:none}.old img{width:100%;display:block}
+ .cap{position:absolute;top:14px;left:0;right:0;display:flex;justify-content:center;gap:8px}
+ .cap button{padding:8px 14px;border-radius:99px;background:var(--bg);box-shadow:0 0 0 1px var(--line);font-size:14px;font-weight:500}
+}
+@media(max-width:899px){.phone{width:100%;height:100dvh}.cap{display:none}}
+.scr{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:28px}
+.scr::-webkit-scrollbar,.old::-webkit-scrollbar{display:none}
+.top{display:flex;align-items:center;height:60px;padding:0 20px;gap:4px;flex:none}
+.top h1{font-size:18px;font-weight:600;margin-right:auto}
+.ib{min-width:44px;height:44px;display:grid;place-items:center;border-radius:12px;font-weight:600}
+.ib:active,.row:active{background:var(--soft)}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fx{display:flex;padding:3px;border-radius:12px;background:var(--soft);margin-left:4px;flex:none}.fx button{width:40px;height:38px;text-align:center;border-radius:9px;font-weight:600;color:var(--mut)}.fx .on{background:var(--btn);color:var(--btnfg)}
+.pad{padding:0 20px}
+.big{font-size:44px;font-weight:650;letter-spacing:-.035em;line-height:1.1}
+.delta{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:18px;font-weight:550}
+.delta svg{width:16px;height:16px;color:var(--mut)}
+.why{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;padding:2px 20px 0;font-size:14px;white-space:nowrap}
+.why b{font-weight:500;color:var(--mut);margin-right:5px}
+.chart{position:relative;height:216px;margin-top:14px;touch-action:pan-y}
+.chart svg{width:100%;height:100%;display:block;overflow:visible}
+.rng{display:flex;padding:0 12px}
+.rng button{flex:1;height:44px;text-align:center;color:var(--mut);font-size:14px;font-weight:550;border-radius:10px}
+.rng .on{color:var(--fg);background:var(--soft)}
+.note{display:flex;align-items:center;gap:10px;width:calc(100% - 40px);margin:18px 20px 0;min-height:48px;padding:0 14px;border-radius:14px;background:var(--warnbg);color:var(--warn);font-weight:550;font-size:15px}
+.note span{margin-left:auto}
+.lens{display:flex;gap:20px;padding:0 20px;margin-top:26px;border-bottom:1px solid var(--line)}
+.lens button{height:44px;font-size:16px;font-weight:550;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
+.lens .on{color:var(--fg);border-color:var(--fg)}
+.bar{display:block;width:100%;padding:13px 20px 12px}
+.bar .t{display:flex;align-items:baseline;font-size:16px;font-weight:500}
+.bar .t .r{margin-left:auto;font-weight:600}
+.bar .t small{font-size:13px;font-weight:500;color:var(--mut);margin-left:6px;min-width:36px;text-align:right}
+.trk{position:relative;height:8px;border-radius:4px;background:var(--soft);margin-top:9px}
+.trk i{position:absolute;inset:0 auto 0 0;border-radius:4px;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.trk u{position:absolute;top:-4px;width:2px;height:16px;background:var(--fg);border-radius:1px;box-shadow:0 0 0 2px var(--bg)}
+.two{display:grid;grid-template-columns:1fr 1fr;padding:4px 20px 0}.two button{padding:6px 0;opacity:.78}.two .on{opacity:1}.two span{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:550}.two i{width:10px;height:3px;border-radius:2px}.two b{display:block;font-size:38px;font-weight:650;letter-spacing:-.03em;margin-top:2px}.two small{font-size:13px;color:var(--mut)}
+.gap{display:flex;justify-content:space-between;padding:14px 20px 0;font-size:15px;color:var(--mut)}.gap b{color:var(--fg);font-weight:600;margin-left:4px}.gap i{display:inline-block;width:12px;border-top:2px dashed var(--mut);vertical-align:middle;margin-right:6px}
+.mon{display:grid;grid-template-columns:repeat(12,1fr);padding:0 14px}.mon button{text-align:center;font-size:12px;color:var(--mut);padding-bottom:6px;border-radius:8px}.mon .on{color:var(--fg);background:var(--soft);font-weight:650}.mon u{display:block;position:relative;height:112px;text-decoration:none}.mon u i{position:absolute;left:22%;right:22%;border-radius:3px}
+.grp{display:flex;padding:20px 20px 6px;font-size:14px;font-weight:550;color:var(--mut)}
+.grp span{margin-left:auto}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 20px}
+.row .l{min-width:0;flex:1}.row .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v{text-align:right}.row .v .n{font-weight:600}.row .v .s{font-weight:500}.row .s.up{color:var(--up)}.row .s.down{color:var(--down)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+.av.k{background:var(--soft);color:var(--mut)}
+.nav{display:grid;grid-template-columns:repeat(5,1fr);height:calc(68px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--line);flex:none;background:var(--bg)}
+.nav button{display:grid;place-content:center;justify-items:center;gap:3px;color:var(--mut)}.nav em{font-style:normal;font-size:12px;font-weight:550}
+.nav .on{color:var(--fg)}.nav .on svg{stroke-width:2.3}
+.nav .add{width:50px;height:50px;border-radius:50%;background:var(--btn);color:var(--btnfg);margin:auto}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;padding:22px 20px 8px}
+.kv span{display:block;font-size:14px;color:var(--mut)}.kv b{font-weight:600}
+.act{display:flex;gap:10px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);flex:none}
+.cta{flex:1;height:52px;border-radius:14px;background:var(--btn);color:var(--btnfg);font-weight:600;text-align:center;font-size:17px}
+.cta.g{background:var(--soft);color:var(--fg)}.cta:disabled{opacity:.35}
+.shade{position:absolute;inset:0;background:rgba(8,12,20,.42);opacity:0;pointer-events:none;transition:opacity .22s;z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.85,.2,1),visibility .32s;z-index:6;max-height:94%;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.open .shade{opacity:1;pointer-events:auto}.open .sheet{transform:none;visibility:visible}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:10px auto 2px;flex:none}
+.find{display:flex;align-items:center;gap:10px;margin:10px 20px 6px;height:50px;border-radius:14px;background:var(--soft);padding:0 14px;color:var(--mut)}
+.find input{flex:1;border:0;background:none;font:inherit;color:var(--fg);outline:0;min-width:0}
+.chips{display:flex;gap:8px;padding:4px 20px 14px;overflow-x:auto;scrollbar-width:none}
+.chip{height:44px;padding:0 15px;border-radius:12px;background:var(--soft);font-weight:550;font-size:15px;white-space:nowrap;flex:none}
+.amt{text-align:center;padding:18px 20px 4px}
+.amt .big{font-size:54px;min-height:60px}
+.swap{min-height:44px;color:var(--mut);font-weight:550;display:inline-flex;align-items:center;gap:6px}.swap svg{width:16px;height:16px}
+.lim{text-align:center;height:24px;font-size:15px;font-weight:550;color:var(--warn)}
+.pad3{display:grid;grid-template-columns:repeat(3,1fr);padding:4px 20px 10px}
+.pad3 button{height:54px;text-align:center;font-size:24px;font-weight:500;border-radius:14px}.pad3 button:active{background:var(--soft)}
+.toast{position:absolute;left:20px;right:20px;bottom:84px;height:52px;border-radius:14px;background:var(--btn);color:var(--btnfg);display:flex;align-items:center;padding:0 6px 0 18px;font-weight:550;transform:translateY(20px);opacity:0;pointer-events:none;transition:.25s;z-index:4}
+.toast.on{opacity:1;transform:none;pointer-events:auto}.toast button{margin-left:auto;height:44px;padding:0 14px;font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<body>
+<div class="cap"><button id="thm">Dark / light</button></div>
+<div class="stage"><div class="phone" id="phone"></div></div>
+<script>
+(()=>{
+const $=(s,r=document)=>r.querySelector(s), ic=(d,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I={eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',pie:'<path d="M12 3v9l6.5 6.2"/><circle cx="12" cy="12" r="9"/>',act:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>',more:'<path d="M4 7h16M4 12h16M4 17h16"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 6l6 6-6 6"/>',dn:'<path d="M6 9l6 6 6-6"/>',back:'<path d="M15 5l-7 7 7 7"/>',find:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',swap:'<path d="M8 4v16l-4-4M16 20V4l4 4"/>',rep:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>'};
+const FX=48.2;
+// Made-up data. v: value ₺, g: gain ₺, d: today ₺
+const A=[
+ ['QQQ','Nasdaq-100','stock','10.48',330791,26550,620,'IBKR',655],['VOO','S&P 500','stock','5.58',179543,7469,210,'IBKR',668],['AAPL','Apple','stock','9.5',122743,4172,-180,'IBKR',268],
+ ['BRK-B','Berkshire','stock','2.01',52827,4145,60,'IBKR',545],['ASELS','Aselsan','stock','317',48210,10765,-240,'Midas',3.15],['THYAO','THY','stock','98.7',39282,62,-130,'Midas',8.26],['NVDA','NVIDIA','stock','3.48',35573,7425,-160,'IBKR',212],
+ ['TP2','Fund','cash','58,836',317715,13845,373,'Midas',.112],['TRY','Lira','cash','243,495',243495,0,0,'Enpara',.0207],['USD','Dollar','cash','4,599',221652,0,0,'IBKR',1],['EUR','Euro','cash','1,400',76117,3706,-90,'Enpara',1.13],
+ ['Gold','Gram','gold','45',289400,74713,1690,'Home',133.4],['XAUT','Gold token','gold','0.35',69529,16856,410,'OKX',4150],
+ ['BTC','Bitcoin','crypto','0.0198',113016,21539,-514,'Paribu',118500],['ETH','Ethereum','crypto','0.21',39991,1030,-310,'Paribu',3950],['SOL','Solana','crypto','2.03',23039,1349,-153,'Paribu',236]
+].map(([t,n,c,q,v,g,d,p,px])=>({t,n,c,q,v,g,d,p,px}));
+const C={stock:['Stocks',45],cash:['Cash',30],gold:['Gold',15],crypto:['Crypto',10]}, CAP={IBKR:45,Midas:15,Enpara:25,Home:20,Paribu:20,OKX:10};
+const T=A.reduce((s,a)=>s+a.v,0), INV=T-159233, TODAY=A.reduce((s,a)=>s+a.d,0);
+let S={tab:'home',cur:'TRY',hide:false,r:'1D',lens:'class',asset:null,mode:'gain',add:null};
+const nf=(l,d)=>new Intl.NumberFormat(l,{maximumFractionDigits:d,minimumFractionDigits:d});
+const money=(v,sg)=>{if(S.hide)return'••••';const u=S.cur==='USD',x=Math.abs(u?v/FX:v),neg=v<0?'−':sg&&v>0?'+':'';return neg+(u?'$':'₺')+nf(u?'en-US':'tr-TR',0).format(x)};
+const pct=(v,sg,d=1)=>(v<0?'−':sg&&v>0?'+':'')+Math.abs(v).toFixed(d)+'%', cls=v=>Math.abs(v)<.5?'mut':v>0?'up':'down';
+const av=a=>`<span class="av" style="background:var(--${a.c})">${a.t.slice(0,3)}</span>`;
+// deterministic noise
+const rnd=(n)=>{const x=Math.sin(n*127.1)*43758.5;return x-Math.floor(x)};
+function series(r){
+ const n=70,o=[];
+ const cfg={'1D':[TODAY,0,.35],'1W':[-3120,0,.5],'1M':[25279,38000,.5],'1Y':[121400,820000,.8],'All':[159233,INV,1]}[r];
+ for(let i=0;i<=n;i++){const k=i/n,w=(rnd(i+r.length*31)-.5)*2*Math.sin(Math.PI*k);
+  const F=r==='All'?[[0,.09],[.07,.15],[.16,.2],[.21,.33],[.34,.38],[.41,.5],[.55,.54],[.6,.68],[.74,.79],[.83,.84],[.93,1]]:r==='1Y'?[[0,0],[.12,.14],[.2,.2],[.37,.46],[.52,.52],[.7,.81],[.92,1]]:[[0,0],[.45,1]];const step=cfg[1]?F.filter(x=>x[0]<=k).at(-1)[1]:1;
+  const inv=INV-cfg[1]*(1-step), g=(159233-cfg[0])+cfg[0]*(k+Math.sin(k*9)*.06*(1-k))+w*Math.max(Math.abs(cfg[0])*.09,300)*cfg[2];
+  const gr=r==='All'?159233*Math.max(0,k*k*.6+k*.4+Math.sin(k*11)*.05*(1-k)*k):g;
+  o.push({k,inv,val:inv+gr,g:gr-(r==='All'?0:159233-cfg[0])})}
+ o[n].inv=INV;o[n].val=T;o[n].g=cfg[0];o[0].g=0;return o}
+const WHY={'1D':[['Gold',2100],['QQQ',620],['TP2',373],['BTC',-514],['ETH',-310]],'1W':[['BTC',-4100],['QQQ',-1900],['Gold',2600]],'1M':[['Gold',14200],['QQQ',9100],['BTC',-3800]],'1Y':[['Gold',61200],['QQQ',24800],['BTC',18900]],'All':[['Gold',91569],['QQQ',26550],['BTC',21539]]};
+const P={'1D':[.07,.07,.03,.03],'1W':[-.11,-.14,-.4,-.4],'1M':[1.41,1.16,.6,.55],'1Y':[11.8,7.9,14.2,9.6],'All':[19.4,12.6,21.3,13.8]};
+const MON=[['Sep',1.9,31200],['Oct',-1.2,-20400],['Nov',2.4,41800],['Dec',.6,10900],['Jan',1.7,31500],['Feb',-2.1,-39800],['Mar',.9,17300],['Apr',2.2,43100],['May',-.7,-14200],['Jun',1.5,31000],['Jul',.8,16900],['Aug',1.4,25279]];
+const LBL={'1D':['','now'],'1W':['Mon','now'],'1M':['1 Aug','now'],'1Y':['Sep 25','now'],'All':['Jan 25','now']};
+function chart(el,pts,{zero,cost,dots,onScrub}){
+ const W=390,H=216,b=26,t=10,ys=pts.flatMap(p=>zero||cost?[p.val,p.inv]:[p.val]);let lo=zero?0:Math.min(...ys),hi=Math.max(...ys);const m=(hi-lo)*.08;hi+=m;if(!zero)lo-=m;
+ const X=p=>p.k*(W-8)+0,Y=v=>t+(1-(v-lo)/(hi-lo))*(H-b-t),ln=f=>pts.map((p,i)=>(i?'L':'M')+X(p).toFixed(1)+' '+Y(f(p)).toFixed(1)).join('');
+ const step=()=>pts.map((p,i)=>i?`H${X(p).toFixed(1)}V${Y(p.inv).toFixed(1)}`:`M${X(p)} ${Y(p.inv).toFixed(1)}`).join('');
+ const col=pts.at(-1).g<0?'var(--down)':'var(--up)',two=zero||cost, last=pts.at(-1);
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Value over time">
+ ${two?`<path d="${step()}V${H-b}H0Z" fill="var(--soft)"/><path d="${step()}" fill="none" stroke="var(--mut)" stroke-width="1.5"/>`:`<path d="M0 ${Y(pts[0].val)}H${W}" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 4"/>`}
+ <path d="${ln(p=>p.val)}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>
+ ${(dots||[]).map(i=>`<circle cx="${X(pts[i])}" cy="${Y(pts[i].val)}" r="5" fill="var(--bg)" stroke="var(--fg)" stroke-width="2"/>`).join('')}
+ <circle cx="${X(last)}" cy="${Y(last.val)}" r="4.5" fill="${col}"/>
+ <g class="cur" style="display:none"><path d="M0 0V${H-b}" stroke="var(--fg)" stroke-width="1"/><circle r="5" fill="var(--fg)"/></g>
+ <text x="20" y="${H-5}" fill="var(--mut)" font-size="13">${el.dataset.a||''}</text><text x="${W-20}" y="${H-5}" text-anchor="end" fill="var(--mut)" font-size="13">${el.dataset.b||''}</text></svg>`;
+ const cur=$('.cur',el),mv=e=>{const r=el.getBoundingClientRect(),i=Math.max(0,Math.min(pts.length-1,Math.round((e.clientX-r.left)/r.width*(pts.length-1)))),p=pts[i];cur.style.display='';cur.setAttribute('transform',`translate(${X(p)} 0)`);$('circle',cur).setAttribute('cy',Y(p.val));onScrub(p)},end=()=>{cur.style.display='none';onScrub(null)};
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);mv(e)};el.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)mv(e)};el.onpointerup=el.onpointercancel=el.onpointerleave=end;
+}
+const fx=()=>`<span class="fx" role="group" aria-label="Currency">${[['TRY','₺'],['USD','$']].map(([k,l])=>`<button data-fx="${k}" aria-label="${k}" aria-pressed="${S.cur===k}" class="${S.cur===k?'on':''}">${l}</button>`).join('')}</span>`;
+const top=()=>`<div class="top"><button class="ib" style="margin-right:auto;display:flex;align-items:center;gap:4px;font-size:18px" aria-label="Owner">Hane ${ic(I.dn).replace('class="i"','class="i" style="width:16px"')}</button><button class="ib" data-do="hide" aria-label="Hide amounts">${ic(I.eye)}</button>${fx()}</div>`;
+const nav=()=>`<nav class="nav">${[['home','Home',I.home],['list','Portfolio',I.pie],['add','Add',I.plus],['act','Activity',I.act],['more','More',I.more]].map(([k,l,i])=>`<button data-tab="${k}" aria-label="${l}" class="${S.tab===k||S.tab==='perf'&&k==='home'?'on':''}">${k==='add'?`<span class="add" style="display:grid;place-items:center">${ic(i)}</span>`:ic(i)+`<em>${l}</em>`}</button>`).join('')}</nav>`;
+function lens(){
+ let rows;const by=(f)=>{const m={};A.forEach(a=>m[f(a)]=(m[f(a)]||0)+a.v);return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+ if(S.lens==='class')rows=by(a=>a.c).map(([k,v])=>({n:C[k][0],v,m:C[k][1],c:`var(--${k})`,over:false}));
+ else if(S.lens==='place')rows=by(a=>a.p).map(([k,v])=>({n:k,v,m:CAP[k],c:'var(--stock)',over:v/T*100>CAP[k]}));
+ else rows=[['USD',.545],['TRY',.422],['EUR',.033]].map(([n,s])=>({n,v:T*s,c:'var(--stock)'}));
+ const mx=Math.max(...rows.map(r=>Math.max(r.v/T*100,r.m||0)))*1.04;
+ return rows.map(r=>{const p=r.v/T*100;return`<button class="bar num" data-do="amt"><span class="t">${r.n}<span class="r ${r.over?'warn':''}">${S.amt?money(r.v):Math.round(p)+'%'}</span>${r.m?`<small aria-label="${S.lens==='class'?'target':'limit'}">${r.m}%</small>`:'<small></small>'}</span><span class="trk" style="display:block"><i style="width:${p/mx*100}%;background:${r.over?'var(--warn)':r.c}"></i>${r.m?`<u style="left:${r.m/mx*100}%"></u>`:''}</span></button>`}).join('')}
+const row=(a,m)=>`<button class="row num" data-asset="${a.t}">${av(a)}<span class="l"><span class="n" style="display:block">${a.t}</span><span class="s" style="display:block">${S.hide?'••••':a.q}</span></span><span class="v"><span class="n" style="display:block">${money(a.v)}</span><span class="s ${cls(m==='day'?a.d:a.g)}" style="display:block">${(m==='day'?a.d:a.g)?money(m==='day'?a.d:a.g,1)+' · '+pct((m==='day'?a.d/a.v:a.g/(a.v-a.g))*100,1):'–'}</span></span></button>`;
+const TX=[['Today',[['QQQ','Buy','4.91',-3200,'IBKR','$'],['TRY','Interest','Enpara',540,'','₺']]],['26 Aug',[['VOO','Buy','1.35',-900,'IBKR','$'],['BTC','Sell','0.0044',490,'Paribu','$']]],['21 Aug',[['TRY','Deposit','Enpara',95000,'','₺'],['Gold','Buy','3',-19100,'Home','₺'],['USD','Transfer','Midas → IBKR',0,'2,000','$']]],['14 Aug',[['AAPL','Dividend','IBKR',12,'','$'],['THYAO','Buy','40',-15900,'Midas','₺'],['ETH','Buy','0.05',-198,'Paribu','$']]],['1 Aug',[['VOO','Buy','2',-1310,'IBKR','$'],['TP2','Buy','9,200',-49000,'Midas','₺']]]];
+const tx=([t,k,q,v,p,c],i,l,d)=>{const a=A.find(x=>x.t===t),f=c==='$'?'en-US':'tr-TR';return`<button class="row num">${d?'':av(a)}<span class="l"><span class="n" style="display:block">${d?k:t}</span><span class="s" style="display:block">${d?d:k} · ${q}</span></span><span class="v"><span class="n" style="display:block">${S.hide?'••••':v?(v<0?'−':'+')+c+nf(f,0).format(Math.abs(v)):c+p}</span><span class="s" style="display:block">${v&&!d?p:''}</span></span></button>`};
+const V={
+home:()=>`${top()}<div class="scr"><div class="pad"><div class="big num" id="tot">${money(T)}</div><button class="delta num" id="dl" data-do="more"></button></div><div class="why num">${WHY[S.r].map(([n,v])=>`<span><b>${n}</b><span class="${cls(v)}">${money(v,1)}</span></span>`).join('')}</div><div class="chart" id="ch"></div><div class="rng">${Object.keys(WHY).map(r=>`<button data-r="${r}" class="${r===S.r?'on':''}" aria-pressed="${r===S.r}">${r}</button>`).join('')}</div><button class="note"><i style="width:8px;height:8px;border-radius:50%;background:currentColor"></i>Enpara term<span class="num">5 days</span></button><div class="lens">${[['class','Class'],['place','Place'],['cur','Currency']].map(([k,l])=>`<button data-l="${k}" class="${S.lens===k?'on':''}">${l}</button>`).join('')}</div><div id="ln" style="padding-top:6px">${lens()}</div></div>${nav()}`,
+list:()=>`<div class="top"><h1>Portfolio</h1><button class="ib" aria-label="Search">${ic(I.find)}</button><button class="ib" style="padding:0 10px;font-size:15px" data-do="mode">${S.mode==='day'?'Today':'Total'}</button>${fx()}</div><div class="scr">${Object.keys(C).map(c=>{const l=A.filter(a=>a.c===c).sort((a,b)=>b.v-a.v);return`<div class="grp num">${C[c][0]}<span>${money(l.reduce((s,a)=>s+a.v,0))}</span></div>${l.map(a=>row(a,S.mode)).join('')}`}).join('')}</div>${nav()}`,
+act:()=>`<div class="top"><h1>Activity</h1><button class="ib" aria-label="Search">${ic(I.find)}</button></div><div class="scr">${TX.map(([d,l])=>`<div class="grp">${d}</div>${l.map(y=>tx(y)).join('')}`).join('')}</div>${nav()}`,
+more:()=>`<div class="top"><h1>More</h1></div><div class="scr">${['Plan','Tax','Vehicle','Settings'].map(x=>`<button class="row"><span class="l n">${x}</span>${ic(I.chev)}</button>`).join('')}</div>${nav()}`,
+asset:()=>{const a=S.asset,l=TX.flatMap(([d,x])=>x.filter(y=>y[0]===a.t).map(y=>[d,y]));return`<div class="top" style="padding-left:8px"><button class="ib" data-do="back" aria-label="Back">${ic(I.back)}</button><h1>${a.t}</h1><span class="mut num" style="padding-right:10px">$${nf('en-US',a.px<10?2:0).format(a.px)}</span>${fx()}</div><div class="scr"><div class="pad"><div class="big num" id="tot">${money(a.v)}</div><div class="delta num" id="dl"></div></div><div class="chart" id="ch"></div><div class="kv num"><div><span>Quantity</span><b>${S.hide?'••••':a.q}</b></div><div><span>Avg cost</span><b>$${nf('en-US',a.px<10?2:0).format(a.px*(1-a.g/a.v))}</b></div><div><span>Today</span><b class="${cls(a.d)}">${a.d?money(a.d,1):'–'}</b></div><div><span>Share</span><b>${pct(a.v/T*100)}</b></div></div><div class="grp">${a.p}</div>${l.map(([d,y])=>tx(y,0,0,d)).join('')}</div><div class="act"><button class="cta g" data-buy="Sell">Sell</button><button class="cta" data-buy="Buy">Buy</button></div>`}};
+V.perf=()=>{const mm=S.mon??11,x=MON[mm],mx=Math.max(...MON.map(a=>Math.abs(a[1])));return`<div class="top" style="padding-left:8px"><button class="ib" data-do="back" aria-label="Back">${ic(I.back)}</button><h1>Performance</h1>${fx()}</div><div class="scr"><div class="two num"><button data-m="twr" class="${S.m!=='mwr'?'on':''}" aria-pressed="${S.m!=='mwr'}"><span><i style="background:var(--stock)"></i>TWR</span><b id="t1"></b><small>your picks</small></button><button data-m="mwr" class="${S.m==='mwr'?'on':''}" aria-pressed="${S.m==='mwr'}"><span><i style="background:var(--fg)"></i>MWR</span><b id="t2"></b><small>your money</small></button></div><div class="gap num"><span>Timing <b id="t4"></b></span><span><i></i>S&amp;P 500 <b id="t3"></b></span></div><div class="chart" id="pc"></div><div class="rng">${Object.keys(WHY).map(q=>`<button data-r="${q}" class="${q===S.r?'on':''}" aria-pressed="${q===S.r}">${q}</button>`).join('')}</div><div class="grp num" style="padding-top:30px">${x[0]}<span class="${cls(x[2])}">${money(x[2],1)} · ${pct(x[1],1)}</span></div><div class="mon">${MON.map((a,i)=>`<button data-mon="${i}" aria-label="${a[0]} ${pct(a[1],1)}" class="${i===mm?'on':''}"><u><i style="height:${Math.abs(a[1])/mx*52}px;background:var(--${a[1]<0?'down':'up'});${a[1]<0?'top:56px':'bottom:56px'}"></i></u>${a[0][0]}</button>`).join('')}</div><div class="num" style="padding:20px 20px 0">${[['Unrealized',165191],['Realized',-20383],['Interest + dividends',14425],['Total',159233]].map(([l,v],i)=>`<div class="row" style="padding:6px 0;min-height:46px;${i===3?'border-top:1px solid var(--line)':''}"><span class="l ${i===3?'n':''}">${l}</span><b class="${cls(v)}" style="font-weight:600">${money(v,1)}</b></div>`).join('')}</div></div>${nav()}`};
+const OLD={home:'m-light-dashboard',list:'m-light-portfolio',act:'m-light-transactions',asset:'tall-m-asset',add:'add-filled',more:'m-light-dashboard',perf:'m-light-dashboard'};
+const old=()=>{};
+function draw(keep){
+ const p=$('#phone'),sc=$('.scr',p)?.scrollTop||0;p.innerHTML=V[S.tab]()+`<div class="shade" data-do="close"></div><div class="sheet" role="dialog" aria-modal="true"></div><div class="toast" role="status"></div>`;p.classList.remove('open');
+ if(keep)$('.scr',p).scrollTop=sc;old(S.tab);
+ if(S.tab==='perf')return perfDraw();const c=$('#ch');if(!c)return;
+ const home=S.tab==='home',set=(v,g,base,m)=>{$('#tot').textContent=money(v);$('#dl').innerHTML=`<span class="${cls(g)}">${money(g,1)}</span><span class="${cls(g)}">${pct(m??g/base*100,1,2)}</span>${home?ic(I.chev):''}`};
+ if(home){const s=series(S.r),z=S.r==='All'||S.r==='1Y';[c.dataset.a,c.dataset.b]=LBL[S.r];const e=s.at(-1);chart(c,s,{zero:z,cost:S.r==='1M',onScrub:q=>q?set(q.val,q.g,1,P[S.r][1]*q.g/e.g):set(T,e.g,1,P[S.r][1])});set(T,e.g,1,P[S.r][1])}
+ else{const a=S.asset,n=60,co=a.v-a.g,s=[...Array(n+1)].map((_,i)=>{const k=i/n,inv=co*(k<.3?.45:k<.65?.72:1),gr=a.g*(k*.8+.2*Math.sin(k*7))*(.4+.6*k)+(rnd(i+a.t.charCodeAt(0))-.5)*a.v*.03*Math.sin(Math.PI*k);return{k,inv,val:inv+gr,g:gr}});s[n]={k:1,inv:co,val:a.v,g:a.g};c.dataset.a='Jan 25';c.dataset.b='now';chart(c,s,{cost:1,dots:[1,18,39],onScrub:q=>q?set(q.val,q.g,q.inv):set(a.v,a.g,co)});set(a.v,a.g,co)}
+}
+const sheet=h=>{$('.sheet').innerHTML='<div class="grab"></div>'+h;$('#phone').classList.add('open')};
+const shut=()=>{$('#phone').classList.remove('open');S.add=null;old(S.tab)};
+function perf(){S.tab='perf';S.prev='home';draw()}
+function lines(r){const n=70,b=P[r],f=(v,sd)=>[...Array(n+1)].map((_,i)=>{const k=i/n;return v*(k*.75+k*k*.25)+(rnd(i*3+sd)-.5)*Math.max(Math.abs(v),.1)*.16*Math.sin(Math.PI*k)+Math.sin(k*8+sd)*Math.abs(v)*.07*Math.sin(Math.PI*k)});return[f(b[0],1),f(b[1],1.02),f(S.m==='mwr'?b[3]:b[2],9)]}
+function perfDraw(){
+ const L=lines(S.r),W=390,H=216,all=L.flat().concat(0),lo0=Math.min(...all),hi0=Math.max(...all),m=(hi0-lo0)*.08,lo=lo0-m,hi=hi0+m,X=i=>i/70*(W-8),Y=v=>10+(1-(v-lo)/(hi-lo))*(H-36),d=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(''),el=$('#pc');
+ const on=S.m||'twr',st=k=>k===on?'stroke-width="2.8"':'stroke-width="2" opacity=".55"';
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="TWR, MWR and S&P 500"><path d="M0 ${Y(0)}H${W}" stroke="var(--line)" stroke-width="1.5"/><path d="${d(L[2])}" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="4 4"/><path d="${d(L[1])}" fill="none" stroke="var(--fg)" ${st('mwr')}/><path d="${d(L[0])}" fill="none" stroke="var(--stock)" ${st('twr')}/><path class="cur" style="display:none" d="M0 0V${H-26}" stroke="var(--fg)"/><text x="20" y="${H-5}" fill="var(--mut)" font-size="13">${LBL[S.r][0]}</text><text x="${W-20}" y="${H-5}" text-anchor="end" fill="var(--mut)" font-size="13">now</text></svg>`;
+ const put=i=>{const v=i==null?[P[S.r][0],P[S.r][1],on==='mwr'?P[S.r][3]:P[S.r][2]]:L.map(l=>l[i]);$('#t1').textContent=pct(v[0],1,2);$('#t2').textContent=pct(v[1],1,2);$('#t3').textContent=pct(v[2],1,2);const g=v[1]-v[0];$('#t4').textContent=pct(Math.abs(g)<.005?0:g,1,2)};put();
+ const cur=$('.cur',el),mv=e=>{const b=el.getBoundingClientRect(),i=Math.max(0,Math.min(70,Math.round((e.clientX-b.left)/b.width*70)));cur.style.display='';cur.setAttribute('transform',`translate(${X(i)} 0)`);put(i)},end=()=>{cur.style.display='none';put()};
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);mv(e)};el.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)mv(e)};el.onpointerup=el.onpointercancel=el.onpointerleave=end}
+function pick(){old('add');S.add={};sheet(`<label class="find">${ic(I.find)}<input placeholder="Asset" aria-label="Asset"></label><div id="res" style="overflow:auto;height:440px;padding-bottom:12px"></div>`);const f=q=>{const l=A.filter(a=>(a.t+a.n).toLowerCase().includes(q.toLowerCase()));$('#res').innerHTML=(q?'':`<button class="row num" data-rep="1"><span class="av k">${ic(I.rep)}</span><span class="l"><span class="n" style="display:block">VOO</span><span class="s" style="display:block">Buy · 2 · IBKR</span></span></button><div style="height:1px;background:var(--line);margin:6px 20px"></div>`)+l.map(a=>`<button class="row" data-pick="${a.t}">${av(a)}<span class="l"><span class="n" style="display:block">${a.t}</span><span class="s" style="display:block">${a.n}</span></span></button>`).join('')};f('');$('.find input').oninput=e=>f(e.target.value)}
+function amount(t,k='Buy',v=''){old('add');const a=A.find(x=>x.t===t);S.add={a,k,v,unit:'qty'};sheet(`<div class="top" style="padding-left:8px"><button class="ib" data-do="pick" aria-label="Back">${ic(I.back)}</button><h1>${t}</h1><span class="mut num">$${nf('en-US',a.px<10?2:0).format(a.px)}</span></div><div class="amt num"><div class="big" id="av" aria-live="polite"></div><button class="swap" data-do="unit"><span id="alt"></span>${ic(I.swap)}</button></div><div class="lim num" id="lim"></div><div class="chips"><button class="chip" data-do="side" id="side"></button><button class="chip">${a.p}</button><button class="chip">Today</button><button class="chip">Cash</button><button class="chip">Fee</button></div><div class="pad3">${[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map(x=>`<button data-key="${x}" ${x==='⌫'?'aria-label="Delete"':''}>${x}</button>`).join('')}</div><div class="act" style="border:0;padding-top:0"><button class="cta" data-do="save" id="sv"></button></div>`);upd()}
+function upd(){const s=S.add,n=parseFloat(s.v)||0,q=s.unit==='qty'?n:n/s.a.px,u=q*s.a.px;$('#av').textContent=(s.unit==='usd'?'$':'')+(s.v||'0');$('#av').style.opacity=s.v?1:.3;$('#alt').textContent=s.unit==='qty'?'$'+nf('en-US',0).format(u):nf('en-US',4).format(q)+' '+s.a.t;$('#side').textContent=s.k;$('#sv').textContent=s.k;$('#sv').disabled=!n;
+ const pv=A.filter(x=>x.p===s.a.p).reduce((x,y)=>x+y.v,0),np=pv/T*100+(s.k==='Buy'?u*FX/T*100:0),cap=CAP[s.a.p];$('#lim').textContent=n&&s.k==='Buy'&&np>cap?`${s.a.p} ${Math.round(np)}% · limit ${cap}%`:''}
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-do]');if(!b)return;const d=b.dataset;
+ if(d.tab==='add')return pick();if(d.tab){S.tab=d.tab;return draw()}
+ if(d.r){S.r=d.r;return draw(1)}if(d.l){S.lens=d.l;return draw(1)}if(d.fx){S.cur=d.fx;return draw(1)}if(d.m){S.m=d.m;return draw(1)}if(d.mon){S.mon=+d.mon;return draw(1)}
+ if(d.asset){S.prev=S.tab;S.asset=A.find(a=>a.t===d.asset);S.tab='asset';return draw()}
+ if(d.pick)return amount(d.pick);if(d.rep)return amount('VOO','Buy','2');if(d.buy)return amount(S.asset.t,d.buy);
+ if(d.key){const s=S.add;s.v=d.key==='⌫'?s.v.slice(0,-1):(d.key==='.'&&s.v.includes('.'))||s.v.length>8?s.v:s.v+d.key;return upd()}
+ ({hide(){S.hide=!S.hide;draw(1)},cur(){S.cur=S.cur==='TRY'?'USD':'TRY';draw(1)},amt(){S.amt=!S.amt;$('#ln').innerHTML=lens()},mode(){S.mode=S.mode==='day'?'gain':'day';draw(1)},back(){S.tab=S.prev||'list';draw()},more:perf,close:shut,pick,side(){S.add.k=S.add.k==='Buy'?'Sell':'Buy';upd()},unit(){S.add.unit=S.add.unit==='qty'?'usd':'qty';S.add.v='';upd()},save(){const s=S.add,m=`${s.k==='Buy'?'Bought':'Sold'} ${s.a.t}`;shut();const t=$('.toast');t.innerHTML=`${m}<button data-do="undo">Undo</button>`;t.classList.add('on');clearTimeout(S.tm);S.tm=setTimeout(()=>t.classList.remove('on'),5000)},undo(){$('.toast').classList.remove('on')}})[d.do]?.()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+$('#thm').onclick=()=>document.documentElement.classList.toggle('dark');
+if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.classList.add('dark');
+draw();
+})();
+</script>
+</body></html>
