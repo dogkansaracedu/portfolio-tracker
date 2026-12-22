@@ -33,8 +33,8 @@ const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: "cost", label: "Avg cost", className: WIDE },
   { key: "value", label: "Value", className: "min-w-24" },
   { key: "share", label: "Share" },
-  { key: "today", label: DAILY_RETURN_LABEL },
-  { key: "gain", label: GAIN_LABEL },
+  { key: "today", label: DAILY_RETURN_LABEL, className: "min-w-24" },
+  { key: "gain", label: GAIN_LABEL, className: "min-w-28" },
 ]
 
 export function PortfolioTable({ query, groupBy }: { query: string; groupBy: GroupBy }) {
@@ -114,8 +114,8 @@ function SumRow({ label, rows, dailyReturnAvailable, total = false }: {
       <Td className={WIDE} />
       <Td>{money(valueUsd)}</Td>
       <Td>{formatShare(sharePct)}</Td>
-      <Td><Gain amount={dailyReturnAvailable ? signed(todayUsd) : MISSING} /></Td>
-      <Td><Gain amount={signed(gainUsd)} /></Td>
+      <Td>{dailyReturnAvailable ? signed(todayUsd) : MISSING}</Td>
+      <Td>{signed(gainUsd)}</Td>
     </tr>
   )
 }
@@ -183,7 +183,7 @@ function GainCell({ asset, mode, dailyReturnAvailable }: {
   const { showReturn, netUsd, netPct } = rowFigures(asset, mode, dailyReturnAvailable, currency)
   const flat = !showReturn || isFlat(netUsd)
   return (
-    <Td className={toneClass(flat ? 0 : netUsd)}>
+    <Td className={cn("leading-[1.3]", toneClass(flat ? 0 : netUsd))}>
       {flat ? <Gain amount={MISSING} /> : (
         <Gain amount={gain(netUsd)} pct={netPct === null ? "" : formatReturn(netPct)} />
       )}
@@ -191,12 +191,12 @@ function GainCell({ asset, mode, dailyReturnAvailable }: {
   )
 }
 
-/** The amount stands under the header; the percent keeps its own right edge. */
+/** Two lines like the asset's name beside it: the amount, its percent below. */
 function Gain({ amount, pct }: { amount: string; pct?: string }) {
   return (
     <>
-      {pct}
-      <span className={cn("inline-block min-w-18", pct && "ml-3")}>{amount}</span>
+      <span className="block font-medium">{amount}</span>
+      {pct && <span className="block text-[13px]">{pct}</span>}
     </>
   )
 }

@@ -34,9 +34,9 @@ screen are in its own component ([Home](07-dashboard.md), [Portfolio](08-portfol
   assets. With nothing typed: recently opened assets, the largest holdings, the pages.
 - Keys, ignored while typing or with something open: `n` adds; `g` then `h`, `p`, `r` or
   `a` goes to Home, Portfolio, Performance or Activity; `/` goes to a list's search field.
-- Portfolio and Activity are tables. Portfolio shows today and gain side by side and sorts
-  by any column; sorted by value it keeps its classes, otherwise it is one list. Places are
-  always kept, each sorted on its own. Total and group rows add up the rows shown, with gain after tax.
+- Portfolio and Activity are tables. Portfolio shows today and gain side by side, each
+  amount with its percent below, and sorts by any column; sorted by value it keeps its
+  classes, otherwise it is one list. Places are always kept, each sorted on its own. Total and group rows add up the rows shown, with gain after tax.
 - An asset lists all its facts beside the chart, and its transactions as one table.
 
 ## How figures are written
