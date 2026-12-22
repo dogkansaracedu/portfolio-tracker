@@ -10,6 +10,7 @@ import {
 } from "@/hooks/useForeignIncomeYtd"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { cn } from "@/lib/utils"
+import { FOREIGN_INCOME_NEAR_PCT } from "@/lib/constants/tax"
 import { FOREIGN_INCOME_OWNER_COPY as COPY } from "@/lib/constants/owners"
 
 export default function ForeignIncomeCard() {
@@ -57,11 +58,11 @@ export default function ForeignIncomeCard() {
   const thresholdPct = pct ?? 0
   const barColor = crossed
     ? "bg-red-500"
-    : thresholdPct >= 80
+    : thresholdPct >= FOREIGN_INCOME_NEAR_PCT
       ? "bg-amber-500"
       : "bg-primary"
 
-  const isProminent = crossed || thresholdPct >= 80 || error !== null
+  const isProminent = crossed || thresholdPct >= FOREIGN_INCOME_NEAR_PCT || error !== null
   const progressNow = Math.min(Math.max(Math.round(thresholdPct), 0), 100)
   const progressMeter = (
     <div

@@ -14,6 +14,9 @@ export const FOREIGN_INCOME_DECLARATION_THRESHOLDS_TRY: Readonly<
   2026: 22_000,
 }
 
+/** From this percent of the threshold on, the total needs attention. */
+export const FOREIGN_INCOME_NEAR_PCT = 80
+
 export const FOREIGN_INCOME_THRESHOLD_SOURCE_URL =
   "https://gib.gov.tr/vergi-konulari/1_bireysel/10_menkul_sermaye_iradi/10"
 
