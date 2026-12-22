@@ -13,6 +13,7 @@ import {
   type TransactionFilters,
 } from "@/lib/queries/transactions"
 import { recalculateBalance } from "@/lib/balance"
+import { balanceLenses } from "@/lib/transactions/lenses"
 import { resolveFiatAsset, buildChildRow, shouldCreateChild } from "@/lib/cash"
 import { TRANSACTION_TYPES } from "@/lib/constants/transaction-types"
 import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
@@ -56,14 +57,8 @@ export function useTransactionMutations() {
     const parent = await createTransaction({ ...data, user_id: user.id })
     await ensureHistoricalRate(parent.price_currency, parent.fee_currency, parent.date)
 
-    // Track every (asset, platform) lens we need to recalc.
-    const lenses = new Set<string>()
-    const addLens = (assetId: string, platformId: string) =>
-      lenses.add(`${assetId}::${platformId}`)
-    addLens(parent.asset_id, parent.platform_id)
-    if (parent.related_asset_id) {
-      addLens(parent.asset_id, parent.related_asset_id)
-    }
+    // Every row written here; their holdings are recalculated below.
+    const written: { asset_id: string; platform_id: string }[] = [parent]
 
     const fundingPlatformId = options?.fundingPlatformId ?? null
     if (shouldCreateChild(parent.type, fundingPlatformId)) {
@@ -76,12 +71,10 @@ export function useTransactionMutations() {
         fundingPlatformId,
         cashAssetId,
       })
-      await createTransaction(child as TransactionInsert)
-      addLens(cashAssetId, child.platform_id)
+      written.push(await createTransaction(child as TransactionInsert))
     }
 
-    for (const lens of lenses) {
-      const [assetId, platformId] = lens.split("::")
+    for (const { assetId, platformId } of balanceLenses(written)) {
       await recalculateBalance(user.id, assetId, platformId)
     }
     await refresh()
