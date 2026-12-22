@@ -31,10 +31,12 @@ export default function NextLayout() {
   const { pathname } = useLocation()
   const mainRef = useScrollRestore()
 
-  const [add, setAdd] = useState<{ open: boolean; openId: number; request?: AddRequest }>({
-    open: false,
-    openId: 0,
-  })
+  const [add, setAdd] = useState<{
+    open: boolean
+    openId: number
+    request?: AddRequest
+    opener: Element | null
+  }>({ open: false, openId: 0, opener: null })
   const openAdd = useCallback(
     (request?: AddRequest) => {
       // Buying a currency needs its own price currency: the full form asks.
@@ -43,7 +45,8 @@ export default function NextLayout() {
         openTransactionModal({ assetId: asset.id, type: request?.side })
         return
       }
-      setAdd((last) => ({ open: true, openId: last.openId + 1, request }))
+      const opener = document.activeElement
+      setAdd((last) => ({ open: true, openId: last.openId + 1, request, opener }))
     },
     [assets, openTransactionModal],
   )

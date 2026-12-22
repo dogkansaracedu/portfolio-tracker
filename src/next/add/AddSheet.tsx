@@ -21,15 +21,22 @@ interface Props {
   /** Changes with every opening, so each one starts fresh. */
   openId: number
   request?: AddRequest
+  /** Gets the focus back on close. */
+  opener: Element | null
   onClose: () => void
 }
 
 /** Records a buy or a sell: pick an asset, type how much. */
-export default function AddSheet({ open, openId, request, onClose }: Props) {
+export default function AddSheet({ open, openId, request, opener, onClose }: Props) {
   const saving = useRef(false)
+  // The full form opens as this sheet closes, and takes the focus.
+  const handedOver = useRef(false)
   const popupRef = useRef<HTMLDivElement>(null)
   const setSaving = useCallback((busy: boolean) => {
     saving.current = busy
+  }, [])
+  const handOver = useCallback(() => {
+    handedOver.current = true
   }, [])
   // A save under way must end on this screen: it may fail.
   const close = () => {
@@ -46,12 +53,19 @@ export default function AddSheet({ open, openId, request, onClose }: Props) {
           initialFocus={() =>
             popupRef.current?.querySelector<HTMLElement>("[data-first-focus]") ?? true
           }
+          finalFocus={() => {
+            if (handedOver.current) {
+              handedOver.current = false
+              return false
+            }
+            return opener instanceof HTMLElement && opener !== document.body ? opener : true
+          }}
           className="fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[min(calc(36.5rem+env(safe-area-inset-bottom)),94dvh)] w-full max-w-[30rem] touch-none flex-col rounded-t-3xl bg-background pb-safe text-foreground outline-none transition-[translate] duration-[320ms] ease-[cubic-bezier(.2,.85,.2,1)] data-ending-style:translate-y-full data-starting-style:translate-y-full motion-reduce:transition-none"
           {...drag}
         >
           <div className="mx-auto mt-2.5 mb-0.5 h-1 w-9 shrink-0 rounded-full bg-(--nx-line)" />
           <WhenLoaded key={openId}>
-            <AddFlow request={request} onBusy={setSaving} onClose={onClose} />
+            <AddFlow request={request} onBusy={setSaving} onHandOver={handOver} onClose={onClose} />
           </WhenLoaded>
         </DialogPrimitive.Popup>
       </DialogPortal>
@@ -86,9 +100,10 @@ function WhenLoaded({ children }: { children: React.ReactNode }) {
   )
 }
 
-function AddFlow({ request, onBusy, onClose }: {
+function AddFlow({ request, onBusy, onHandOver, onClose }: {
   request?: AddRequest
   onBusy: (busy: boolean) => void
+  onHandOver: () => void
   onClose: () => void
 }) {
   const { assets } = useAssets()
@@ -103,6 +118,7 @@ function AddFlow({ request, onBusy, onClose }: {
       <AssetPicker
         onPick={setPicked}
         onOther={(type, assetId) => {
+          onHandOver()
           onClose()
           openTransactionModal({ type, assetId })
         }}

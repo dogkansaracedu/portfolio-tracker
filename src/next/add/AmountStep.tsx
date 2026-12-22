@@ -471,6 +471,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
             mode="single"
             // Green means a gain here, so the chosen day takes the text colour.
             className="mx-auto [--cell-size:--spacing(11)] [--primary-foreground:var(--background)] [--primary:var(--foreground)]"
+            classNames={{ today: "font-bold" }}
             selected={day ?? new Date()}
             defaultMonth={day ?? new Date()}
             onSelect={(picked) => {
