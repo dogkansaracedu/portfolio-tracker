@@ -12,10 +12,12 @@ interface RowProps {
   onClick?: () => void
   /** Set on a row that opens something in place. */
   expanded?: boolean
+  /** Makes the row one of a list driven by the arrow keys (`useActiveRow`). */
+  option?: { id: string; active: boolean; onActive: () => void }
 }
 
 /** The new look's one list row: two lines left, two lines right, full width. */
-export function Row({ icon, title, detail, value, note, noteClass, onClick, expanded }: RowProps) {
+export function Row({ icon, title, detail, value, note, noteClass, onClick, expanded, option }: RowProps) {
   const body = (
     <>
       {icon}
@@ -45,7 +47,18 @@ export function Row({ icon, title, detail, value, note, noteClass, onClick, expa
       type="button"
       onClick={onClick}
       aria-expanded={expanded}
-      className={cn(className, "hover:bg-(--nx-soft) active:bg-(--nx-soft) lg:rounded-xl")}
+      {...(option && {
+        id: option.id,
+        role: "option",
+        tabIndex: -1,
+        "aria-selected": option.active,
+        onPointerMove: option.onActive,
+      })}
+      className={cn(
+        className,
+        "active:bg-(--nx-soft) lg:rounded-xl",
+        option ? option.active && "bg-(--nx-soft)" : "hover:bg-(--nx-soft)",
+      )}
     >
       {body}
     </button>

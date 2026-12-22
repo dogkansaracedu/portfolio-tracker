@@ -48,6 +48,7 @@ import {
 } from "@/next/add/typed"
 import { KEEPS_GESTURES } from "@/next/add/useDragToClose"
 import { useSaveTrade } from "@/next/add/useSaveTrade"
+import { walkButtons } from "@/next/add/walkButtons"
 import { Row } from "@/next/components/Row"
 import { IconButton } from "@/next/components/TopBar"
 import { formatPrice } from "@/next/lib/format"
@@ -249,7 +250,8 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
   }, [view])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!isTyping || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (!isTyping) return walkButtons(e)
     const key = keyFor(e.key)
     if (key) {
       e.preventDefault()
@@ -271,7 +273,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
       tabIndex={-1}
       data-first-focus
       onKeyDown={onKeyDown}
-      className="flex min-h-0 flex-1 flex-col outline-none"
+      className="flex min-h-0 flex-1 flex-col outline-none lg:min-h-80"
     >
       <div className="flex h-15 shrink-0 items-center gap-1 pr-2 pl-2">
         <IconButton label="Back" onClick={() => !saving && back()}>
@@ -298,10 +300,16 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
               className={cn(
                 "grid h-15 place-items-center leading-none font-normal whitespace-nowrap",
                 figureSize(figureText.length),
-                !figure.text && "opacity-30",
+                !figure.text && "text-foreground/30",
               )}
             >
-              {figureText}
+              <span>
+                {figureText}
+                <span
+                  aria-hidden
+                  className="ml-1 hidden h-[0.8em] w-0.5 bg-(--nx-stock) align-[-0.06em] lg:inline-block"
+                />
+              </span>
             </div>
             {view === "amount" && (
               <button
@@ -347,7 +355,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
           {view === "amount" ? (
             <div
               {...KEEPS_GESTURES}
-              className="flex shrink-0 touch-pan-x gap-2 overflow-x-auto px-5 pt-1 pb-3.5 [scrollbar-width:none]"
+              className="flex shrink-0 touch-pan-x gap-2 overflow-x-auto px-5 pt-1 pb-3.5 [scrollbar-width:none] lg:flex-wrap lg:justify-center lg:pt-3 lg:pb-7"
             >
               <Chip label="Side" onClick={() => setSide(isBuy ? SELL : BUY)}>
                 {FILTER_TYPE_DISPLAY[side].label}
@@ -365,6 +373,9 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
               <Chip label="Place" warn={!placeId} onClick={() => go("place")}>
                 {placeId ? labelById(placeId) : VIEW_TITLE.place}
               </Chip>
+              <Chip onClick={() => go("fee")}>
+                {fee ? `Fee ${formatPrice(bn(fee).toNumber(), feeCurrency)}` : "Fee"}
+              </Chip>
               <Chip label="Date" onClick={() => go("date")}>{dayLabel(day)}</Chip>
               {isBuy && placeId && (
                 <Chip label="Funding" warn={noCash || shortfall} onClick={() => go("funding")}>
@@ -376,12 +387,9 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
                   {proceedsAssetId ? tickerOf(proceedsAssetId) : CASH}
                 </Chip>
               )}
-              <Chip onClick={() => go("fee")}>
-                {fee ? `Fee ${formatPrice(bn(fee).toNumber(), feeCurrency)}` : "Fee"}
-              </Chip>
             </div>
           ) : (
-            <div className="h-15.5 shrink-0" />
+            <div className="h-15.5 shrink-0 lg:h-21" />
           )}
 
           <Keypad separator={decimalSeparator(locale)} onKey={typeKey} />
@@ -467,7 +475,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
       )}
 
       {view === "date" && (
-        <Choices>
+        <Choices walk={false}>
           <Calendar
             mode="single"
             // Green means a gain here, so the chosen day takes the text colour.
@@ -528,11 +536,13 @@ function Chip({ label, warn, onClick, children }: {
   )
 }
 
-function Choices({ children }: { children: ReactNode }) {
+/** `walk`: the arrow keys move through the rows. */
+function Choices({ walk = true, children }: { walk?: boolean; children: ReactNode }) {
   return (
     <div
+      data-list={walk ? "" : undefined}
       {...KEEPS_GESTURES}
-      className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain pb-3"
+      className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain pb-3 lg:p-2"
     >
       {children}
     </div>
