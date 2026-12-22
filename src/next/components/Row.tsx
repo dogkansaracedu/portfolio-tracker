@@ -45,7 +45,7 @@ export function Row({ icon, title, detail, value, note, noteClass, onClick, expa
       type="button"
       onClick={onClick}
       aria-expanded={expanded}
-      className={cn(className, "active:bg-(--nx-soft)")}
+      className={cn(className, "hover:bg-(--nx-soft) active:bg-(--nx-soft) lg:rounded-xl")}
     >
       {body}
     </button>

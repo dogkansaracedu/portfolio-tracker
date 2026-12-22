@@ -25,6 +25,8 @@ interface ScrubChartProps {
   dots?: readonly number[]
   startLabel: string
   endLabel: string
+  /** Px; taller on a laptop. */
+  height?: number
   /** What the chart shows, for screen readers. */
   label: string
   /** The reading at a point, announced while moving with the keyboard. */
@@ -33,6 +35,7 @@ interface ScrubChartProps {
   onScrub: (index: number | null) => void
 }
 
+/** On a phone. */
 const HEIGHT = 216
 const LABEL_SPACE = 26
 const TOP_SPACE = 10
@@ -44,7 +47,7 @@ const HEADROOM = 0.08
  *  headline shows the touched point. */
 export function ScrubChart({
   times, lines, invested, baseline, fromZero = false, dots = [],
-  startLabel, endLabel, label, describe, onScrub,
+  startLabel, endLabel, label, describe, onScrub, height = HEIGHT,
 }: ScrubChartProps) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
@@ -76,7 +79,7 @@ export function ScrubChart({
 
   const span = times[last] - times[0] || 1
   const x = (i: number) => ((times[i] - times[0]) / span) * (width - RIGHT_SPACE)
-  const floor = HEIGHT - LABEL_SPACE
+  const floor = height - LABEL_SPACE
   const y = (v: number) => TOP_SPACE + (1 - (v - lo) / (hi - lo)) * (floor - TOP_SPACE)
 
   const path = (series: readonly (number | null)[]) => {
@@ -156,10 +159,10 @@ export function ScrubChart({
       onKeyDown={onKeyDown}
       onBlur={release}
       className="mt-3.5 touch-pan-y outline-offset-[-2px] select-none"
-      style={{ height: HEIGHT }}
+      style={{ height }}
     >
       {width > 0 && last >= 1 && (
-        <svg width={width} height={HEIGHT} aria-hidden className="block overflow-visible">
+        <svg width={width} height={height} aria-hidden className="block overflow-visible">
           {steps && (
             <>
               <path d={`${steps}V${floor}H0Z`} fill="var(--nx-soft)" />
@@ -199,8 +202,8 @@ export function ScrubChart({
               )}
             </>
           )}
-          <text x={20} y={HEIGHT - 5} fill="var(--nx-mut)" fontSize={13}>{startLabel}</text>
-          <text x={width - 20} y={HEIGHT - 5} textAnchor="end" fill="var(--nx-mut)" fontSize={13}>
+          <text x={20} y={height - 5} fill="var(--nx-mut)" fontSize={13}>{startLabel}</text>
+          <text x={width - 20} y={height - 5} textAnchor="end" fill="var(--nx-mut)" fontSize={13}>
             {endLabel}
           </text>
         </svg>

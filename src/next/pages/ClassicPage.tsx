@@ -5,8 +5,9 @@ import { TopBar } from "@/next/components/TopBar"
 export default function ClassicPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <TopBar title={title} back="/more" />
-      <div className="p-4 md:p-6">{children}</div>
+      {/* A laptop has room for the page's own heading: no second one. */}
+      <TopBar title={<span className="block truncate text-lg font-semibold lg:hidden">{title}</span>} back="/more" />
+      <div className="p-4 md:p-6 lg:px-5 lg:pt-1">{children}</div>
     </>
   )
 }

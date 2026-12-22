@@ -1,7 +1,7 @@
 import { Switch } from "@/components/ui/switch"
 import { LOOK_COPY, setLook, useLook } from "@/lib/look"
 
-/** Classic or new look on this device. The new one covers phones and tablets. */
+/** Classic or new look on this device. */
 export function LookSetting() {
   const look = useLook()
   return (

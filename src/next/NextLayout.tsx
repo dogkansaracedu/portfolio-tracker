@@ -11,6 +11,8 @@ import { useScrollRestore } from "@/hooks/useScrollRestore"
 import { matchesPath } from "@/lib/constants/navigation"
 import { AddSheetContext, type AddRequest } from "@/next/add/AddSheetContext"
 import { LazyAddSheet } from "@/next/add/LazyAddSheet"
+import { SideNav } from "@/next/desktop/SideNav"
+import { useIsDesktop } from "@/next/lib/useIsDesktop"
 import { cn } from "@/lib/utils"
 import "@/next/next.css"
 
@@ -31,6 +33,7 @@ export default function NextLayout() {
   const { modalState, openTransactionModal, closeTransactionModal } = useTransactionModal()
   const { pathname } = useLocation()
   const mainRef = useScrollRestore()
+  const desktop = useIsDesktop()
 
   const [add, setAdd] = useState<{
     open: boolean
@@ -63,13 +66,17 @@ export default function NextLayout() {
   })
 
   // The asset screen ends in its own Sell | Buy bar.
-  const showTabs = !matchesPath(pathname, "/assets")
+  const showTabs = !desktop && !matchesPath(pathname, "/assets")
 
   return (
     <AddSheetContext.Provider value={openAdd}>
-      <div className="nx flex h-dvh flex-col overflow-hidden bg-background">
-        <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain">
-          <Outlet />
+      <div className="nx flex h-dvh flex-col overflow-hidden bg-background lg:flex-row">
+        {desktop && <SideNav onAdd={() => openAdd()} />}
+        <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto overscroll-contain">
+          {/* With the 20 px text padding every screen has, 32 px on a laptop. */}
+          <div className="h-full lg:mx-auto lg:max-w-[1440px] lg:px-3">
+            <Outlet />
+          </div>
         </main>
         {showTabs && <TabBar active={tabOf(pathname)} onAdd={() => openAdd()} />}
       </div>

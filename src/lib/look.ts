@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react"
-import { MEDIA_QUERY, useMediaQuery } from "@/hooks/useMediaQuery"
 
 /**
  * Which interface this device shows. The new look lives entirely in
@@ -14,7 +13,7 @@ const LOOK_KEY = "portfolio-look"
 
 export const LOOK_COPY = {
   heading: "Look",
-  toggle: "New look on phone",
+  toggle: "New look",
   backToClassic: "Classic look",
 } as const
 
@@ -51,12 +50,6 @@ export function useLook(): Look {
 }
 
 /** {@link useIsNewLook} outside React, for the first download. */
-export const startsInNewLook = () =>
-  current === "new" && !window.matchMedia(MEDIA_QUERY.lg).matches
+export const startsInNewLook = () => current === "new"
 
-/** True where the new look is what renders: chosen, and below the desktop
- *  breakpoint (it has no desktop layout yet). */
-export function useIsNewLook(): boolean {
-  const desktop = useMediaQuery(MEDIA_QUERY.lg)
-  return useLook() === "new" && !desktop
-}
+export const useIsNewLook = (): boolean => useLook() === "new"

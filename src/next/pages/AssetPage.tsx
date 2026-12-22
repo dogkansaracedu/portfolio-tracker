@@ -27,7 +27,7 @@ export default function AssetPage() {
   // A column at least as tall as the screen, so the bar ends up at its foot.
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title={detail.asset ? tickerLabel(detail.asset.ticker) : "Asset"} back={LIST_ROUTE}>
+      <TopBar title={detail.asset ? tickerLabel(detail.asset.ticker) : "Asset"} back={LIST_ROUTE} deep>
         <UnitPrice detail={detail} />
       </TopBar>
       <Screen>{() => <AssetScreen key={assetId} assetId={assetId} detail={detail} />}</Screen>
