@@ -39,6 +39,7 @@ const NextPortfolioPage = lazy(() => import("@/next/pages/PortfolioPage"))
 const NextAssetPage = lazy(() => import("@/next/pages/AssetPage"))
 const NextActivityPage = lazy(() => import("@/next/pages/ActivityPage"))
 const NextPerformancePage = lazy(() => import("@/next/pages/PerformancePage"))
+const NextGlossaryPage = lazy(() => import("@/next/pages/GlossaryPage"))
 const NextMorePage = lazy(() => import("@/next/pages/MorePage"))
 
 function Lazy({ children }: { children: React.ReactNode }) {
@@ -94,6 +95,8 @@ export default function App() {
             <Route path="vehicle" element={<Shared title={VEHICLE_COPY.navLabel}><VehiclePage /></Shared>} />
             <Route path="settings" element={<Shared title="Settings"><SettingsPage /></Shared>} />
             <Route path={ADMIN_ROUTE.slice(1)} element={<Shared title="Admin"><AdminPage /></Shared>} />
+            {/* New look only, like Performance. */}
+            <Route path="glossary" element={<ByLook classic={() => <Navigate to="/" replace />} next={() => <NextGlossaryPage />} />} />
             {/* Mobile nav hub — eager: tapping the More tab must not show a skeleton. */}
             <Route path="more" element={<ByLook classic={() => <MorePage />} next={() => <NextMorePage />} />} />
           </Route>

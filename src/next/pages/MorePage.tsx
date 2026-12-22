@@ -1,5 +1,5 @@
 import { Link } from "react-router"
-import { ChevronRight, LayoutDashboard, LogOut, Moon, RefreshCw, Sun } from "lucide-react"
+import { BookOpen, ChevronRight, LayoutDashboard, LogOut, Moon, RefreshCw, Sun } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTheme } from "@/contexts/ThemeContext"
 import { useAuth } from "@/hooks/useAuth"
@@ -28,6 +28,11 @@ export default function MorePage() {
             <ChevronRight />
           </Link>
         ))}
+        <Link to="/glossary" className={ROW}>
+          <BookOpen />
+          <span className="flex-1">Glossary</span>
+          <ChevronRight />
+        </Link>
       </nav>
       <div className="mt-2 border-t border-(--nx-line) pt-2 pb-6">
         <Action
