@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.41.0] — 2026-12-22
+- **The new look on a laptop:** side menu, sortable tables, two-column Home and asset
+  pages, Performance and the Glossary. "Classic look" at the foot of the menu goes back.
+- **Map:** the portfolio as tiles, sized by value and coloured by change, on Home
+  (on a phone, the last tab of the breakdown).
+- **⌘K** finds any asset, page or action; "buy thyao" opens the trade. On a phone, a
+  list's search survives going back and Fee no longer slides off the Add screen.
+
 ## [0.40.0] — 2026-12-22
 - **A new look for phones.** More → "Classic look" goes back, Settings → "New look
   on phone" returns. Home, Portfolio, asset, activity and a

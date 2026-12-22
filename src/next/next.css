@@ -13,6 +13,8 @@
   --nx-gold: #d6a21b;
   --nx-crypto: #8b5cf6;
   --nx-shade: rgb(8 12 20 / 42%);
+  /* Green means a gain here, so the focus ring is not green. */
+  --ring: var(--nx-stock);
   -webkit-tap-highlight-color: transparent;
 }
 .dark .nx,

@@ -22,8 +22,8 @@ how the code is organised. Where the two disagree, this file wins.
   `"new"` since 0.40.0.
 - All new UI lives in `src/next/`. Classic pages and components are not restyled. Removing the
   look means deleting `src/next/` and the switch.
-- The new look covers phones and tablets (below the `lg` breakpoint). Desktop keeps the classic
-  look until a desktop layout is designed.
+- The new look covers every width: the phone design up to the `lg` breakpoint, a side menu, two
+  columns and tables from there (since 0.41.0; `src/next/desktop/`, `lg:` classes).
 - Same URLs in both looks, so links, the widget and the back button keep working. Pages without a
   new version render their classic page inside the new shell.
 - Each look loads its own code lazily; the classic look must not download `src/next/`.
