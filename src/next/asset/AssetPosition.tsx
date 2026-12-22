@@ -1,17 +1,15 @@
-import { useMemo, useState, type ReactNode } from "react"
+import { useMemo, useState } from "react"
 import type { useAssetDetail } from "@/hooks/useAssetDetail"
 import type { EnrichedAsset } from "@/hooks/usePortfolio"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { bn, BN_HUNDRED } from "@/lib/config"
 import { NOW_LABEL } from "@/lib/constants/app"
-import { DAILY_RETURN_LABEL, REALIZED_LABEL, TOTAL_PNL_LABEL } from "@/lib/constants/returns"
-import { formatAmount } from "@/lib/prices"
 import type { Asset } from "@/types/database"
-import { averageCost } from "@/next/asset/averageCost"
 import { buildAssetChart, paidCostUsd } from "@/next/asset/assetChart"
 import { ScrubChart } from "@/next/components/ScrubChart"
+import { useChartHeight } from "@/next/desktop/useChartHeight"
 import { chartDayLabel, chartStartLabel } from "@/next/lib/chartLabels"
-import { formatReturn, formatShare, MISSING, toneClass } from "@/next/lib/format"
+import { formatReturn, MISSING, toneClass } from "@/next/lib/format"
 import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 import { cn } from "@/lib/utils"
@@ -33,16 +31,17 @@ function openGain(e: EnrichedAsset): Gain {
   }
 }
 
-/** Value and gain, their history, and the facts of the position. */
+/** Value and gain, and their history. */
 export function AssetPosition({ asset, enriched, detail }: {
   asset: Asset
   enriched: EnrichedAsset
   detail: AssetDetail
 }) {
-  const { currency, native, gain, hide } = useNextMoney()
+  const { currency, native, gain } = useNextMoney()
   const { transactions } = useOwnerScope()
   const [touched, setTouched] = useState<number | null>(null)
   const { held, history } = detail
+  const chartHeight = useChartHeight(330, 440)
 
   const chart = useMemo(
     () => buildAssetChart(history, transactions.filter((t) => t.asset_id === asset.id), currency),
@@ -102,6 +101,7 @@ export function AssetPosition({ asset, enriched, detail }: {
           }]}
           invested={chart.cost}
           dots={chart.dots}
+          height={chartHeight}
           startLabel={chartStartLabel(chart.times)}
           endLabel={dayName(touched !== null && touched <= last ? touched : last)}
           label={`${tickerLabel(asset.ticker)} value and cost`}
@@ -112,53 +112,6 @@ export function AssetPosition({ asset, enriched, detail }: {
           onScrub={setTouched}
         />
       )}
-
-      <dl className="grid grid-cols-2 gap-x-5 gap-y-4 px-5 pt-[22px] pb-2 tabular-nums">
-        {held ? (
-          <>
-            <Fact label="Quantity">
-              {hide(formatAmount(enriched.totalBalance, enriched.category, enriched.ticker))}
-            </Fact>
-            <Fact label="Avg cost">{hide(averageCost(asset, enriched))}</Fact>
-            <Fact label={DAILY_RETURN_LABEL}>
-              {detail.dailyReturnAvailable ? (
-                <Signed usd={enriched.dailyReturnUsd} />
-              ) : (
-                MISSING
-              )}
-            </Fact>
-            <Fact label="Share">{formatShare(enriched.allocationPct)}</Fact>
-          </>
-        ) : (
-          <>
-            <Fact label={TOTAL_PNL_LABEL}>
-              <Signed usd={detail.totalPnlUsd} pct={detail.mwrCumulativePct} />
-            </Fact>
-            <Fact label={REALIZED_LABEL}>
-              <Signed usd={detail.realizedPnlUsd} pct={detail.realizedPnlPct} />
-            </Fact>
-          </>
-        )}
-      </dl>
     </>
-  )
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-sm text-(--nx-mut)">{label}</dt>
-      <dd className="font-semibold">{children}</dd>
-    </div>
-  )
-}
-
-function Signed({ usd, pct = null }: { usd: number; pct?: number | null }) {
-  const { gain } = useNextMoney()
-  return (
-    <span className={toneClass(usd)}>
-      {gain(usd)}
-      {pct !== null && ` · ${formatReturn(pct)}`}
-    </span>
   )
 }

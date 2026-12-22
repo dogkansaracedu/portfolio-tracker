@@ -93,10 +93,11 @@ function TotalPnlStat({
 }) {
   return (
     <Stat label={TOTAL_PNL_LABEL} emphasis>
-      <span className={gainLossToneClass(totalPnlUsd)}>
-        {signedMoney(totalPnlUsd)}
+      {/* On a narrow phone the percent moves under the amount. */}
+      <span className={cn("flex flex-wrap items-baseline gap-x-1", gainLossToneClass(totalPnlUsd))}>
+        <span>{signedMoney(totalPnlUsd)}</span>
         {mwrCumulativePct !== null && (
-          <span className="ml-1 text-xs">
+          <span className="text-xs">
             ({formatSignedPercent(mwrCumulativePct)})
           </span>
         )}

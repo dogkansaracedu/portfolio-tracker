@@ -14,12 +14,12 @@ export function PnLBreakdown({ pnl }: { pnl: PnLSummary }) {
     { label: "Total", usd: pnl.totalPnlUsd, total: true },
   ]
   return (
-    <dl className="px-5 pt-5 tabular-nums">
+    <dl className="px-5 pt-5 tabular-nums lg:pt-6">
       {rows.map(({ label, usd, total }) => (
         <div
           key={label}
           className={cn(
-            "flex min-h-[46px] items-center justify-between gap-3 py-1.5",
+            "flex min-h-[46px] items-center justify-between gap-3 py-1.5 lg:min-h-10",
             total && "border-t border-(--nx-line) font-semibold",
           )}
         >
