@@ -12,11 +12,11 @@ import { AssetDetails, DetailsRow } from "@/next/asset/AssetDetails"
 import { AssetFacts } from "@/next/asset/AssetFacts"
 import { AssetPosition } from "@/next/asset/AssetPosition"
 import { AssetTransactions } from "@/next/asset/AssetTransactions"
-import { quoteCurrency } from "@/next/asset/quote"
+import { unitPrice } from "@/next/asset/unitPrice"
 import { GroupLabel, Row } from "@/next/components/Row"
 import { Screen } from "@/next/components/Screen"
 import { TopBar } from "@/next/components/TopBar"
-import { formatPrice, formatReturn, toneClass } from "@/next/lib/format"
+import { formatReturn, toneClass } from "@/next/lib/format"
 import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useIsDesktop } from "@/next/lib/useIsDesktop"
 import { useNextMoney } from "@/next/lib/useNextMoney"
@@ -47,14 +47,11 @@ export default function AssetPage() {
   )
 }
 
-/** One unit, in the currency it is priced in. Public, so it never hides. */
 function UnitPrice({ detail: { asset, enriched } }: { detail: AssetDetail }) {
-  if (!asset || !enriched || enriched.currentPriceUsd <= 0) return null
-  const quote = quoteCurrency(asset)
+  const price = asset && enriched && unitPrice(asset, enriched)
+  if (!price) return null
   return (
-    <span className="shrink-0 px-1.5 text-(--nx-mut) tabular-nums">
-      {formatPrice(quote === "TRY" ? enriched.currentPriceTry : enriched.currentPriceUsd, quote)}
-    </span>
+    <span className="shrink-0 px-1.5 text-(--nx-mut) tabular-nums">{price}</span>
   )
 }
 

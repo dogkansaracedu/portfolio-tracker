@@ -36,7 +36,8 @@ screen are in its own component ([Home](07-dashboard.md), [Portfolio](08-portfol
   `a` goes to Home, Portfolio, Performance or Activity; `/` goes to a list's search field.
 - Portfolio and Activity are tables. Portfolio shows today and gain side by side, each
   amount with its percent below, and sorts by any column; sorted by value it keeps its
-  classes, otherwise it is one list. Places are always kept, each sorted on its own. Total and group rows add up the rows shown, with gain after tax.
+  classes, otherwise it is one list. Places are always kept, each sorted on its own. Total and group rows add up the rows shown, with gain after tax,
+  and carry the percent too. On a phone a group's percent stands beside its value.
 - An asset lists all its facts beside the chart, and its transactions as one table.
 
 ## How figures are written
@@ -98,6 +99,8 @@ screen are in its own component ([Home](07-dashboard.md), [Portfolio](08-portfol
 
 - Portfolio groups by class or by place, largest first, remembered on the device. By place
   an asset has a row in every place that holds it, with that part's quantity, value and gain.
+  On a phone the unit price stands beside the ticker, in the currency the asset is priced in;
+  dollars and lira have none.
   In both, the second line is the gain on
   what is still held, after tax ("Gain"), or today's change ("Today"). Search covers every row and survives
   opening an asset and coming back, here and in Activity.

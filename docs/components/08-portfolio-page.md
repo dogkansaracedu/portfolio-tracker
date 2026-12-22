@@ -69,7 +69,9 @@ dailyPct    = denom <= 0 ? absent : dailyReturn / denom × 100
 **By place.** Each row is one (asset, platform) slice: value, paid cost with that platform's
 own held income, gain, share, daily baseline and period capital are all that platform's.
 
-**Totals.** A group's or the page's total is the sum of the rows shown.
+**Totals.** A group's or the page's total is the sum of the rows shown. Its percent is the
+summed amount over the summed base of those rows (paid cost for gain, `denom` for today),
+never an average of their percents; absent when that base is ≤ 0.
 
 **Currencies.** Value, gain and today's change are in the display currency, converted from
 the [USD anchor](GLOSSARY.md#usd-anchor). Unit price and average cost stay in the currency

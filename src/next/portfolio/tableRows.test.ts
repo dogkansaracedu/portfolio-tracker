@@ -5,7 +5,7 @@ import { DEFAULT_SORT, nextSort, sumRows, tableGroups, type Sort } from "./table
 const asset = (ticker: string, category: string, value: number, more: Partial<EnrichedAsset> = {}) =>
   ({
     id: ticker, ticker, name: ticker, category, currentValueUsd: value, allocationPct: value / 10,
-    totalBalance: 1, gainUsd: 0, taxAccrualUsd: 0, dailyReturnUsd: 0, paidCostUsd: 1, ...more,
+    totalBalance: 1, gainUsd: 0, taxAccrualUsd: 0, dailyReturnUsd: 0, dailyDenomUsd: 0, paidCostUsd: 1, ...more,
   }) as EnrichedAsset
 
 const groups = [{
@@ -62,6 +62,17 @@ describe("portfolio table", () => {
   })
 
   it("adds up what the rows show", () => {
-    expect(sumRows(groups[0].assets)).toEqual({ valueUsd: 1000, sharePct: 100, todayUsd: 2, gainUsd: 140 })
+    expect(sumRows(groups[0].assets)).toMatchObject({ valueUsd: 1000, sharePct: 100, todayUsd: 2, gainUsd: 140 })
+  })
+
+  it("takes a sum's percent over the summed base, not the average of the rows", () => {
+    const rows = [
+      asset("AAPL", "stock_us", 300, { gainUsd: 100, paidCostUsd: 200, dailyReturnUsd: -10, dailyDenomUsd: 310 }),
+      // 40 after tax.
+      asset("TI1", "fund", 900, { gainUsd: 100, taxAccrualUsd: 60, paidCostUsd: 800, dailyReturnUsd: 50, dailyDenomUsd: 90 }),
+    ]
+    expect(sumRows(rows)).toMatchObject({ gainPct: 14, todayPct: 10 })
+    expect(sumRows([asset("GIFT", "crypto", 50, { gainUsd: 50, paidCostUsd: 0 })]))
+      .toMatchObject({ gainUsd: 50, gainPct: null, todayPct: null })
   })
 })

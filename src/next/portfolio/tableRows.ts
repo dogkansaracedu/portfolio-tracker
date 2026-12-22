@@ -1,5 +1,6 @@
 import type { AssetGroup, EnrichedAsset, GroupBy } from "@/hooks/usePortfolio"
 import { bn, BN_ZERO } from "@/lib/config"
+import { dailyReturnPct } from "@/lib/pnl/daily"
 import { rowFigures } from "@/lib/portfolio/row-figures"
 import { tickerLabel } from "@/next/lib/tickerLabel"
 import { groupRows, type RowGroup } from "@/next/portfolio/groupRows"
@@ -66,14 +67,21 @@ export function tableGroups(
   return rows.length > 0 ? [{ key: "all", rows }] : []
 }
 
-/** The columns that add up, over any rows. */
+/** The columns that add up, over any rows. A percent is the summed amount over
+ *  the summed base of the same rows, null without one. */
 export function sumRows(rows: EnrichedAsset[]) {
   const sum = (of: (a: EnrichedAsset) => number) =>
     rows.reduce((total, a) => total.plus(bn(of(a))), BN_ZERO).toNumber()
+  const pct = (usd: number, base: number) =>
+    dailyReturnPct(bn(usd), bn(base))?.toNumber() ?? null
+  const todayUsd = sum(SORT_BY.today)
+  const gainUsd = sum(SORT_BY.gain)
   return {
     valueUsd: sum(SORT_BY.value),
     sharePct: sum(SORT_BY.share),
-    todayUsd: sum(SORT_BY.today),
-    gainUsd: sum(SORT_BY.gain),
+    todayUsd,
+    todayPct: pct(todayUsd, sum((a) => a.dailyDenomUsd)),
+    gainUsd,
+    gainPct: pct(gainUsd, sum((a) => a.paidCostUsd)),
   }
 }

@@ -9,12 +9,12 @@ import { DAILY_RETURN_LABEL, GAIN_LABEL } from "@/lib/constants/returns"
 import { rowFigures } from "@/lib/portfolio/row-figures"
 import type { Asset } from "@/types/database"
 import { averageCost } from "@/next/asset/averageCost"
-import { quoteCurrency } from "@/next/asset/quote"
+import { unitPrice } from "@/next/asset/unitPrice"
 import { ListMessage, NO_RESULTS } from "@/next/components/ListMessage"
 import { ScreenSkeleton } from "@/next/components/Screen"
 import { ROW, TABLE, TableHead, Td, Th } from "@/next/components/Table"
 import { CLASS_STYLE } from "@/next/lib/classStyle"
-import { formatPrice, formatReturn, formatShare, isFlat, MISSING, toneClass } from "@/next/lib/format"
+import { formatReturn, formatShare, isFlat, MISSING, toneClass } from "@/next/lib/format"
 import { formatQuantity } from "@/next/lib/formatQuantity"
 import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
@@ -98,8 +98,11 @@ function SumRow({ label, rows, dailyReturnAvailable, total = false }: {
   total?: boolean
 }) {
   const { money, gain } = useNextMoney()
-  const { valueUsd, sharePct, todayUsd, gainUsd } = sumRows(rows)
-  const signed = (usd: number) => (isFlat(usd) ? MISSING : gain(usd))
+  const { valueUsd, sharePct, todayUsd, todayPct, gainUsd, gainPct } = sumRows(rows)
+  const signed = (usd: number, pct: number | null) =>
+    isFlat(usd) ? <Gain amount={MISSING} /> : (
+      <Gain amount={gain(usd)} pct={pct === null ? "" : formatReturn(pct)} />
+    )
   return (
     <tr
       className={
@@ -114,8 +117,8 @@ function SumRow({ label, rows, dailyReturnAvailable, total = false }: {
       <Td className={WIDE} />
       <Td>{money(valueUsd)}</Td>
       <Td>{formatShare(sharePct)}</Td>
-      <Td>{dailyReturnAvailable ? signed(todayUsd) : MISSING}</Td>
-      <Td>{signed(gainUsd)}</Td>
+      <Td className="leading-[1.3]">{dailyReturnAvailable ? signed(todayUsd, todayPct) : MISSING}</Td>
+      <Td className="leading-[1.3]">{signed(gainUsd, gainPct)}</Td>
     </tr>
   )
 }
@@ -128,7 +131,6 @@ function AssetRow({ asset, source, dailyReturnAvailable, topShare }: {
 }) {
   const navigate = useNavigate()
   const { money, hide, quantityLocale } = useNextMoney()
-  const quote = source ? quoteCurrency(source) : "USD"
   const avgCost = source ? averageCost(source, asset) : null
   const to = `/assets/${asset.id}`
   return (
@@ -147,9 +149,7 @@ function AssetRow({ asset, source, dailyReturnAvailable, topShare }: {
         </Link>
       </Td>
       <Td>{hide(formatQuantity(asset.totalBalance, asset.category, quantityLocale))}</Td>
-      <Td className={WIDE}>
-        {formatPrice(quote === "TRY" ? asset.currentPriceTry : asset.currentPriceUsd, quote)}
-      </Td>
+      <Td className={WIDE}>{(source && unitPrice(source, asset)) ?? MISSING}</Td>
       <Td className={cn(WIDE, "text-(--nx-mut)")}>
         {avgCost === null ? MISSING : hide(avgCost)}
       </Td>
@@ -184,7 +184,7 @@ function GainCell({ asset, mode, dailyReturnAvailable }: {
   const { showReturn, netUsd, netPct } = rowFigures(asset, mode, dailyReturnAvailable, currency)
   const flat = !showReturn || isFlat(netUsd)
   return (
-    <Td className={cn("leading-[1.3]", toneClass(flat ? 0 : netUsd))}>
+    <Td className={cn("leading-[1.3] font-medium", toneClass(flat ? 0 : netUsd))}>
       {flat ? <Gain amount={MISSING} /> : (
         <Gain amount={gain(netUsd)} pct={netPct === null ? "" : formatReturn(netPct)} />
       )}
@@ -196,8 +196,8 @@ function GainCell({ asset, mode, dailyReturnAvailable }: {
 function Gain({ amount, pct }: { amount: string; pct?: string }) {
   return (
     <>
-      <span className="block font-medium">{amount}</span>
-      {pct && <span className="block text-[13px]">{pct}</span>}
+      <span className="block">{amount}</span>
+      {pct && <span className="block text-[13px] font-normal">{pct}</span>}
     </>
   )
 }
