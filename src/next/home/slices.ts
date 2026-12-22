@@ -1,8 +1,9 @@
 import type BigNumber from "bignumber.js"
-import { ASSET_CLASSES, assetClass, type AssetClass } from "@/lib/assetClass"
+import { ASSET_CLASSES, assetClass } from "@/lib/assetClass"
 import { bn, BN_ZERO } from "@/lib/config"
 import { assetNativeCurrency } from "@/lib/constants/assets"
 import type { HoldingPnL } from "@/lib/pnl/types"
+import { CLASS_STYLE } from "@/next/lib/classStyle"
 import { isFlat } from "@/next/lib/format"
 
 export interface Slice {
@@ -13,14 +14,6 @@ export interface Slice {
 }
 
 const PLAIN_COLOR = "var(--nx-stock)"
-
-const CLASS_STYLE: Record<AssetClass, { name: string; color: string }> = {
-  stock: { name: "Stocks", color: "var(--nx-stock)" },
-  cash: { name: "Cash", color: "var(--nx-cash)" },
-  gold: { name: "Gold", color: "var(--nx-gold)" },
-  crypto: { name: "Crypto", color: "var(--nx-crypto)" },
-  other: { name: "Other", color: "var(--nx-mut)" },
-}
 
 function sumBy(holdings: readonly HoldingPnL[], keyOf: (h: HoldingPnL) => string) {
   const sums = new Map<string, BigNumber>()

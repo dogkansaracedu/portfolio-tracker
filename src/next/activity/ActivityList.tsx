@@ -11,6 +11,7 @@ import { dayLabel, groupByDay, signedTotal } from "@/next/activity/activityModel
 import { GroupLabel, Row } from "@/next/components/Row"
 import { MISSING } from "@/next/lib/format"
 import { formatQuantity } from "@/next/lib/formatQuantity"
+import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 
 const PAGE = 60
@@ -83,7 +84,7 @@ const ActivityRow = memo(function ActivityRow({ tx, child }: {
   return (
     <Row
       icon={<AssetIcon asset={tx.assets} size="lg" className="size-9" />}
-      title={tx.assets.ticker}
+      title={tickerLabel(tx.assets.ticker)}
       detail={
         route
           ? `${TRANSFER_PAIR_DISPLAY.label} · ${labelById(route.sourcePlatformId)} → ${labelById(route.destinationPlatformId)}`

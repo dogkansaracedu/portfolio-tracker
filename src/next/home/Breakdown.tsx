@@ -10,6 +10,7 @@ import {
   classSlices, currencySlices, placeSlices, type Slice,
 } from "@/next/home/slices"
 import { ShareBar } from "@/next/home/ShareBar"
+import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 import { cn } from "@/lib/utils"
 
@@ -47,7 +48,7 @@ export function Breakdown({ pnl }: { pnl: PnLSummary }) {
       })),
       assets, constituents, totalValueUsd,
     ).rows.map((row) => ({
-      key: row.key, name: row.ticker, color: "var(--nx-stock)", valueUsd: row.valueUsd,
+      key: row.key, name: tickerLabel(row.ticker), color: "var(--nx-stock)", valueUsd: row.valueUsd,
     })),
   }), [holdingPnLs, totalValueUsd, platformLabelById, constituents, assets])
 

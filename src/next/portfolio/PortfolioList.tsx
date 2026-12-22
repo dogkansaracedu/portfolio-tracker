@@ -8,6 +8,7 @@ import { GroupLabel, Row } from "@/next/components/Row"
 import { ScreenSkeleton } from "@/next/components/Screen"
 import { formatReturn, MISSING, toneClass } from "@/next/lib/format"
 import { formatQuantity } from "@/next/lib/formatQuantity"
+import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 import { groupRows } from "@/next/portfolio/groupRows"
 
@@ -61,7 +62,7 @@ function AssetRow({ asset, mode, dailyReturnAvailable }: {
   return (
     <Row
       icon={<AssetIcon asset={asset} size="lg" className="size-9" />}
-      title={asset.ticker}
+      title={tickerLabel(asset.ticker)}
       detail={hide(formatQuantity(asset.totalBalance, asset.category))}
       value={money(asset.currentValueUsd)}
       note={

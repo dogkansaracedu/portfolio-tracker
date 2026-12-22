@@ -15,6 +15,7 @@ import { HomeNotes } from "@/next/home/HomeNotes"
 import { useHomeRange } from "@/next/home/useHomeRange"
 import { formatReturn, isFlat, MISSING, toneClass } from "@/next/lib/format"
 import { NEXT_RANGE_KEY, type NextRange } from "@/next/lib/ranges"
+import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 
 const DRIVER_COUNT = 3
@@ -93,7 +94,7 @@ function Overview() {
         <ul className="flex gap-4.5 overflow-x-auto px-5 pt-0.5 text-sm whitespace-nowrap tabular-nums [scrollbar-width:none]">
           {top.map((d) => (
             <li key={d.ticker}>
-              <span className="mr-[5px] font-medium text-(--nx-mut)">{d.ticker}</span>
+              <span className="mr-[5px] font-medium text-(--nx-mut)">{tickerLabel(d.ticker)}</span>
               <span className={toneClass(d.usd)}>{gain(d.usd)}</span>
             </li>
           ))}
