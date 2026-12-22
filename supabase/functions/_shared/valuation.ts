@@ -1,4 +1,4 @@
-import { STALE_PRICE_MS } from "./constants.ts"
+import { MANUAL_PRICE_SOURCE, STALE_PRICE_MS } from "./constants.ts"
 
 export interface HoldingRow {
   user_id: string
@@ -10,6 +10,7 @@ export interface HoldingRow {
     category: string
     tags: string[] | null
     is_active: boolean
+    price_source?: string | null
   } | null
   platforms: { name: string; color: string } | null
 }
@@ -57,7 +58,9 @@ export interface ValuationResult {
  * Shared by take-snapshots (uses the full breakdown) and take-intraday-snapshots
  * (uses only the totals) so the per-user aggregation lives in exactly one place.
  * A stale price_cache row (older than STALE_PRICE_MS) is zeroed so it trips the
- * `unpriced` filter rather than booking an old price as today's value.
+ * `unpriced` filter rather than booking an old price as today's value. Manual
+ * prices never go stale: nothing refreshes them, so their age says nothing.
+ * Cash does: the hourly FX step rewrites USD/EUR/TRY, so an old row is an outage.
  */
 export function valueHoldings(
   userHoldings: HoldingRow[],
@@ -80,6 +83,7 @@ export function valueHoldings(
     const price = prices[asset.price_id ?? asset.ticker]
     const updatedAt = price?.updated_at
     const stale =
+      asset.price_source !== MANUAL_PRICE_SOURCE &&
       updatedAt != null && nowMs - new Date(updatedAt).getTime() > STALE_PRICE_MS
     const priceUsd = stale ? 0 : price?.price_usd ?? 0
     const priceTry = stale ? 0 : price?.price_try ?? priceUsd * rates.usdTry

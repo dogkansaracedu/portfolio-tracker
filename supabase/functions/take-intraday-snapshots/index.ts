@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
   const { data: holdingRows, error: holdingsErr } = await supabase
     .from("holdings")
     .select(
-      "user_id, balance, assets(ticker, price_id, name, category, tags, is_active), platforms(name, color)",
+      "user_id, balance, assets(ticker, price_id, name, category, tags, is_active, price_source), platforms(name, color)",
     )
     .neq("balance", 0)
   if (holdingsErr) {
