@@ -7,11 +7,14 @@ import {
   type ReactNode,
 } from "react"
 import { useAuth } from "@/hooks/useAuth"
-import { fetchLatestCampaigns } from "@/lib/queries/campaigns"
-import type { Campaign, CampaignResearchRun } from "@/types/database"
+import {
+  fetchLatestCampaigns,
+  type CampaignRunInfo,
+} from "@/lib/queries/campaigns"
+import type { Campaign } from "@/types/database"
 
 interface CampaignsContextValue {
-  run: CampaignResearchRun | null
+  run: CampaignRunInfo | null
   campaigns: Campaign[]
   loading: boolean
   error: string | null
@@ -28,7 +31,7 @@ const CampaignsContext = createContext<CampaignsContextValue | null>(null)
  */
 export function CampaignsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
-  const [run, setRun] = useState<CampaignResearchRun | null>(null)
+  const [run, setRun] = useState<CampaignRunInfo | null>(null)
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
