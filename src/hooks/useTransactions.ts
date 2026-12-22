@@ -18,7 +18,7 @@ import { resolveFiatAsset, buildChildRow, shouldCreateChild } from "@/lib/cash"
 import { TRANSACTION_TYPES } from "@/lib/constants/transaction-types"
 import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
 import { ensureHistoricalRate } from "@/lib/queries/exchangeRates"
-import type { TransactionInsert, TransactionUpdate } from "@/types/database"
+import type { Transaction, TransactionInsert, TransactionUpdate } from "@/types/database"
 
 /**
  * Transaction mutations (create / edit / delete) WITHOUT any list fetch.
@@ -50,11 +50,15 @@ export function useTransactionMutations() {
        *  row (the default). A settlement stablecoin's asset id (USDT) makes
        *  a buy spend / a sell credit that holding instead, at the $1 peg. */
       settlementAssetId?: string | null
+      /** Called as soon as the trade itself is stored. A later step (its cash
+       *  leg, a balance) can still fail; the caller then knows what to undo. */
+      onStored?: (row: Transaction) => void
     },
   ) => {
     if (!user) throw new Error("Not authenticated")
 
     const parent = await createTransaction({ ...data, user_id: user.id })
+    options?.onStored?.(parent)
     await ensureHistoricalRate(parent.price_currency, parent.fee_currency, parent.date)
 
     // Every row written here; their holdings are recalculated below.

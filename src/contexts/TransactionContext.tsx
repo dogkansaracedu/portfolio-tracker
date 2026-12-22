@@ -1,9 +1,12 @@
 import { createContext, useContext, useState, useCallback, type ReactNode } from "react"
+import type { TransactionFilterType } from "@/lib/constants/transaction-types"
 import type { TransactionWithDetails } from "@/lib/queries/transactions"
 
 interface OpenModalOptions {
   assetId?: string
   platformId?: string
+  /** Preselects the form's type; a buy when omitted. */
+  type?: TransactionFilterType
   edit?: TransactionWithDetails
 }
 
@@ -11,6 +14,7 @@ interface TransactionModalState {
   isOpen: boolean
   prefilledAssetId?: string
   prefilledPlatformId?: string
+  prefilledType?: TransactionFilterType
   editingTransaction?: TransactionWithDetails
 }
 
@@ -40,6 +44,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       isOpen: true,
       prefilledAssetId: opts?.assetId,
       prefilledPlatformId: opts?.platformId,
+      prefilledType: opts?.type,
       editingTransaction: opts?.edit,
     })
   }, [])
@@ -49,6 +54,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       isOpen: false,
       prefilledAssetId: undefined,
       prefilledPlatformId: undefined,
+      prefilledType: undefined,
       editingTransaction: undefined,
     })
   }, [])
