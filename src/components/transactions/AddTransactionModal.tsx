@@ -33,6 +33,7 @@ import { PlatformDot } from "@/components/common/PlatformDot"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { useTransactionModal } from "@/contexts/TransactionContext"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
+import { DeleteTransactionDialog } from "@/components/transactions/TransactionRowShared"
 import { useTransactionMutations } from "@/hooks/useTransactions"
 import { useHoldings } from "@/hooks/useHoldings"
 import { useAuth } from "@/hooks/useAuth"
@@ -100,9 +101,11 @@ interface Props {
   assets: Asset[]
   platforms: Platform[]
   onSuccess?: () => void
+  /** Offer Delete while editing: for a look whose list rows have no menu. */
+  canDelete?: boolean
 }
 
-export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
+export function AddTransactionModal({ assets, platforms, onSuccess, canDelete }: Props) {
   const { user } = useAuth()
   const { modalState, closeTransactionModal } = useTransactionModal()
   const { addTransaction, editTransaction } = useTransactionMutations()
@@ -144,6 +147,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
   } | null>(null)
   // Editing a transfer_out that has a linked transfer_in: the destination
   // select stays visible (seeded from the child) and saving moves both sides.
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [editingTransferPair, setEditingTransferPair] = useState(false)
   // The cash leg the edited buy/sell already booked — reversed out of the
   // negative-balance projection so the edit isn't counted twice.
@@ -1144,6 +1148,16 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
         )}
 
         <DialogFooter className="mt-3">
+          {canDelete && editing && (
+            <Button
+              variant="ghost"
+              onClick={() => setDeleteOpen(true)}
+              disabled={submitting}
+              className="text-destructive max-sm:min-h-11"
+            >
+              Delete
+            </Button>
+          )}
           {/* On the phone sheet the header's X already carries "get me out",
               and a third full-width button costs a third of the visible form.
               Cancel is the desktop card's exit only. */}
@@ -1175,6 +1189,15 @@ export function AddTransactionModal({ assets, platforms, onSuccess }: Props) {
           </Button>
         </DialogFooter>
       </DialogContent>
+      {canDelete && editing && (
+        <DeleteTransactionDialog
+          tx={editing}
+          linkedChild={transactions.find((t) => t.linked_tx_id === editing.id) ?? null}
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          onDeleted={closeTransactionModal}
+        />
+      )}
     </Dialog>
   )
 }

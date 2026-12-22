@@ -68,6 +68,7 @@ export default function NextLayout() {
         assets={assets}
         platforms={platforms}
         onSuccess={refetchHoldings}
+        canDelete
       />
     </AddSheetContext.Provider>
   )

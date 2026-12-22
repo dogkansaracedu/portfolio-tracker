@@ -26,6 +26,7 @@ import { useTransactionMutations } from "@/hooks/useTransactions"
 import { TRANSACTION_TYPES } from "@/lib/constants/transaction-types"
 import { REALIZED_LABEL } from "@/lib/constants/returns"
 import type { TransactionWithDetails } from "@/lib/queries/transactions"
+import type { Transaction } from "@/types/database"
 import {
   formatTxDate,
   formatTxQuantity,
@@ -64,6 +65,74 @@ export function TransferRoute({
   )
 }
 
+/** Delete confirmation for one transaction; linked legs go with it. */
+export function DeleteTransactionDialog({
+  tx,
+  linkedChild = null,
+  open,
+  onOpenChange,
+  onDeleted,
+}: {
+  tx: TransactionWithDetails
+  linkedChild?: Pick<Transaction, "type" | "platform_id"> | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onDeleted?: () => void
+}) {
+  const { removeTransaction } = useTransactionMutations()
+  const { labelById } = usePlatformLabels()
+  const [deleting, setDeleting] = useState(false)
+
+  const confirmDelete = async () => {
+    setDeleting(true)
+    try {
+      await removeTransaction(tx.id, tx.asset_id, tx.platform_id)
+      toast.success("Transaction deleted")
+      onOpenChange(false)
+      onDeleted?.()
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to delete transaction",
+      )
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {isTransferPair(tx, linkedChild)
+              ? `This permanently removes the transfer of ${formatTxQuantity(tx.amount)} ` +
+                `${tx.assets?.ticker ?? ""} from ${labelById(tx.platform_id)} ` +
+                `to ${labelById(linkedChild?.platform_id)} on ` +
+                `${formatTxDate(tx.date)} — both the outgoing and incoming ` +
+                `rows. Holdings will be recalculated. This cannot be undone.`
+              : `This permanently removes the ${tx.type} of ${formatTxQuantity(tx.amount)} ` +
+                `${tx.assets?.ticker ?? ""} on ${formatTxDate(tx.date)}. ` +
+                `Holdings will be recalculated. This cannot be undone.`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(e) => {
+              e.preventDefault()
+              confirmDelete()
+            }}
+            disabled={deleting}
+          >
+            {deleting ? "Deleting..." : "Delete"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
 // Dropdown (edit/delete) + delete confirmation dialog. Owns its own local state
 // so it can be dropped into either the desktop table row or the mobile card.
 export function TransactionRowActions({
@@ -74,27 +143,9 @@ export function TransactionRowActions({
   linkedChild?: TransactionWithDetails | null
 }) {
   const { openTransactionModal } = useTransactionModal()
-  const { removeTransaction } = useTransactionMutations()
-  const { labelById } = usePlatformLabels()
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [deleting, setDeleting] = useState(false)
 
   const handleEdit = () => openTransactionModal({ edit: tx })
-
-  const confirmDelete = async () => {
-    setDeleting(true)
-    try {
-      await removeTransaction(tx.id, tx.asset_id, tx.platform_id)
-      toast.success("Transaction deleted")
-      setDeleteOpen(false)
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to delete transaction",
-      )
-    } finally {
-      setDeleting(false)
-    }
-  }
 
   return (
     <>
@@ -122,36 +173,12 @@ export function TransactionRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {isTransferPair(tx, linkedChild)
-                ? `This permanently removes the transfer of ${formatTxQuantity(tx.amount)} ` +
-                  `${tx.assets?.ticker ?? ""} from ${labelById(tx.platform_id)} ` +
-                  `to ${labelById(linkedChild?.platform_id)} on ` +
-                  `${formatTxDate(tx.date)} — both the outgoing and incoming ` +
-                  `rows. Holdings will be recalculated. This cannot be undone.`
-                : `This permanently removes the ${tx.type} of ${formatTxQuantity(tx.amount)} ` +
-                  `${tx.assets?.ticker ?? ""} on ${formatTxDate(tx.date)}. ` +
-                  `Holdings will be recalculated. This cannot be undone.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault()
-                confirmDelete()
-              }}
-              disabled={deleting}
-            >
-              {deleting ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteTransactionDialog
+        tx={tx}
+        linkedChild={linkedChild}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      />
     </>
   )
 }
