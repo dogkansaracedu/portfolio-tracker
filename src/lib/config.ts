@@ -126,9 +126,12 @@ export const PRICE_POLL = {
  */
 export const HOME_TIMEZONE = "Europe/Istanbul"
 
+/** Built once: creating a formatter costs far more than using one. */
+const homeDayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: HOME_TIMEZONE,
+})
+
 /** Today's date as "YYYY-MM-DD" in {@link HOME_TIMEZONE}. */
 export function homeDayIso(date: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: HOME_TIMEZONE }).format(
-    date,
-  )
+  return homeDayFormat.format(date)
 }
