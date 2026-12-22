@@ -41,6 +41,9 @@ affects. This component only defines their behaviour.
   used for P&L math.
 - **Theme** — light / dark. Initial value follows the OS preference until the
   owner picks one; once picked, the explicit choice persists and wins on reload.
+- **Look** — classic or new, for phones and tablets; the one preference operated
+  from this page (and from the new look's More screen). Persists per browser. See
+  [Component 23](23-new-look.md).
 - **Value privacy (obfuscation)** — a toggle that masks all monetary figures
   (for screen-sharing / screenshots) without changing any data. Persists per browser.
   **Percentages stay visible** (they reveal shape, not size), and so do public

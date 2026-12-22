@@ -277,8 +277,8 @@ The gain/loss palette is for figures that **moved**. A figure that is flat — a
 cash row that did not move today, a period with no starting base to measure
 against, a $0.00 volume — renders in the neutral (muted) tone, never green.
 Green on a zero reads as a gain that did not happen. Direction on a signed
-figure is carried by its ASCII minus and its colour; a leading "+" is never
-used.
+figure is carried by its ASCII minus and its colour, without a leading "+". The
+[new look](23-new-look.md) writes gains with "+" and losses with "−".
 
 ### Realized and unrealized
 **Realized** = P&L locked in by sells (FIFO). **Unrealized** = current value −

@@ -19,6 +19,7 @@ import { showTyped } from "@/next/add/typed"
 import { KEEPS_GESTURES } from "@/next/add/useDragToClose"
 import { Row } from "@/next/components/Row"
 import { IconButton } from "@/next/components/TopBar"
+import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 import type { Asset } from "@/types/database"
 
@@ -139,7 +140,7 @@ export function AssetPicker({ onPick, onOther }: {
                     />
                   </span>
                 }
-                title={lastBuy.asset.ticker}
+                title={tickerLabel(lastBuy.asset.ticker)}
                 detail={[
                   FILTER_TYPE_DISPLAY.buy.label,
                   hide(showTyped(bn(lastBuy.trade.amount).toFixed(), DISPLAY_LOCALE)),
@@ -171,7 +172,7 @@ export function AssetPicker({ onPick, onOther }: {
           <Row
             key={asset.id}
             icon={<AssetIcon asset={asset} size="lg" />}
-            title={asset.ticker}
+            title={tickerLabel(asset.ticker)}
             detail={asset.name}
             onClick={() => pick(asset)}
           />

@@ -47,6 +47,7 @@ Build in order — each builds on the previous.
 | 20 | Stock Exposure (ETF look-through) | [spec](20-stock-exposure.md) | Done |
 | 21 | Claude connector (MCP) | [spec](21-claude-connector.md) | Done |
 | 22 | Owners (household views) | [spec](22-owners.md) | In progress — data model, scoping and derived history built; selector and page wiring pending |
+| 23 | New look (phone) | [spec](23-new-look.md) | Done — off by default |
 
 ## Dependency graph
 

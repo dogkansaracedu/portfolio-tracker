@@ -51,6 +51,7 @@ import { useSaveTrade } from "@/next/add/useSaveTrade"
 import { Row } from "@/next/components/Row"
 import { IconButton } from "@/next/components/TopBar"
 import { formatPrice } from "@/next/lib/format"
+import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 
 const { BUY, SELL } = TRANSACTION_TYPES
@@ -154,7 +155,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
       fundingSource: funding,
       fundingPlatformName: labelById(placeId),
     }) !== null
-  const tickerOf = (id: string) => assets.find((a) => a.id === id)?.ticker ?? ""
+  const tickerOf = (id: string) => tickerLabel(assets.find((a) => a.id === id)?.ticker ?? "")
   const settlementLabel = (id: string) => (id === sources.fiat?.id ? CASH : tickerOf(id))
   const fundingLabel = funding
     ? settlementLabel(funding.assetId)
@@ -236,7 +237,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
     if (!canSave) return
     if (!bn(price).gt(0)) return go("price")
     if (!placeId) return go("place")
-    if (await save({ ...entry, date: day ?? new Date() }, asset.ticker)) onSaved()
+    if (await save({ ...entry, date: day ?? new Date() }, tickerLabel(asset.ticker))) onSaved()
   }
 
   const isTyping = view === "amount" || view === "price" || view === "fee"
@@ -261,7 +262,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
     }
   }
 
-  const title = view === "amount" ? asset.ticker : VIEW_TITLE[view]
+  const title = view === "amount" ? tickerLabel(asset.ticker) : VIEW_TITLE[view]
   const back = view === "amount" || !price ? onBack : () => setView("amount")
 
   return (
@@ -310,7 +311,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
               >
                 {unit === "quantity"
                   ? formatPrice(total.toNumber(), currency)
-                  : `${showTyped(quantity, DISPLAY_LOCALE)} ${asset.ticker}`}
+                  : `${showTyped(quantity, DISPLAY_LOCALE)} ${tickerLabel(asset.ticker)}`}
                 <ArrowUpDown aria-label="Swap" className="size-4" />
               </button>
             )}
