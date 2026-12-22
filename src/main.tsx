@@ -20,9 +20,10 @@ import { TransactionDataProvider } from "@/contexts/TransactionDataContext"
 import { Toaster } from "@/components/ui/sonner"
 import App from "./App"
 import { initAnalytics } from "@/lib/analytics"
+import { onIdle } from "@/lib/idle"
 import "./index.css"
 
-initAnalytics()
+onIdle(() => initAnalytics())
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
