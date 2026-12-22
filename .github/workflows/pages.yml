@@ -38,6 +38,8 @@ jobs:
           # Pages has no rewrites: a deep link is served 404.html, which is the app.
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
+          # Vercel follows every branch and fails on this one: nothing to build here.
+          echo '{ "git": { "deploymentEnabled": false } }' > dist/vercel.json
           cd dist
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"
