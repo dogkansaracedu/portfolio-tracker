@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { SegmentedControl } from "@/components/common/SegmentedControl"
 import { useVehicle } from "@/hooks/useVehicle"
-import { useVehicleContext } from "@/contexts/VehicleContext"
+import { useVehicleContext, VehicleProvider } from "@/contexts/VehicleContext"
 import { useReportedWrite } from "@/hooks/useReportedWrite"
 import { FUEL_CATEGORY, VEHICLE_COPY } from "@/lib/constants/vehicle"
 import { fromUsdOnDate } from "@/lib/pnl/currency"
@@ -71,6 +71,14 @@ function vehicleSubtitle(vehicle: Vehicle): string {
  * material both are derived from.
  */
 export default function VehiclePage() {
+  return (
+    <VehicleProvider>
+      <VehicleView />
+    </VehicleProvider>
+  )
+}
+
+function VehicleView() {
   const { removeItem, removeEntry, removeVehicle, seedPlan, items: allItems } =
     useVehicleContext()
   const { error: writeError, reported } = useReportedWrite(
