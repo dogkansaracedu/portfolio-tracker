@@ -9,9 +9,7 @@ by Component 3) as a tab — the asset catalog moved to the admin-only Admin pag
 which Settings points the admin to — owns **data portability** (a pointer
 to where data comes in, plus a control to (re)build historical
 [snapshots](GLOSSARY.md#snapshot)), and documents the app's **display
-preferences** — which are *operated* from the global header, not from this page,
-because they change how every screen reads and must be reachable from all of
-them.
+preferences**, which are *operated* from the app's frame and not from this page.
 
 ## Depends on
 
@@ -30,10 +28,9 @@ them.
 
 ## Behaviors / rules
 
-**Display preferences — operated from the global header (persisted per browser,
-survive reload).** They live in the app chrome, not on this page: each one
-re-renders every screen, so it must be adjustable while looking at the screen it
-affects. This component only defines their behaviour.
+**Display preferences (persisted per browser, survive reload).** They live in the app's
+frame ([Component 23](23-new-look.md)), because each one re-renders every screen. This
+component only defines their behaviour.
 
 - **Display currency** — toggle between **USD** and **TRY**. Changing it
   re-denominates every money amount across the whole app immediately; it is a
@@ -41,9 +38,6 @@ affects. This component only defines their behaviour.
   used for P&L math.
 - **Theme** — light / dark. Initial value follows the OS preference until the
   owner picks one; once picked, the explicit choice persists and wins on reload.
-- **Look** — classic or new; the one preference operated
-  from this page (and from the new look's own menu). Persists per browser. See
-  [Component 23](23-new-look.md).
 - **Value privacy (obfuscation)** — a toggle that masks all monetary figures
   (for screen-sharing / screenshots) without changing any data. Persists per browser.
   **Percentages stay visible** (they reveal shape, not size), and so do public
@@ -113,9 +107,8 @@ affects. This component only defines their behaviour.
 
 ## UI contract
 
-- **Preferences** — the display-currency (USD/TRY), theme (light/dark) and
-  value-privacy controls live in the app's **global header only**. The Settings
-  page does not duplicate them.
+- **Preferences** — the display-currency, theme and value-privacy controls live in the
+  app's frame only. The Settings page does not duplicate them.
 - **Import** — surfaced via **Component 4** (grid / CSV / broker PDF). Settings
   carries a single muted line under a small heading linking to it — a pointer,
   not a card, and never a second import UI.
@@ -146,4 +139,4 @@ affects. This component only defines their behaviour.
       surface (not duplicated here).
 - [ ] The admin sees a one-line link to the Admin page; other users don't.
 - [ ] The Settings page carries **no** display-preference controls; they are in
-      the global header.
+      the app's frame.

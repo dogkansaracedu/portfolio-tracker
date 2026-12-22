@@ -75,11 +75,6 @@ async function fetchLedgerWritesSince(
   )
 }
 
-export async function deleteSnapshot(id: string): Promise<void> {
-  const { error } = await supabase.from("snapshots").delete().eq("id", id)
-  if (error) throw error
-}
-
 interface HoldingWithJoins extends Holding {
   assets: { name: string; ticker: string; price_id: string | null; category: string; tags: string[]; is_active: boolean }
   platforms: { name: string; color: string }

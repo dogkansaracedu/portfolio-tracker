@@ -28,7 +28,7 @@ const TOAST_BUTTON_STYLE = {
 }
 
 /**
- * Saves through the same mutation as the classic form. A save is all or
+ * Saves through the same mutation as the full form. A save is all or
  * nothing here: when the trade is stored but a later step fails (its cash leg,
  * a balance), the trade is taken back, so "Couldn't save" is true and saving
  * again cannot write it twice.

@@ -1,7 +1,5 @@
-// Benchmarks overlaid on the dashboard P&L chart. A benchmark is
-// always selected (default = SPY) — the chart's right Y-axis is calibrated
-// against the portfolio's period-start value and the grey line always
-// renders. Tickers must match what `fetch-benchmark-history` upserts into
+// What Performance compares the returns with. One is always selected
+// (default = SPY). Tickers must match what `fetch-benchmark-history` upserts into
 // `benchmark_prices`; keep the two in sync.
 //
 // Gram gold is the gram-gold asset itself (same key, same price source), in
@@ -9,6 +7,9 @@
 // currencies, so it is the lira gram price with the lira's own move taken out.
 
 import { PHYSICAL_GOLD_TICKER } from "@/lib/constants/assets"
+
+/** Where the choice is kept on this device. */
+export const BENCHMARK_KEY = "dashboardHero.benchmark"
 
 // Legacy sentinel kept only to migrate users whose persisted state still
 // holds "none" from an earlier build — `findBenchmark` falls back to the

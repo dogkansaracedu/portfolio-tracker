@@ -1,20 +1,15 @@
-import { useMemo, useState } from "react"
-import { usePersistedState } from "@/hooks/usePersistedState"
-import { bn, homeDayIso } from "@/lib/config"
-import { DEFAULT_GROUP_BY, GROUP_BY_KEY, RETURN_MODE_KEY } from "@/lib/constants/portfolio"
+import { useMemo } from "react"
+import { homeDayIso } from "@/lib/config"
 import { useAssets } from "@/hooks/useAssets"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePrices } from "@/hooks/usePrices"
 import { usePnL } from "@/hooks/usePnL"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
-import { summarizePnLTotals } from "@/lib/pnl/totals"
-import { computeLifetimeMwrCumulativePct } from "@/lib/mwr"
 import {
   buildSnapshotLookups,
   buildDailyReturnLookups,
   buildEnrichedAssets,
   nestCashEquivalentsUnderFiat,
-  filterAssetsBySearch,
   sortAssets,
   groupAssets,
 } from "@/lib/portfolio/grouping"
@@ -85,51 +80,24 @@ export type SortBy = "value" | "pnl" | "name"
 export type ReturnMode = "total" | "daily"
 
 interface UsePortfolioReturn {
+  /** Largest first; by category, cash equivalents sit under their currency. */
   enrichedAssets: EnrichedAsset[]
   groups: AssetGroup[]
-  totalValueUsd: number
-  totalValueTry: number
-  totalCostBasisUsd: number
-  totalUnrealizedPnlUsd: number
-  totalUnrealizedPnlPct: number
-  totalRealizedPnlUsd: number
-  totalIncomeUsd: number
-  totalPnlUsd: number
-  /** Lifetime cumulative money-weighted (XIRR) return % — the headline %
-   *  companion to the P&L dollars; null when the solver has no answer. */
-  totalMwrPct: number | null
-  heldAssetCount: number
   loading: boolean
-  error: string | null
-  search: string
-  setSearch: (value: string) => void
-  groupBy: GroupBy
-  setGroupBy: (value: GroupBy) => void
-  sortBy: SortBy
-  setSortBy: (value: SortBy) => void
-  returnMode: ReturnMode
-  setReturnMode: (value: ReturnMode) => void
   /** False when there's no previous snapshot to diff against (daily shows "—"). */
   dailyReturnAvailable: boolean
-  refetch: () => Promise<void>
 }
 
 // ─── Hook ───────────────────────────────────────────────────────────
 
 /**
- * Portfolio-page view model. A thin orchestrator: it wires data sources and UI
- * state to the pure transforms in `lib/portfolio/grouping` (enrich → filter →
- * sort → group) and the shared money-weighted totals. The number-crunching
- * lives in those pure functions; this hook just memoizes the pipeline.
- *
- * `fixed` pins a view choice for a page that offers no control for it; the
- * stored choice is then neither used nor changed.
+ * The held assets, grouped. A thin orchestrator: it wires the data sources to
+ * the pure transforms in `lib/portfolio/grouping` (enrich → sort → group) and
+ * memoizes the pipeline.
  */
-export function usePortfolio(
-  fixed: { groupBy?: GroupBy; sortBy?: SortBy } = {},
-): UsePortfolioReturn {
-  const { assets, loading: assetsLoading, error, refetch: refetchAssets } = useAssets()
-  const { loading: holdingsLoading, refetch: refetchHoldings } = useHoldings()
+export function usePortfolio(groupBy: GroupBy): UsePortfolioReturn {
+  const { assets, loading: assetsLoading } = useAssets()
+  const { loading: holdingsLoading } = useHoldings()
   const { prices, rates, loading: pricesLoading } = usePrices()
   // Holdings and snapshots follow the owner view (Component 22); usePnL
   // scopes the transactions the same way.
@@ -143,35 +111,11 @@ export function usePortfolio(
   const {
     assetPnLs,
     holdingPnLs,
-    totalCostBasisUsd,
     totalCurrentValueUsd,
-    totalUnrealizedPnlUsd,
-    totalRealizedPnlUsd,
-    totalIncomeUsd,
-    totalInvestedUsd,
     transactions,
     rates: txRates,
     loading: pnlLoading,
   } = usePnL(holdings, prices)
-
-  // Search is per-visit (a stale filter would hide the portfolio on arrival);
-  // the three view choices persist, the way the dashboard hero's do — they are
-  // how the owner reads the table, not a transient query.
-  const [search, setSearch] = useState("")
-  const [storedGroupBy, setGroupBy] = usePersistedState<GroupBy>(
-    GROUP_BY_KEY,
-    DEFAULT_GROUP_BY,
-  )
-  const [storedSortBy, setSortBy] = usePersistedState<SortBy>(
-    "portfolio.sortBy",
-    "value",
-  )
-  const [returnMode, setReturnMode] = usePersistedState<ReturnMode>(
-    RETURN_MODE_KEY,
-    "total",
-  )
-  const groupBy = fixed.groupBy ?? storedGroupBy
-  const sortBy = fixed.sortBy ?? storedSortBy
 
   const loading =
     assetsLoading || holdingsLoading || pricesLoading || scopeLoading || pnlLoading
@@ -224,15 +168,7 @@ export function usePortfolio(
     [enrichedAssets, groupBy],
   )
 
-  const filteredAssets = useMemo(
-    () => filterAssetsBySearch(nestedAssets, search),
-    [nestedAssets, search],
-  )
-
-  const sortedAssets = useMemo(
-    () => sortAssets(filteredAssets, sortBy),
-    [filteredAssets, sortBy],
-  )
+  const sortedAssets = useMemo(() => sortAssets(nestedAssets, "value"), [nestedAssets])
 
   const groups = useMemo(() => {
     const grouped = groupAssets(groupBy, sortedAssets, holdingPnLs, {
@@ -255,59 +191,10 @@ export function usePortfolio(
     platformLabelByName,
   ])
 
-  const totalValueTry = totalCurrentValueUsd.times(bn(usdTryRate)).toNumber()
-  const totalUnrealizedPnlPct = totalCostBasisUsd.isZero()
-    ? 0
-    : totalUnrealizedPnlUsd.div(totalCostBasisUsd).times(100).toNumber()
-
-  // Total P&L = current value − net invested (money-weighted), shared with the
-  // Dashboard via summarizePnLTotals so both pages show the identical dollars.
-  const { totalPnlUsd: totalPnlUsdBn } = summarizePnLTotals({
-    totalCurrentValueUsd,
-    totalInvestedUsd,
-  })
-
-  // Headline %: lifetime cumulative money-weighted (XIRR) return — the same
-  // lens as the per-asset return %, over the portfolio's external flows.
-  const totalMwrPct = useMemo(
-    () =>
-      computeLifetimeMwrCumulativePct(
-        transactions,
-        txRates,
-        totalCurrentValueUsd.toNumber(),
-        homeDayIso(),
-      ),
-    [transactions, txRates, totalCurrentValueUsd],
-  )
-
-  const refetch = async () => {
-    await Promise.all([refetchAssets(), refetchHoldings()])
-  }
-
   return {
     enrichedAssets: sortedAssets,
     groups,
-    totalValueUsd: totalCurrentValueUsd.toNumber(),
-    totalValueTry,
-    totalCostBasisUsd: totalCostBasisUsd.toNumber(),
-    totalUnrealizedPnlUsd: totalUnrealizedPnlUsd.toNumber(),
-    totalUnrealizedPnlPct,
-    totalRealizedPnlUsd: totalRealizedPnlUsd.toNumber(),
-    totalIncomeUsd: totalIncomeUsd.toNumber(),
-    totalPnlUsd: totalPnlUsdBn.toNumber(),
-    totalMwrPct,
-    heldAssetCount: enrichedAssets.length,
     loading,
-    error,
-    search,
-    setSearch,
-    groupBy,
-    setGroupBy,
-    sortBy,
-    setSortBy,
-    returnMode,
-    setReturnMode,
     dailyReturnAvailable: dailyReturnLookups.available,
-    refetch,
   }
 }

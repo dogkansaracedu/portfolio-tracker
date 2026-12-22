@@ -16,7 +16,7 @@ interface RowProps {
   option?: { id: string; active: boolean; onActive: () => void }
 }
 
-/** The new look's one list row: two lines left, two lines right, full width. */
+/** The one list row: two lines left, two lines right, full width. */
 export function Row({ icon, title, detail, value, note, noteClass, onClick, expanded, option }: RowProps) {
   const body = (
     <>

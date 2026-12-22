@@ -16,7 +16,7 @@ import { Row } from "@/next/components/Row"
 import { useIsDesktop } from "@/next/lib/useIsDesktop"
 import { cn } from "@/lib/utils"
 
-/** Opens what the classic page offers beyond this screen. */
+/** Opens the rest of what is known about the asset. */
 export function DetailsRow({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <Row
@@ -33,7 +33,7 @@ export function DetailsRow({ open, onToggle }: { open: boolean; onToggle: () => 
   )
 }
 
-/** The rest of the classic page, as it is there. On a laptop its figures are
+/** The less used half of the page. On a laptop its figures are
  *  among the facts and its editor beside the table. A link to the interest
  *  section (a badge, a term note) scrolls to it. */
 export function AssetDetails({ asset, enriched, detail }: {

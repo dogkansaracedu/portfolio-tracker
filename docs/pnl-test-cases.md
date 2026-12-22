@@ -421,11 +421,11 @@ from `solveXirrLog1p`) and lands on −10%.
 
 ## How to verify on prod (manual)
 
-1. Open the browser console on the Portfolio/Dashboard — confirm **no** `[usePnL] P&L reconciliation mismatch` warning. That alone proves Case 10 for your live data.
-2. For a specific case, add the transactions via **Add Transaction** (for income: pick the type, then **Received as Units/Cash**), then read the Portfolio summary bar:
+1. Open the browser console on Home or Portfolio — confirm **no** `[usePnL] P&L reconciliation mismatch` warning. That alone proves Case 10 for your live data.
+2. For a specific case, add the transactions via **Add Transaction** (for income: pick the type, then **Received as Units/Cash**), then read Performance (range **All**):
    - **Total P&L** ($ and %) = the canonical figure.
-   - **Unrealized · Realized · Dividend & interest income** sub-lines = the decomposition; they must sum to Total P&L.
-3. For period return ("for the given time"), use the Portfolio **Daily** return toggle (compares against the previous snapshot).
+   - **Unrealized · Realized · Interest + dividends** lines = the decomposition; they must sum to Total P&L.
+3. For period return ("for the given time"), use **Today** on Portfolio (compares against the previous snapshot).
 
 ## Known, intentional behaviors (not bugs)
 - **The headline % is the lifetime cumulative MWR** (`lib/mwr.ts`) — no peak- or current-invested ratio. The **$** uses current net invested (Cases 6, 9).

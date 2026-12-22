@@ -1,5 +1,4 @@
-/* The new look's own colours. Scoped to `.nx`, so removing the look removes
-   them; the classic look and its shared primitives keep theirs. */
+/* The interface's own colours, scoped to `.nx`; the shared primitives keep theirs. */
 .nx {
   --nx-mut: #5b6780;
   --nx-line: #e7ebf1;

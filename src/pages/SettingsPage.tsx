@@ -2,7 +2,6 @@ import { Link } from "react-router";
 import { PageHeading } from "@/components/common/PageHeading";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlatformList } from "@/components/platforms/PlatformList";
-import { LookSetting } from "@/components/settings/LookSetting";
 import { OwnersCard } from "@/components/settings/OwnersCard";
 import { RulesCard } from "@/components/settings/RulesCard";
 import { SnapshotBackfillCard } from "@/components/settings/SnapshotBackfillCard";
@@ -43,8 +42,6 @@ export default function SettingsPage() {
           <SnapshotBackfillCard />
         </TabsContent>
       </Tabs>
-
-      <LookSetting />
 
       {/* Import is Component 4's; Settings only points at it. */}
       <div className="space-y-1">

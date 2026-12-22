@@ -152,17 +152,13 @@ renders as a loss). FIFO is computed over the asset's **complete** prior history
 a filtered view, so a sell shown under a date/type filter still reports the correct
 cost basis.
 
-- USD-priced sell → one line: `$50.00 (20.00%) Realized` — gains render bare
-  (direction is carried by the gain/loss colour), losses with a leading minus. A **return
-  percentage carries two decimals everywhere in the app**, this row included.
-- Non-USD sell → native primary (no %) plus a USD secondary with the %:
-  `₺1,000.00` and `~$13.33 (66.67%)`.
-- Sell with no prior lots (cost basis 0) → show the dollar figure, omit the % (no
-  divide-by-zero). Sign/colour follow the USD result.
+- The amount is written in the display currency at today's rate, with its sign, followed by
+  the percent of the sold lots' cost: `+$50.00 · +20.0%`.
+- Sell with no prior lots (cost basis 0) → the amount alone, no % (no divide-by-zero).
 
 > Worked example — realized P&L. Buy 1 unit @ $250, then buy 2 @ $262, then sell 1 @
 > $300. FIFO consumes the oldest lot ($250 basis): gain `$300 − $250 = $50.00`, i.e.
-> `50 / 250 = +20.00%` (minus any sell fee). The sell row shows **$50.00 (20.00%)**
+> `50 / 250 = +20.00%` (minus any sell fee). The sell row shows **+$50.00 · +20.0%**
 > in the gain colour.
 
 > Worked example — FX makes native ≠ USD. Day 1 (USD/TRY 50) buy ₺1,000 → $20 basis.
@@ -189,10 +185,6 @@ cost basis.
   legs participate naturally because they sit on the fiat holding).
 - On edit, the existing cash leg is reconciled to the post-edit parent (create /
   delete / update-in-place); on delete, the paired cash leg is removed with it.
-- Several transactions can be deleted at once (from the Transactions page). That
-  delete is all-or-nothing and applies the single-delete rule to each row: a
-  parent takes its linked child with it, a child deleted on its own goes alone,
-  and every touched holding is recalculated once.
 
 **Invariants:**
 
@@ -384,8 +376,8 @@ and funded buys) or rolls back entirely, after which holding balances are recomp
       submit that cannot save says what is missing.
 - [ ] A platform-to-platform transfer's two sides are linked: editing the source
       updates the destination's shared fields; deleting the source removes both.
-- [ ] A `sell` row shows its FIFO realized P&L (USD-anchored; native + USD for non-USD
-      sells; % omitted when cost basis is zero).
+- [ ] A `sell` row shows its FIFO realized P&L (USD-anchored, in the display
+      currency; % omitted when cost basis is zero).
 - [ ] A trade's price currency is **defaulted from the asset and editable**, never a
       free picker decoupled from the asset.
 - [ ] A USD-priced buy can be funded from a settlement stablecoin holding and a

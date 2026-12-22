@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { Link, useLocation } from "react-router"
-import { Eye, EyeOff, LayoutDashboard, LogOut, Moon, Plus, RefreshCw, Search, Sun } from "lucide-react"
+import { Eye, EyeOff, LogOut, Moon, Plus, RefreshCw, Search, Sun } from "lucide-react"
 import BuildBadge from "@/components/common/BuildBadge"
 import Logo from "@/components/common/Logo"
 import { useDisplayCurrency } from "@/contexts/DisplayContext"
@@ -9,7 +9,6 @@ import { useAuth } from "@/hooks/useAuth"
 import { usePrices } from "@/hooks/usePrices"
 import { formatTimeAgo } from "@/lib/age"
 import { isNavItemActive } from "@/lib/constants/navigation"
-import { LOOK_COPY, setLook } from "@/lib/look"
 import { OwnerMenu } from "@/next/components/OwnerMenu"
 import { MAIN, REST, type NavItem } from "@/next/desktop/navItems"
 import { PALETTE_KEYS } from "@/next/palette/useShortcuts"
@@ -88,9 +87,6 @@ function Foot() {
         </FootButton>
         <FootButton label={theme === "dark" ? "Light" : "Dark"} onClick={toggleTheme}>
           {theme === "dark" ? <Sun /> : <Moon />}
-        </FootButton>
-        <FootButton label={LOOK_COPY.backToClassic} onClick={() => setLook("classic")}>
-          <LayoutDashboard />
         </FootButton>
         <FootButton label="Sign out" onClick={signOut}><LogOut /></FootButton>
       </div>

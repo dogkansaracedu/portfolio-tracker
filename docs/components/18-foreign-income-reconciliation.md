@@ -16,7 +16,7 @@ The component is an audit aid, not tax advice and not a tax filing surface.
 - Component 3 (assets and platforms) for payer/source labels.
 - Component 4 (transactions) for the authoritative payment trail.
 - Component 5 (exchange rates) for payment-date TRY conversion.
-- Component 7 (dashboard) for the current-year heads-up and entry point.
+- Component 7 (Home) for the current-year note that links here.
 
 ## Rules
 
@@ -67,12 +67,9 @@ The component is an audit aid, not tax advice and not a tax filing surface.
   below the desktop breakpoint; the table is desktop-only.
 - History: all checks in reverse chronological order, with app total, statement
   total, difference, note, and latest marker.
-- The dashboard uses cautious copy ("Threshold crossed — review filing
-  requirement"), never an unconditional filing conclusion.
-- Dashboard with two or more owners: in Hane each owner is checked on their
-  own payments; the card shows the owner closest to (or furthest over) the
-  threshold by name and names any other owner over it. The one-time crossing
-  notice is per owner. An owner view checks that owner only.
+- Home shows a note from 80% of the threshold, with the percent reached. In Hane with two
+  or more owners each owner is checked on their own payments and gets a line of their own;
+  an owner view checks that owner only.
 
 ## Acceptance criteria
 
@@ -84,8 +81,8 @@ The component is an audit aid, not tax advice and not a tax filing surface.
 - Failed source loads block saving and expose a Retry action.
 - The 390 px layout has no horizontal overflow and keeps controls at accessible
   touch sizes; the Hane owner line wraps.
-- With two owners, A over and B under the threshold: the Hane dashboard warns
-  about A by name; B's view shows no warning; a comparison saved in A's view
+- With two owners, A over and B under the threshold: Home in Hane shows a note
+  for A by name; B's view shows no warning; a comparison saved in A's view
   is absent from B's history.
 
 ## Boundary rule

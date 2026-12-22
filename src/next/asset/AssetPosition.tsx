@@ -20,7 +20,7 @@ interface Gain {
   pct: number | null
 }
 
-/** The open position's gain, as the classic page heads it: over paid cost, and
+/** The open position's gain: over paid cost, and
  *  after the accrued tax on an asset taxed at source. */
 function openGain(e: EnrichedAsset): Gain {
   if (e.taxAccrualUsd <= 0) return { usd: e.gainUsd, pct: e.returnOnPaidCostPct }

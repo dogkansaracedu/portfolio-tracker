@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
+import { useRealizedPnL } from "@/hooks/useRealizedPnL"
 import type { TransactionWithDetails } from "@/lib/queries/transactions"
 import { groupByDay } from "@/next/activity/activityModel"
 
@@ -37,5 +38,6 @@ export function useActivityDays(rows: TransactionWithDetails[]) {
   }, [ledger])
 
   const days = useMemo(() => groupByDay(rows.slice(0, count)), [rows, count])
-  return { days, childOf, endRef }
+  const realizedOf = useRealizedPnL()
+  return { days, childOf, realizedOf, endRef }
 }

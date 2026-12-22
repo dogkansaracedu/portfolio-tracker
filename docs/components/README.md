@@ -31,9 +31,9 @@ Build in order — each builds on the previous.
 | 4 | Transaction System | [spec](04-transaction-system.md) | Done |
 | 5 | Price Engine | [spec](05-price-engine.md) | Done |
 | 6 | P&L Engine | [spec](06-pnl-engine.md) | Done |
-| 7 | Dashboard | [spec](07-dashboard.md) | Done |
+| 7 | Home (Dashboard) | [spec](07-dashboard.md) | Done |
 | 8 | Portfolio Page | [spec](08-portfolio-page.md) | Done |
-| 9 | Transactions Page | [spec](09-transactions-page.md) | Done |
+| 9 | Activity (Transactions) | [spec](09-transactions-page.md) | Done |
 | 10 | Snapshots & Performance | [spec](10-snapshots-performance.md) | Done |
 | 11 | Settings & Data Portability | [spec](11-settings-data-portability.md) | Partial — import done (see Component 4), data **export** not built |
 | 12 | Asset Detail | [spec](12-asset-detail.md) | Done |
@@ -46,8 +46,8 @@ Build in order — each builds on the previous.
 | 19 | Watchlist | [spec](19-watchlist.md) | Done |
 | 20 | Stock Exposure (ETF look-through) | [spec](20-stock-exposure.md) | Done |
 | 21 | Claude connector (MCP) | [spec](21-claude-connector.md) | Done |
-| 22 | Owners (household views) | [spec](22-owners.md) | In progress — data model, scoping and derived history built; selector and page wiring pending |
-| 23 | New look | [spec](23-new-look.md) | Done |
+| 22 | Owners (household views) | [spec](22-owners.md) | Done |
+| 23 | Interface | [spec](23-new-look.md) | Done |
 | 24 | Targets and limits | [spec](24-targets-limits.md) | Done |
 
 ## Dependency graph
@@ -59,9 +59,9 @@ Build in order — each builds on the previous.
 4  Transaction System   → 3
 5  Price Engine         → 3
 6  P&L Engine           → 4, 5, 10        (computation, no UI)
-7  Dashboard            → 5, 6, 10
+7  Home                 → 5, 6, 10
 8  Portfolio Page       → 5, 6, 10
-9  Transactions Page    → 4, 6
+9  Activity             → 4, 6
 10 Snapshots & Perf.    → 5, 6
 11 Settings & Portability→ 3, 4, 10
 12 Asset Detail          → 3, 4, 5, 6, 10
@@ -69,9 +69,9 @@ Build in order — each builds on the previous.
 14 Budgeting              → 2, 4, 5         (reads transactions & rates; never writes holdings or P&L)
 15 Campaigns              → 2, 3, 5         (global web-researched dataset; reads holdings/prices for grouping only)
 16 Interest Positions     → 2, 3, 5, +15    (per-user notes on committed assets; READS campaigns for prefill/cross-link,
-                                             never writes them; surfaces on 7, 8, 12; never writes holdings or P&L)
+                                             never writes them; surfaces on 7, 12, 15; never writes holdings or P&L)
 17 Vehicle                → 2, 5, 6         (cost of ownership + maintenance schedule; reads historical rates and the
-                                             portfolio's lifetime rate, writes neither; surfaces on 7; the car is NOT
+                                             portfolio's lifetime rate, writes neither; the car is NOT
                                              an asset and never enters holdings, net worth or P&L)
 18 Foreign-income recon.  → 2, 3, 4, 5, 7  (append-only audit comparisons; reads transactions/rates, never changes
                                              the ledger, holdings, balances or P&L)

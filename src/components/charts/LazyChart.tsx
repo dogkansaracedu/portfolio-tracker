@@ -1,22 +1,5 @@
 import { lazy } from "react"
 
-// Performance charts (named exports — wrap to satisfy lazy()'s default-export requirement)
-export const PortfolioValueChart = lazy(() =>
-  import("@/components/performance/PortfolioValueChart").then((m) => ({
-    default: m.PortfolioValueChart,
-  })),
-)
-export const MonthlyReturnsChart = lazy(() =>
-  import("@/components/performance/MonthlyReturnsChart").then((m) => ({
-    default: m.MonthlyReturnsChart,
-  })),
-)
-export const DrawdownChart = lazy(() =>
-  import("@/components/performance/DrawdownChart").then((m) => ({
-    default: m.DrawdownChart,
-  })),
-)
-
 // Retirement charts (named exports)
 export const RetirementPlanChart = lazy(() =>
   import("@/components/retirement/PlanChart").then((m) => ({

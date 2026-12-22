@@ -1,7 +1,6 @@
 import { bn, BN_ZERO, BN_HUNDRED } from "@/lib/config"
 import { normalizeToUsd } from "@/lib/pnl/currency"
 import {
-  DAYS_PER_YEAR,
   MS_PER_DAY,
   deannualizeLog1p,
   solveXirrLog1p,
@@ -9,7 +8,6 @@ import {
 } from "@/lib/xirr"
 import type { XirrFlow } from "@/lib/xirr"
 import type { Snapshot, Transaction, ExchangeRate } from "@/types/database"
-import type { AssetPnL } from "@/lib/pnl/types"
 
 export type TimeRange =
   | "1D"
@@ -34,15 +32,6 @@ export interface MonthlyReturn {
   label: string // "Mar 2026"
   returnPct: number
   returnUsd: number
-}
-
-export interface PerformanceMetrics {
-  monthlyReturns: MonthlyReturn[]
-  cagr: number | null
-  maxDrawdownPct: number
-  bestMonth: MonthlyReturn | null
-  worstMonth: MonthlyReturn | null
-  drawdownSeries: { date: string; drawdownPct: number }[]
 }
 
 const monthLabels = [
@@ -463,173 +452,6 @@ export function computeMonthlyReturns(
 }
 
 /**
- * CAGR anchored on the user's first transaction (not first snapshot).
- *
- * For simple deposits with no withdrawals this is a fair approximation. With
- * irregular cash flows the rigorous metric is XIRR (money-weighted return);
- * we keep CAGR as a friendly summary and note the tradeoff.
- */
-export function computeCAGR(
-  currentValueUsd: number,
-  totalInvestedUsd: number,
-  firstTransactionDate: string | null,
-): number | null {
-  if (!firstTransactionDate) return null
-  if (totalInvestedUsd <= 0 || currentValueUsd <= 0) return null
-
-  const startDate = new Date(firstTransactionDate)
-  const endDate = new Date()
-  const years =
-    (endDate.getTime() - startDate.getTime()) / (DAYS_PER_YEAR * MS_PER_DAY)
-  if (years < 0.08) return null // Less than ~1 month
-
-  const ratio = currentValueUsd / totalInvestedUsd
-  return (Math.pow(ratio, 1 / years) - 1) * 100
-}
-
-export function computeDrawdown(
-  snapshots: Snapshot[],
-): { date: string; drawdownPct: number }[] {
-  const series: { date: string; drawdownPct: number }[] = []
-  let peak = BN_ZERO
-
-  for (const snap of sortSnapshotsAsc(snapshots)) {
-    const val = bn(snap.total_usd)
-    if (val.isGreaterThan(peak)) peak = val
-
-    const drawdownPct = peak.isGreaterThan(0)
-      ? val.minus(peak).div(peak).times(BN_HUNDRED).toNumber()
-      : 0
-    series.push({ date: snap.snapshot_date, drawdownPct })
-  }
-
-  return series
-}
-
-export interface CategoryAttributionRow {
-  category: string
-  costBasisUsd: number
-  valueUsd: number
-  pnlUsd: number
-  /** Share of total portfolio P&L attributable to this category. */
-  contributionPct: number
-}
-
-/**
- * Per-category attribution computed from FIFO cost basis (not snapshots).
- *
- * "Cost Basis" = what you actually invested in that category (fee-inclusive).
- * "Value" = current market value. "Total P&L" = unrealized (Value − Cost
- * Basis) + realized gains from past sells in the category — so it does NOT
- * equal Value − Cost Basis once a category has realized P&L. "Contribution"
- * = this category's share of total portfolio P&L.
- *
- * Anchored on real transactions, so it doesn't lie about the starting point
- * when snapshots happen to begin after the first deposit.
- */
-export function computeCategoryAttribution(
-  assetPnLs: AssetPnL[],
-): CategoryAttributionRow[] {
-  if (assetPnLs.length === 0) return []
-
-  type Bucket = {
-    costBasis: ReturnType<typeof bn>
-    value: ReturnType<typeof bn>
-    pnl: ReturnType<typeof bn>
-  }
-  const buckets = new Map<string, Bucket>()
-  let totalPnl = BN_ZERO
-
-  for (const a of assetPnLs) {
-    if (a.category === "fiat") continue // fiat has no meaningful P&L
-
-    const existing = buckets.get(a.category) ?? {
-      costBasis: BN_ZERO,
-      value: BN_ZERO,
-      pnl: BN_ZERO,
-    }
-    existing.costBasis = existing.costBasis.plus(a.costBasisUsd)
-    existing.value = existing.value.plus(a.currentValueUsd)
-    const assetPnl = a.unrealizedPnlUsd.plus(a.realizedPnlUsd)
-    existing.pnl = existing.pnl.plus(assetPnl)
-    totalPnl = totalPnl.plus(assetPnl)
-    buckets.set(a.category, existing)
-  }
-
-  const totalPnlAbs = totalPnl.abs()
-  const rows: CategoryAttributionRow[] = []
-  for (const [category, b] of buckets) {
-    const contributionPct = totalPnlAbs.isZero()
-      ? 0
-      : b.pnl.div(totalPnlAbs).times(BN_HUNDRED).toNumber()
-    rows.push({
-      category,
-      costBasisUsd: b.costBasis.toNumber(),
-      valueUsd: b.value.toNumber(),
-      pnlUsd: b.pnl.toNumber(),
-      contributionPct,
-    })
-  }
-  return rows.sort((a, b) => Math.abs(b.pnlUsd) - Math.abs(a.pnlUsd))
-}
-
-export interface PerformanceMetricsInput {
-  snapshots: Snapshot[]
-  transactions: Transaction[]
-  rates: ExchangeRate[]
-  totalInvestedUsd: number
-  currentValueUsd: number
-}
-
-export function computePerformanceMetrics(
-  input: PerformanceMetricsInput,
-): PerformanceMetrics {
-  const {
-    snapshots,
-    transactions,
-    rates,
-    totalInvestedUsd,
-    currentValueUsd,
-  } = input
-
-  const monthlyReturns = computeMonthlyReturns(snapshots, transactions, rates)
-  const firstTxDate = transactions.length > 0
-    ? transactions
-        .map((t) => t.date.slice(0, 10))
-        .reduce((min, d) => (d < min ? d : min))
-    : null
-  const cagr = computeCAGR(currentValueUsd, totalInvestedUsd, firstTxDate)
-  const drawdownSeries = computeDrawdown(snapshots)
-  const maxDrawdownPct =
-    drawdownSeries.length > 0
-      ? Math.min(...drawdownSeries.map((d) => d.drawdownPct))
-      : 0
-
-  const bestMonth =
-    monthlyReturns.length > 0
-      ? monthlyReturns.reduce((a, b) =>
-          a.returnPct > b.returnPct ? a : b,
-        )
-      : null
-
-  const worstMonth =
-    monthlyReturns.length > 0
-      ? monthlyReturns.reduce((a, b) =>
-          a.returnPct < b.returnPct ? a : b,
-        )
-      : null
-
-  return {
-    monthlyReturns,
-    cagr,
-    maxDrawdownPct,
-    bestMonth,
-    worstMonth,
-    drawdownSeries,
-  }
-}
-
-/**
  * Apply a single transaction's impact on cumulative net invested capital (USD).
  *
  * Convention used here:
@@ -788,4 +610,3 @@ export function computeCurrentInvestedUsd(
   }
   return cum.toNumber()
 }
-

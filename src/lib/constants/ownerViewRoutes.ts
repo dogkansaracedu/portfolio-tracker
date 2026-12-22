@@ -28,9 +28,4 @@ export const OWNER_VIEW_COPY = {
   /** Asset detail: the owner never touched the asset, the household did. */
   holdsNothing: (owner: string) => `${owner} holds nothing in this asset.`,
   showHane: "Show Hane",
-  /** Dashboard: the owner has no platforms assigned yet. */
-  noPlatforms: (owner: string) => `${owner} has no platforms yet.`,
-  assignPlatforms: "Assign in Settings",
-  /** The dashboard's plan card ignores the owner view. */
-  householdTag: "Household",
 } as const

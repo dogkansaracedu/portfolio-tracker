@@ -19,7 +19,7 @@ export interface NextMoney {
   hide: (text: string) => string
 }
 
-/** Every amount in the new look goes through here: display currency, hide
+/** Every amount on screen goes through here: display currency, hide
  *  toggle and number style in one place. */
 export function useNextMoney(): NextMoney {
   const { currency, quantityLocale, obfuscated, fromUsd } = useDisplayMoney()

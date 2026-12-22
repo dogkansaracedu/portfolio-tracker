@@ -15,20 +15,11 @@ export const NEGATIVE_BALANCE_COPY = {
   formPrefix: `${NEGATIVE_BALANCE_LABEL} after saving:`,
   /** One holding in the form line: "OKX D · USD → -657.30". */
   formItem: (holding: string, balance: string) => `${holding} → ${balance}`,
-  /** Dashboard banner, under the title. */
-  bannerGuidance:
-    "A transaction took more than the platform held. Open the asset to fix it.",
-  alertAndMorePrefix: "and ",
-  alertAndMoreSuffix: " more",
 } as const
 
 /** The form names at most this many holdings — it sits outside the scrolling
  *  field list, so every line costs visible fields on a phone. */
 export const NEGATIVE_BALANCE_FORM_LIMIT = 2
-
-/** The dashboard banner names this many, then "and N more" — same cap as the
- *  interest banners. */
-export const NEGATIVE_BALANCE_ALERT_NAMED_LIMIT = 3
 
 /** Warning tone — the dashboard banners' amber heads-up. */
 export const NEGATIVE_BALANCE_ALERT_CLASS = INTEREST_ALERT_CLASSES.ends_soon

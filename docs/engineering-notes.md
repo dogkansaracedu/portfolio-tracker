@@ -176,8 +176,7 @@ unreachable.
   and `ThemeContext` both hardcode the `localStorage` key `"theme"` and the
   `.dark` class. Change one without the other and the wrong-theme flash returns.
 - **A persisted default needs a new key.** `usePersistedState` always prefers the
-  stored value, so changing a default means changing the key suffix (the hero's
-  view mode is `dashboardHero.viewMode.v2` for this reason).
+  stored value, so changing a default means changing the key.
 - **Adding a field to `RetirementScenarioInputs`** also needs it in the
   hand-maintained `StoredRetirementScenarioInputs` list and a default in
   `normalizeScenarioInputs` (`src/lib/retirement/scenario.ts`). TypeScript does

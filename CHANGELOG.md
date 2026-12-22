@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.44.0] — 2026-12-22
+- **The classic look is gone.** What only it had and is still useful moved over:
+- **Performance compares with the S&P 500, NASDAQ or gold;** tap the name to choose.
+- **Every sale shows what it made,** in Activity and on the asset's page.
+
 ## [0.43.0] — 2026-12-22
 - **Portfolio by place is back:** Class | Place above the list, on phone and laptop.
 - **Quantities follow the currency:** 1.500 next to ₺45.000, no longer 1,500.

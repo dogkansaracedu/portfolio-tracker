@@ -31,15 +31,6 @@ export const SUBTRACT_TYPES = new Set<TransactionType>([
   TRANSACTION_TYPES.CASH_DEBIT,
 ])
 
-/** Types rendered with a positive (green) sign in the transactions list. */
-export const POSITIVE_TYPES: TransactionType[] = [
-  TRANSACTION_TYPES.BUY,
-  TRANSACTION_TYPES.TRANSFER_IN,
-  TRANSACTION_TYPES.DIVIDEND,
-  TRANSACTION_TYPES.INTEREST,
-  TRANSACTION_TYPES.CASH_CREDIT,
-]
-
 /** Types whose amount may not exceed the platform balance (checked on create). */
 export const BALANCE_LIMITED_TYPES = new Set<TransactionType>([
   TRANSACTION_TYPES.SELL,
@@ -130,7 +121,6 @@ export const FILTERABLE_TYPES: TransactionFilterType[] = [
 /** The toggle that reveals the (hidden-by-default) interest rows in the
  *  Transactions log and the Asset Detail list. */
 export const SHOW_INTEREST_LABEL = "Show interest"
-export const HIDE_INTEREST_LABEL = "Hide interest"
 
 /** The one name for recording a transaction — the page button, the row "+",
  *  the asset header and the dialog itself. */
@@ -175,12 +165,3 @@ export const FILTER_TYPE_DISPLAY: Record<
   ...TRANSACTION_TYPE_DISPLAY,
   [TRANSFER_PAIR_FILTER_TYPE]: TRANSFER_PAIR_DISPLAY,
 }
-
-/** Empty list copy: nothing recorded vs. nothing left after filtering. */
-export const NO_TRANSACTIONS_LABEL = "No transactions yet."
-export const NO_MATCHING_TRANSACTIONS_LABEL = "No transactions match these filters."
-
-/** Transactions page bulk delete (selection bar + its confirmation). */
-export const CLEAR_SELECTION_LABEL = "Clear"
-export const SELECT_ALL_VISIBLE_LABEL = "Select all shown transactions"
-export const SELECT_TRANSACTION_LABEL = "Select transaction"

@@ -92,29 +92,6 @@ export async function fetchTransactionsByAsset(
 }
 
 /**
- * Batch-fetch the linked child rows for a list of parent ids. Used by
- * the main transactions list to render the cash subtitle line under
- * each parent.
- */
-export async function fetchLinkedChildrenForParents(
-  parentIds: string[],
-): Promise<Map<string, TransactionWithDetails>> {
-  if (parentIds.length === 0) return new Map()
-  // One child per parent, so >1,000 parents means >1,000 rows: paged.
-  const data = await fetchAllPages(() =>
-    supabase
-      .from("transactions")
-      .select("*, assets!transactions_asset_id_fkey(name, ticker, category, icon_url), platforms(name, color)")
-      .in("linked_tx_id", parentIds),
-  )
-  const out = new Map<string, TransactionWithDetails>()
-  for (const row of data as unknown as TransactionWithDetails[]) {
-    if (row.linked_tx_id) out.set(row.linked_tx_id, row)
-  }
-  return out
-}
-
-/**
  * Fetch a single linked child for a parent. Used by the edit flow to
  * reconcile parent edits with the existing child.
  */

@@ -14,9 +14,9 @@ connector only receives structured rows.
 - **Transaction System** (Component 4) — writes go through the same bulk-import
   rules: lookups, row validation, the asset's native price currency, cash legs and
   the count-based duplicate check.
-- **P&L engine** (Component 6) and **Dashboard** (Component 7) — every figure is
+- **P&L engine** (Component 6) and **Home** (Component 7) — every figure is
   the app's own: [Total P&L](GLOSSARY.md#money-weighted) = value − net invested,
-  allocation as on the Dashboard, period P&L as the hero's P&L-mode delta.
+  allocation as in the latest snapshot, period P&L as Home's change over a range.
 
 ## Behaviors / rules
 

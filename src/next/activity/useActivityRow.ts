@@ -1,25 +1,26 @@
-import { useDisplayCurrency } from "@/contexts/DisplayContext"
-import { useTransactionRowDisplay } from "@/hooks/useTransactionRowDisplay"
+import { useTransferRoute } from "@/hooks/useTransferRoute"
+import { DEFAULT_CURRENCY, isFiatCurrency } from "@/lib/constants/currencies"
 import { TRANSACTION_TYPE_DISPLAY, TRANSFER_PAIR_DISPLAY } from "@/lib/constants/transaction-types"
+import type { RealizedPnLEntry } from "@/lib/pnl/types"
 import type { TransactionWithDetails } from "@/lib/queries/transactions"
 import { signedTotal } from "@/next/activity/activityModel"
 import { formatPrice, MISSING } from "@/next/lib/format"
 import { formatQuantity } from "@/next/lib/formatQuantity"
+import { saleGain } from "@/next/lib/saleGain"
 import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useEditTransaction } from "@/next/lib/useEditTransaction"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 
 /** What one transaction shows, as a phone row or a table row. */
-export function useActivityRow(tx: TransactionWithDetails, child: TransactionWithDetails | null) {
-  const { currency } = useDisplayCurrency()
+export function useActivityRow(
+  tx: TransactionWithDetails,
+  child: TransactionWithDetails | null,
+  realized: RealizedPnLEntry | undefined,
+) {
   const edit = useEditTransaction()
-  const { native, hide, quantityLocale } = useNextMoney()
-  const { route, labelById, display } = useTransactionRowDisplay({
-    transaction: tx,
-    linkedChild: child,
-    currency,
-  })
-  const { nativeCurrency } = display
+  const { native, gain, hide, quantityLocale } = useNextMoney()
+  const { route, labelById } = useTransferRoute(tx, child)
+  const nativeCurrency = isFiatCurrency(tx.price_currency) ? tx.price_currency : DEFAULT_CURRENCY
   const total = signedTotal(tx)
   const cash = tx.assets.category === "fiat"
 
@@ -39,6 +40,7 @@ export function useActivityRow(tx: TransactionWithDetails, child: TransactionWit
     total: route
       ? cash ? native(Math.abs(total), nativeCurrency) : MISSING
       : total === 0 ? MISSING : native(total, nativeCurrency, true),
+    sale: saleGain(tx.type, realized, gain),
     edit: () => edit(tx),
   }
 }

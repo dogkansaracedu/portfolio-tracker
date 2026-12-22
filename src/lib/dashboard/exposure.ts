@@ -44,12 +44,6 @@ export interface StockExposureResult {
   missingIndexes: IndexCode[]
 }
 
-export const EMPTY_STOCK_EXPOSURE: StockExposureResult = {
-  rows: [],
-  asOf: null,
-  missingIndexes: [],
-}
-
 const STOCK_CATEGORIES = new Set(["stock_us", "stock_bist"])
 
 interface Acc {

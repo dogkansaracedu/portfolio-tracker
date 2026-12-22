@@ -38,7 +38,7 @@ const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
 ]
 
 export function PortfolioTable({ query, groupBy }: { query: string; groupBy: GroupBy }) {
-  const { groups, loading, dailyReturnAvailable } = usePortfolio({ groupBy, sortBy: "value" })
+  const { groups, loading, dailyReturnAvailable } = usePortfolio(groupBy)
   const { assets } = useAssets()
   const assetById = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets])
   const [sort, setSort] = usePersistedState<Sort>("next.portfolioSort", DEFAULT_SORT)

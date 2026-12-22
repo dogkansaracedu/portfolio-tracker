@@ -1,12 +1,11 @@
 import { Link } from "react-router"
-import { BookOpen, ChevronRight, LayoutDashboard, LogOut, Moon, RefreshCw, Sun } from "lucide-react"
+import { BookOpen, ChevronRight, LogOut, Moon, RefreshCw, Sun } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTheme } from "@/contexts/ThemeContext"
 import { useAuth } from "@/hooks/useAuth"
 import { usePrices } from "@/hooks/usePrices"
 import { formatTimeAgo } from "@/lib/age"
 import { secondaryNavItems } from "@/lib/constants/navigation"
-import { LOOK_COPY, setLook } from "@/lib/look"
 import { TopBar } from "@/next/components/TopBar"
 import { cn } from "@/lib/utils"
 
@@ -46,7 +45,6 @@ export default function MorePage() {
           label={theme === "dark" ? "Light" : "Dark"}
           onClick={toggleTheme}
         />
-        <Action icon={<LayoutDashboard />} label={LOOK_COPY.backToClassic} onClick={() => setLook("classic")} />
         <Action icon={<LogOut />} label="Sign out" onClick={signOut} />
       </div>
     </>

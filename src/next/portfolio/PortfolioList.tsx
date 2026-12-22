@@ -17,7 +17,7 @@ export function PortfolioList({ mode, query, groupBy }: {
   query: string
   groupBy: GroupBy
 }) {
-  const { groups, loading, dailyReturnAvailable } = usePortfolio({ groupBy, sortBy: "value" })
+  const { groups, loading, dailyReturnAvailable } = usePortfolio(groupBy)
   const { money } = useNextMoney()
 
   if (loading) return <ScreenSkeleton />
@@ -57,7 +57,7 @@ function AssetRow({ asset, mode, dailyReturnAvailable }: {
 }) {
   const navigate = useNavigate()
   const { currency, money, gain, hide, quantityLocale } = useNextMoney()
-  // After tax where tax is due, like the classic row's headline figure.
+  // After tax where tax is due.
   const { showReturn, netUsd, netPct } = rowFigures(asset, mode, dailyReturnAvailable, currency)
   const tone = toneClass(netUsd)
   const flat = !showReturn || tone === toneClass(0)

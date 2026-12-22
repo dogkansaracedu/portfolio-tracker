@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from "react"
 import { useLocation, useNavigate } from "react-router"
 import {
-  Banknote, Eye, EyeOff, LayoutDashboard, Moon, Plus, RefreshCw, Search, Sun, UserRound,
+  Banknote, Eye, EyeOff, Moon, Plus, RefreshCw, Search, Sun, UserRound,
 } from "lucide-react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { AssetIcon } from "@/components/common/AssetIcon"
@@ -17,7 +17,6 @@ import { CURRENCY_SYMBOLS } from "@/lib/constants/currencies"
 import { HANE_LABEL, HANE_VIEW } from "@/lib/constants/owners"
 import { followsOwnerView, OWNER_VIEW_SELECTOR_LABEL } from "@/lib/constants/ownerViewRoutes"
 import { TRANSACTION_TYPE_DISPLAY } from "@/lib/constants/transaction-types"
-import { LOOK_COPY, setLook } from "@/lib/look"
 import { rowFigures } from "@/lib/portfolio/row-figures"
 import { cn } from "@/lib/utils"
 import type { AddRequest } from "@/next/add/AddSheetContext"
@@ -179,7 +178,7 @@ function useItems(onClose: () => void, onAdd: (request?: AddRequest) => void) {
   const { pathname } = useLocation()
   const { assets: catalog } = useAssets()
   // The platform view is the one that keeps every asset a row of its own.
-  const { enrichedAssets, dailyReturnAvailable } = usePortfolio({ groupBy: "platform", sortBy: "value" })
+  const { enrichedAssets, dailyReturnAvailable } = usePortfolio("platform")
   const { loading, failed } = useSources()
   const { currency, toggleCurrency, obfuscated, toggleObfuscated } = useDisplayCurrency()
   const { money } = useNextMoney()
@@ -308,16 +307,6 @@ function useItems(onClose: () => void, onAdd: (request?: AddRequest) => void) {
         icon: <UserRound />,
         run: act(() => setView(id)),
       })),
-    {
-      id: "classic",
-      title: LOOK_COPY.backToClassic,
-      icon: <LayoutDashboard />,
-      // The switch unmounts this layout: only once its history entry is off.
-      run: () => {
-        window.addEventListener("popstate", () => setLook("classic"), { once: true })
-        onClose()
-      },
-    },
   ]
 
   return { assets: all.map(assetItem), first: first.map(assetItem), pages, actions, tradesOf }

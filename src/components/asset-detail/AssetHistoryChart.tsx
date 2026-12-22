@@ -149,8 +149,7 @@ export function AssetHistoryChart({ history, currency }: Props) {
       <CardContent>
         {pointCount < 2 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">
-            Not enough history for this range — try a wider one, or take
-            snapshots to build history.
+            Not enough history for this range. Try a wider one.
           </p>
         ) : (
           <ResponsiveContainer width="100%" height={300}>

@@ -53,25 +53,3 @@ export function expiryPhrase(
   if (days === 0) return INTEREST_COPY.endsTodayPhrase
   return `${dayCount(days)}${INTEREST_COPY.daysLeftSuffix}`
 }
-
-/**
- * The dashboard sentence: "Your BTC position on OKX TR expired 3 days ago" /
- * "…ends in 5 days". Names the asset and the platform, because that is what the
- * user needs to act on.
- */
-export function alertSentence(
-  position: Pick<InterestPosition, "expires_at">,
-  assetTicker: string,
-  platformName: string,
-  today: string = homeDayIso(),
-): string {
-  const days = daysUntil(position.expires_at, today)
-  const subject = `${INTEREST_COPY.alertSentencePrefix}${assetTicker}${INTEREST_COPY.alertSentenceMiddle}${platformName} `
-
-  if (days === null) return `${subject}${INTEREST_COPY.statusLabels.flexible}`
-  if (days < 0) {
-    return `${subject}${INTEREST_COPY.expiredPhrasePrefix}${dayCount(-days)}${INTEREST_COPY.expiredPhraseSuffix}`
-  }
-  if (days === 0) return `${subject}${INTEREST_COPY.endsTodayPhrase}`
-  return `${subject}${INTEREST_COPY.endsPhrasePrefix}${dayCount(days)}`
-}

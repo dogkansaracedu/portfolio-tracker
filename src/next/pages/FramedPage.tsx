@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import { TopBar } from "@/next/components/TopBar"
 
-/** A page that has no new version yet, inside the new shell. */
-export default function ClassicPage({ title, children }: { title: string; children: ReactNode }) {
+/** A page that brings its own layout and only takes the top bar from here. */
+export default function FramedPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
       {/* A laptop has room for the page's own heading: no second one. */}

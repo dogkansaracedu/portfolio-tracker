@@ -16,10 +16,8 @@ a buy ("NVDA is already ~10% of your portfolio").
 
 - Component 3 (asset catalog) — which index an ETF tracks is a field on the
   asset.
-- Component 7 (dashboard) — the card lives in the dashboard's breakdown grid and
-  uses its values and total.
-- Component 10 (snapshots) — position values are the latest snapshot's
-  per-asset values, like every other dashboard breakdown.
+- Component 7 (Home) — the figures are the breakdown's **Stocks** tab, from the same
+  per-holding values and total as the rest of the breakdown.
 
 Nothing here writes holdings, transactions, total value or P&L.
 
@@ -33,7 +31,7 @@ Nothing here writes holdings, transactions, total value or P&L.
 ## Behaviors / rules
 
 **Owner view.** Exposure follows the [owner view](GLOSSARY.md#owner-view)
-(Component 22): it is computed from the owner's derived snapshot, so rows and the
+(Component 22): it is computed from the owner's holdings, so rows and the
 denominator are that owner's holdings only.
 
 **Look through indexes, not funds.** An ETF is looked through by the index it
@@ -65,8 +63,7 @@ zero gives zero percents.
 
 **An ETF that can't be looked through stays visible.** If an ETF's index has no
 member list yet (never loaded, or the load failed), the ETF is shown as its own
-row, labelled "<index> ETF · not looked through", and a note lists the missing
-index. Its value never disappears. It does not set the bar scale.
+row. Its value never disappears.
 
 **Index member lists.** Refreshed **weekly** (Saturday, after the US Friday
 close), and on demand by a signed-in user. Each refresh replaces an index's
@@ -82,27 +79,13 @@ whole list at once; a reader never sees a half-written mix.
   that.
 - **Plausibility gate:** a refresh is kept only with at least 400 rows (S&P 500)
   or 90 rows (Nasdaq-100) and weights summing to 97–103%. Otherwise the previous
-  list stays, and the card's as-of date shows its age.
+  list stays.
 
 ## UI contract
 
-- **Card "Stock exposure"** in the dashboard's breakdown grid, after Currencies.
-  It spans both columns on wide screens, with its rows in two columns read
-  down the left column first; on a phone it is one swipe card with one column.
-  Not rendered when there are no rows.
-- **Description:** "Share of portfolio, including ETF holdings. Solid bar: held
-  directly; light: via ETFs."
-- **Top 10 rows**, largest first. Row: asset icon + ticker, share %, value in
-  the display currency. A two-tone bar (solid = direct, light = via ETFs),
-  scaled to the largest stock row.
-- **Split line** under the bar only when a stock is held both ways
-  ("direct 6.8% · via ETFs 3.4%"), or the not-looked-through label for an ETF row.
-- A row opens the asset's detail page only when the stock is held directly.
-- **Footer:** "Index weights as of <date>" (the older date when the indexes in
-  use differ), plus "<index> list not loaded yet" for each missing index.
-- Privacy toggle masks values and keeps percents; the USD/TRY toggle applies.
-- The dashboard waits for the member lists, so the card appears with the rest of
-  the grid instead of reflowing it.
+- The **Stocks** tab of Home's breakdown ([Component 23](23-new-look.md#home)): one bar per
+  stock with its share, largest first, the top 10 and then "Show all". Tapping a bar swaps
+  percents for amounts.
 - **Asset dialog:** a "Tracks index" select (None / S&P 500 / Nasdaq-100), shown
   only for the US-stock category.
 
@@ -111,10 +94,9 @@ whole list at once; a reader never sees a half-written mix.
 - [ ] NVDA held directly ($6,800), a Nasdaq-100 ETF ($10,000, NVDA weight 9%)
       and an S&P 500 ETF ($10,000, NVDA weight 5.3%) in a $100,000 portfolio →
       NVDA 8.23%: direct 6.8%, via ETFs 1.43%.
-- [ ] A stock held only through ETFs has a row with no link.
+- [ ] A stock held only through ETFs has a row.
 - [ ] `BRK-B` held directly and `BRK.B` in the index are one row; GOOG held and
       GOOGL in the index are one row.
-- [ ] With the Nasdaq-100 list missing, the Nasdaq-100 ETF is its own row with
-      the not-looked-through label and the footer names the missing list.
+- [ ] With the Nasdaq-100 list missing, the Nasdaq-100 ETF is its own row.
 - [ ] A refresh with too few rows or an implausible weight sum leaves the stored
       list unchanged.

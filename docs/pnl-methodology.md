@@ -29,10 +29,9 @@ see [06 P&L Engine, rule 5](components/06-pnl-engine.md#5-fiat-fx-pl-fiat-mode-f
 
 **One engine, one definition.** All of the above is one pure function,
 `computePortfolioPnL` (`src/lib/pnl/portfolio.ts`); `usePnL` is a thin wrapper over it,
-so the Dashboard and Portfolio share a single definition and cannot diverge. The
+so Home, Portfolio and Performance share a single definition and cannot diverge. The
 headline, the per-asset breakdown, and the chart's "now" anchor all read the same
 money-weighted figure — including fiat FX P&L, which a FIFO-only sum would throw away.
-(The Performance page is the lone exception — see §5.)
 
 ## 2. The return % — lifetime cumulative MWR
 
@@ -43,9 +42,7 @@ today, solved as one XIRR and de-annualized back over the book's own span. The
 same lens as the per-asset return % — "what did each of my dollars earn for the
 time it was in." Not gated on history length (a cumulative figure is exact at
 any age); "—" only when the solver has no answer (no flows, or a degenerate
-book). Surfaced on the Portfolio summary bar and as the Performance page's
-All-Time Return; the Dashboard hero shows the Total P&L **dollar alone** (its %
-lenses are the TWR headline and the annualized XIRR chip).
+book). Surfaced on Home and Performance as the MWR of the **All** range.
 
 **History — peak net invested (removed 2026-08-28).** From 2026-06-06 the % was
 `Total P&L ÷ peak net invested` (the running maximum of the net-invested
@@ -64,9 +61,9 @@ metrics, and each is surfaced in its own view — **one graph never mixes two of
 
 | Question | Metric | Where it lives | On a withdrawal |
 |---|---|---|---|
-| "Did I beat the index?" | **TWR** (mine vs the index's) | Dashboard hero, vs-market view (the default) — `computeTWRSeries` | Invisible — by design |
+| "Did I beat the index?" | **TWR** (mine vs the index's) | Performance, TWR beside the chosen index — `computeTWRSeries` | Invisible — by design |
 | "How much did I grow from *investing*, not from adding cash?" | **Simple ROI** = Total P&L $ ÷ a capital base | **Removed 2026-08-28** — the peak-based % and every peak calculation were deleted app-wide; the $ answer remains the headline Total P&L (§1), and the % question is answered by MWR | — |
-| "What % did each of my dollars earn?" | **MWR / XIRR** (money-weighted rate) | **Portfolio summary bar headline %** (lifetime cumulative — `computeLifetimeMwrCumulativePct`), per-asset return % (`computeAssetReturnRates`), Dashboard hero MWR measure + lifetime "%/yr" chip — `computeMWRSeries` / `computeLifetimeXirrPct`; per-period, the Performance page monthly returns — `computeMonthlyReturns` / `subPeriodReturn` | Outflow at its real date → less capital at work afterwards; the rate stays honest |
+| "What % did each of my dollars earn?" | **MWR / XIRR** (money-weighted rate) | **Home headline %** and Performance MWR (lifetime cumulative — `computeLifetimeMwrCumulativePct`; shorter ranges — `computeMWRSeries`), per-asset return % (`computeAssetReturnRates`) | Outflow at its real date → less capital at work afterwards; the rate stays honest |
 
 **XIRR is the app's single money-weighted core** (`src/lib/xirr.ts`). Everything
 money-weighted resolves to that one solver: the windowed MWR series, the lifetime
@@ -118,9 +115,8 @@ to +25% over the year → ends ≈ $13,570, gain ≈ $1,570**:
   dollar-cost-averaging drag).
 - **Fair fight = same basis on both sides.** Either my-TWR vs index-TWR, or
   my-same-cash-flow vs index-same-cash-flow. **Never** my-DCA-13% vs
-  index-headline-25%. The dashboard hero does the former: portfolio TWR and index
-  return, both rebased to 0% at the window start, headline = portfolio TWR %, subtitle
-  = the gap in percentage points.
+  index-headline-25%. Performance shows both pairs: TWR beside the
+  index's own return, MWR beside the same cash flows put into the index.
 
 ### Why the headline is money-weighted
 
@@ -177,14 +173,6 @@ separately (see §6 for the not-yet-built YTD return).
   adds to net invested, so a $5 fee cuts total P&L by $10 and breaks reconciliation.
   **Zero occurrences** today (every real fee rides on a buy/sell, which is correct);
   captured as a known-failing `it.fails` tripwire in `pnl-test-cases.md` (Case 21).
-- **Category attribution drops sold-out positions.** `computeCategoryAttribution`
-  sums only currently-held assets, so a fully-sold position's realized P&L is absent
-  from the per-category breakdown (Performance page). Understates; not wired to the
-  money-weighted headline.
-- ~~**Performance page** computes its own all-time return as the FIFO sum~~
-  **Resolved 2026-08-28**: the Performance page's All-Time Return tile now reads
-  the same lifetime cumulative MWR as the Portfolio headline
-  (`computeLifetimeMwrCumulativePct` via `usePerformance`).
 
 ## 6. Future ideas (not yet built)
 

@@ -18,7 +18,7 @@ import { bn } from "@/lib/config"
 
 export const MS_PER_DAY = 24 * 60 * 60 * 1000
 
-/** ACT/365.25 day count — same convention as `computeCAGR`. */
+/** ACT/365.25 day count — the usual annualization convention. */
 export const DAYS_PER_YEAR = 365.25
 
 /** Days in an average month. Exact in binary (365.25/12 = 30.4375), so it
@@ -210,7 +210,7 @@ export function solveXirrLog1p(
  *
  * Money is assembled as BigNumber and converted to plain numbers at the
  * boundary: the iterative search is transcendental (`exp`/`pow`), which
- * BigNumber cannot express — same tradeoff `computeCAGR` makes.
+ * BigNumber cannot express — an accepted tradeoff.
  *
  * Use this only where an ANNUALIZED figure is the answer (a "%/yr" readout).
  * To get a period return, go through `solveXirrLog1p` + `deannualizeLog1p` —

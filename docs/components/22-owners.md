@@ -49,17 +49,12 @@ portfolio.
 
 ### Selector
 
-- One global control in the app header, shown only with two or more owners and
-  only on pages that follow the view (dashboard, portfolio, asset detail,
-  transactions, foreign income). Household pages hide it.
+- One global control, shown only with two or more owners: on a laptop at the head of the
+  side menu, on a phone in place of Home's title.
 - It lists Hane, then each owner by name; picking one switches every figure at
   once, without reloading data.
-- On wide screens the control shows the current view's name; on a phone it
-  shows the short label (or "Hane") with a dropdown cue, and takes the page
-  title's place (the bottom navigation already names the page). The list always
-  shows full names.
-- An owner with no platforms yet: the dashboard says so in one line, with a
-  link to Settings to assign them.
+- The control shows the current view's name. On a laptop's household pages it reads "Hane"
+  and cannot be changed.
 
 ### Labels
 
@@ -128,10 +123,10 @@ belongs to its platform's owner.
 
 | Follows the owner view | Stays household (ignores it) |
 |---|---|
-| Dashboard (hero, allocation, platform breakdown, top movers, charts) | Budgeting |
+| Home and Performance | Budgeting |
 | Portfolio, Asset detail | Retirement (incl. plan tracking from snapshots) |
-| Transactions page | Vehicle |
-| P&L, Stock exposure | Watchlist, Campaigns |
+| Activity | Vehicle |
+| P&L, Stock exposure | Watchlist, Campaigns, Targets and limits |
 | Interest positions | Settings, Admin |
 | Foreign-income reconciliation (per person) | Home-screen widget |
 
@@ -155,9 +150,8 @@ Tax is per person: a saved reconciliation belongs to one owner. In an owner view
 the payments, threshold and comparisons are that owner's. In Hane the combined
 payment list is shown; the threshold status, comparison form and history are
 replaced by one line with a button per owner that opens that owner's view.
-Payments on unassigned platforms count toward nobody's threshold. The dashboard
-threshold card checks each owner separately in Hane, names who crossed, and
-shows each crossing notice once per owner.
+Payments on unassigned platforms count toward nobody's threshold. Home's
+foreign-income note checks each owner separately in Hane and names who is near or over.
 
 ### Settings
 

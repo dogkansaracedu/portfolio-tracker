@@ -1,6 +1,6 @@
 import type { TimeRange } from "@/lib/performance"
 
-/** The ranges the new look offers, with their short labels. */
+/** The ranges the charts offer, with their short labels. */
 export const NEXT_RANGES = [
   { id: "1D", label: "1D" },
   { id: "1W", label: "1W" },

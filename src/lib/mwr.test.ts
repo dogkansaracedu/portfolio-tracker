@@ -23,7 +23,7 @@ describe("solveXirr — bracketed solver", () => {
   it("matches a spreadsheet XIRR: 10k + 5k in, 18k out a year later", () => {
     // Excel: XIRR({-10000,-5000,18000}, {2020-01-01,2020-07-01,2021-01-01})
     // = 0.2416264 on Excel's ACT/365. This engine uses ACT/365.25 (the app-wide
-    // convention, see computeCAGR), which puts the same case at 0.2418104.
+    // convention), which puts the same case at 0.2418104.
     const rate = solveXirr(
       [
         { date: "2020-01-01", amountUsd: bn(10000) },

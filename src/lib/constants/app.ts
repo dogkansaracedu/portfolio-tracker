@@ -1,5 +1,3 @@
-export const APP_NAME = "Portfolio Tracker"
-
 /** The bulk transaction editor (Component 4's import surface). */
 export const BULK_ADD_ROUTE = "/transactions/edit"
 

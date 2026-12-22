@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { useNavigate } from "react-router"
 import { formatTxDate } from "@/components/transactions/transactionRowModel"
 import { BULK_ADD_ROUTE } from "@/lib/constants/app"
+import { REALIZED_LABEL } from "@/lib/constants/returns"
 import type { TransactionWithDetails } from "@/lib/queries/transactions"
 import type { Asset } from "@/types/database"
 import { useTransactionText } from "@/next/asset/useTransactionText"
@@ -19,6 +20,8 @@ export function TransactionTable({ transactions, asset }: {
   const edit = useEditTransaction()
   const textOf = useTransactionText()
   const cash = asset.is_currency
+  const rows = transactions.map((tx) => ({ tx, ...textOf(tx) }))
+  const anySale = rows.some(({ sale }) => sale !== null)
   if (transactions.length === 0) return null
   return (
     <section className="px-2 pt-6">
@@ -41,12 +44,12 @@ export function TransactionTable({ transactions, asset }: {
               {!cash && <Head right>Quantity</Head>}
               {!cash && <Head right>Price</Head>}
               <Head right>Total</Head>
-              <Head className="pl-8">Place</Head>
+              {anySale && <Head right>{REALIZED_LABEL}</Head>}
+              <Head className="pl-5">Place</Head>
             </tr>
           </thead>
           <tbody>
-            {transactions.map((tx) => {
-              const { type, quantity, price, total, place, route } = textOf(tx)
+            {rows.map(({ tx, type, quantity, price, total, sale, place, route }) => {
               return (
                 // The button in the first cell gives the row its place in the
                 // keyboard's order; its click is the row's own.
@@ -68,7 +71,8 @@ export function TransactionTable({ transactions, asset }: {
                   ) : (
                     <Cell right className="font-semibold">{route ? quantity : total}</Cell>
                   )}
-                  <Cell className="pl-8 text-(--nx-mut)">{route ?? place}</Cell>
+                  {anySale && <Cell right className={sale?.tone}>{sale?.text}</Cell>}
+                  <Cell className={cn("pl-5 text-(--nx-mut)", !route && "whitespace-nowrap")}>{route ?? place}</Cell>
                 </tr>
               )
             })}

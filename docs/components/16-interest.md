@@ -30,8 +30,8 @@ automatic booking off changes no balance, transaction, or profit figure.
   can pre-fill a new position, and an asset with a live campaign gets a
   cross-link. This component never writes campaign data.
 
-Surfaces it appears on: Component 7 (dashboard warnings), Component 8
-(portfolio row indicator), Component 12 (the management home).
+Surfaces it appears on: Component 7 (Home's notes), Component 12 (the management home),
+Component 15 (capture).
 
 ## Concepts used — links into [GLOSSARY](GLOSSARY.md)
 
@@ -185,18 +185,9 @@ TRY month the row holds the 15 days through the 15th, dated the 15th.
 
 ### Where it appears
 
-Four surfaces, each with one job:
+Three surfaces, each with one job:
 
-1. **Portfolio page — a glance.** Any asset row with at least one open position
-   carries a small indicator showing the rate, with the position details (rate,
-   end date, days left) behind it — reachable by pointer **and** by touch, and
-   carrying a link into that asset's Earning section. Because the indicator
-   sits inside the row's own link, activating it must open the detail rather
-   than navigate. Colored by the loudest status among
-   that asset's positions. The indicator is a *status* cue, never gain/loss
-   coloring — an interest position is neither a gain nor a loss, and the row's
-   own return figure owns that meaning. Rows without a position show nothing.
-2. **Asset detail page — the home.** A full section listing that asset's open
+1. **Asset detail page — the home.** A section under "Details" listing that asset's open
    positions (quantity, platform, rate, start → end, status, estimate, note,
    and for an auto-booking position a small "Auto" cue plus the last booked
    day — a month's last day), with add / edit / close / delete, plus a toggle that reveals its closed
@@ -204,38 +195,28 @@ Four surfaces, each with one job:
    withholding field appears only while it is on. This is also the **manual add** entry point. When the latest
    campaign research has live rows for this asset's ticker, one line says so and
    links to the campaigns page.
-3. **Campaigns page — capture only.** Every campaign card has a "Track" action
+2. **Campaigns page — capture only.** Every campaign card has a "Track" action
    that opens the same add dialog, pre-filled from the campaign: the user's
    platform whose name resembles the campaign's, the rate and rate kind, a
    program name, and an end date derived from the lock period (start + lock
    days) or, absent one, the campaign's deadline. The user supplies the asset
    and quantity. The page **does not list positions** — capture happens here,
    management happens on the asset.
-4. **Dashboard — the warnings.** See below.
+3. **Home — the warnings.** See below.
 
-The Portfolio indicator, the Asset detail section and the dashboard warnings
-follow the [owner view](GLOSSARY.md#owner-view) (Component 22): only positions
+The Asset detail section and Home's warnings follow the [owner view](GLOSSARY.md#owner-view) (Component 22): only positions
 on the view's platforms, platforms shown with the view's label. The add/edit
 form offers the view's platforms (plus the one already chosen); the
 one-auto-booking-position-per-asset-and-platform check always looks at every
 position.
 
-### Dashboard warnings — both levels
+### Warnings on Home
 
-Open positions in either loud status raise a compact banner above the fold, one
-per level:
-
-- **Expired** (loudest): "Your BTC position on OKX TR expired 3 days ago". The
-  money may be sitting idle or have auto-renewed at a worse rate.
-- **Ends soon**: "Your BTC position on OKX TR ends in 5 days" — decide before it
-  rolls.
-
-Each line names the asset and platform and links to that asset's page, where
-the position can be edited or closed. A banner names a few positions and
-summarizes the rest ("and 3 more"). The banner is dismissable **for the browser
-session only**: it is a nudge, not a task list, and it must return on the next
-visit if nothing was done. Closed positions never warn; flexible ones never
-warn (they have no deadline to miss).
+Each open position that has **expired** or **ends soon** gets one note on Home: the
+platform and the days left, "today", or "ended" when the term is over (the money may be
+sitting idle or have renewed at a worse rate). It opens that asset's interest positions,
+where the position can be edited or closed, and stays until that is done. Closed and
+flexible positions never warn.
 
 ### The boundary rule
 

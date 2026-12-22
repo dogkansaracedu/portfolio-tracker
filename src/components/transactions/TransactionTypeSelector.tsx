@@ -1,10 +1,8 @@
 import {
   FILTER_TYPE_DISPLAY,
   PICKABLE_TYPE_CHOICES,
-  TRANSACTION_TYPE_DISPLAY,
   type TransactionFilterType,
 } from "@/lib/constants/transaction-types"
-import type { TransactionType } from "@/types/database"
 
 interface Props {
   value: TransactionFilterType
@@ -37,24 +35,5 @@ export function TransactionTypeSelector({ value, onChange }: Props) {
         )
       })}
     </div>
-  )
-}
-
-export function TransactionTypeBadge({
-  type,
-  display,
-}: {
-  type: TransactionType
-  /** Override the per-type display, e.g. the combined transfer-pair badge. */
-  display?: { label: string; color: string; bg: string }
-}) {
-  const config = display ?? TRANSACTION_TYPE_DISPLAY[type]
-  if (!config) return null
-  return (
-    <span
-      className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${config.bg} ${config.color}`}
-    >
-      {config.label}
-    </span>
   )
 }

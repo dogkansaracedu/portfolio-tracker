@@ -24,6 +24,7 @@ export function AssetTransactions({ asset, heldPlaceIds }: {
     useTransactionLog(scope)
   const { labelById } = usePlatformLabels()
   const desktop = useIsDesktop()
+  const textOf = useTransactionText()
 
   if (error) return <LoadError onRetry={() => void refetch()} />
   if (loading) return null
@@ -36,7 +37,7 @@ export function AssetTransactions({ asset, heldPlaceIds }: {
           <section key={placeId}>
             <GroupLabel>{labelById(placeId)}</GroupLabel>
             {rows.map((tx) => (
-              <TransactionRow key={tx.id} tx={tx} asset={asset} />
+              <TransactionRow key={tx.id} tx={tx} asset={asset} text={textOf(tx)} />
             ))}
           </section>
         ))
@@ -52,9 +53,13 @@ export function AssetTransactions({ asset, heldPlaceIds }: {
   )
 }
 
-function TransactionRow({ tx, asset }: { tx: TransactionWithDetails; asset: Asset }) {
+function TransactionRow({ tx, asset, text }: {
+  tx: TransactionWithDetails
+  asset: Asset
+  text: ReturnType<ReturnType<typeof useTransactionText>>
+}) {
   const edit = useEditTransaction()
-  const { type, quantity, total, route } = useTransactionText()(tx)
+  const { type, quantity, total, sale, route } = text
   const detail = [
     formatTxDate(tx.date),
     // Cash counts in its own amount, which is already the value on the right.
@@ -66,6 +71,8 @@ function TransactionRow({ tx, asset }: { tx: TransactionWithDetails; asset: Asse
       title={type}
       detail={detail.filter(Boolean).join(" · ")}
       value={route ? quantity : total}
+      note={sale?.text}
+      noteClass={sale?.tone}
       onClick={() => edit(tx)}
     />
   )

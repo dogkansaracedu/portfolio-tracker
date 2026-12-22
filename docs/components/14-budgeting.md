@@ -50,7 +50,7 @@ changing this model or migrating data.
 
 ## The Budget page
 
-A top-level page alongside Dashboard / Portfolio / Retirement:
+A page of its own:
 
 - **Monthly table**, most recent first (last 12 months by default, expandable to
   the full history): month · income · invested · spent · savings rate. The

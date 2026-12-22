@@ -7,7 +7,7 @@ import { usePersistedState } from "@/hooks/usePersistedState"
 import type { PnLSummary } from "@/hooks/usePnLSummary"
 import { usePrices } from "@/hooks/usePrices"
 import { NOW_LABEL } from "@/lib/constants/app"
-import { DEFAULT_BENCHMARK_ID, findBenchmark } from "@/lib/constants/benchmarks"
+import { BENCHMARK_KEY, DEFAULT_BENCHMARK_ID, findBenchmark } from "@/lib/constants/benchmarks"
 import { MWR_LABEL, TWR_LABEL } from "@/lib/constants/returns"
 import { RangeTabs } from "@/next/components/RangeTabs"
 import { ScrubChart, type ChartLine } from "@/next/components/ScrubChart"
@@ -16,6 +16,7 @@ import { chartDayLabel, chartStartLabel } from "@/next/lib/chartLabels"
 import { formatPoints, formatReturn, MISSING } from "@/next/lib/format"
 import { NEXT_RANGE_KEY, type NextRange } from "@/next/lib/ranges"
 import { useIsDesktop } from "@/next/lib/useIsDesktop"
+import { IndexSelect } from "@/next/performance/IndexSelect"
 import { buildRace } from "@/next/performance/race"
 import { cn } from "@/lib/utils"
 
@@ -24,7 +25,6 @@ const MEASURES = [
   { id: "mwr", label: MWR_LABEL, note: "your money", color: "var(--foreground)" },
 ] as const satisfies readonly { id: HeroMeasure; label: string; note: string; color: string }[]
 
-const INDEX = findBenchmark(DEFAULT_BENCHMARK_ID)
 const INDEX_COLOR = "var(--nx-mut)"
 const TIMING_LABEL = "Timing"
 const APPROXIMATE = "~"
@@ -44,7 +44,7 @@ const percent = (value: number | null) =>
 /** The gap is taken between the figures as written, so the three agree. */
 const shownAs = (value: number) => Number(value.toFixed(PLACES))
 
-/** TWR, MWR and the index over one range: the figures and their lines. */
+/** TWR, MWR and an index, or gold, over one range: the figures and their lines. */
 export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
   const [range, setRange] = usePersistedState<NextRange>(NEXT_RANGE_KEY, "1D")
   const [selected, setSelected] = useState<HeroMeasure>("mwr")
@@ -54,7 +54,9 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
   const { snapshots, intradaySnapshots, transactions } = useOwnerScope()
   const { rates } = useTransactionData()
   const { rates: spot } = usePrices()
-  const { series: indexSeries } = useBenchmark(INDEX.id)
+  const [indexId, setIndexId] = usePersistedState<string>(BENCHMARK_KEY, DEFAULT_BENCHMARK_ID)
+  const index = findBenchmark(indexId)
+  const { series: indexSeries } = useBenchmark(index.id)
 
   const shared = {
     snapshots,
@@ -66,7 +68,7 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
     usdTry: spot?.usd_try ?? 1,
     currentPnlUsd: pnl.totalPnlUsd,
     currentPnlTry: pnl.totalPnlTry,
-    benchmarkTicker: INDEX.id,
+    benchmarkTicker: index.id,
     benchmarkSeries: indexSeries,
   } as const
   const twr = useDashboardHero({ ...shared, measure: "twr" })
@@ -171,7 +173,7 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
                 label={
                   <>
                     <IndexMark />
-                    {INDEX.label}
+                    <IndexSelect value={index.id} onChange={setIndexId} className="-my-1 [&>select]:h-7" />
                   </>
                 }
                 value={percent(indexAt(at))}
@@ -192,9 +194,10 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
                     {TIMING_LABEL} <b className="ml-1 font-semibold text-foreground">{timingAt(at)}</b>
                   </span>
                 )}
-                <span className="ml-auto">
+                <span className="ml-auto flex items-center">
                   <IndexMark className="mr-1.5" />
-                  {INDEX.label}{" "}
+                  {/* A full touch target in a low line. */}
+                  <IndexSelect value={index.id} onChange={setIndexId} className="-my-3 [&>select]:h-11" />
                   <b className="ml-1 font-semibold text-foreground">{percent(indexAt(at))}</b>
                 </span>
               </>
@@ -212,12 +215,12 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
         height={chartHeight}
         startLabel={oneDay ? (days[0]?.label ?? "") : chartStartLabel(times)}
         endLabel={drawn ? dayName(at) : ""}
-        label={oneDay ? "Return today" : `${TWR_LABEL}, ${MWR_LABEL}, ${INDEX.label}`}
+        label={oneDay ? "Return today" : `${TWR_LABEL}, ${MWR_LABEL}, ${index.label}`}
         describe={(i) =>
           [
             dayName(i),
             ...MEASURES.map((m) => `${m.label} ${figure(m.id, i)}`),
-            ...(hasIndex ? [`${INDEX.label} ${percent(indexAt(i))}`] : []),
+            ...(hasIndex ? [`${index.label} ${percent(indexAt(i))}`] : []),
           ].join(", ")
         }
         onScrub={setTouched}

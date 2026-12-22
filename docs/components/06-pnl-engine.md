@@ -7,7 +7,7 @@
 A pure computation layer that turns a holding's transaction history, current
 prices, historical FX rates, and portfolio snapshots into profit/loss figures.
 Produces both **per-asset** breakdowns and **portfolio totals** consumed by the
-Dashboard, Portfolio, and Transactions views. No UI of its own, no stored
+Home, Performance, Portfolio, asset and Activity screens. No UI of its own, no stored
 results — everything is derived on demand.
 
 The headline number is **money-weighted**, not a sum of trade gains. See
@@ -298,7 +298,7 @@ any cash added or removed along the way.
 - **Time-weighted return series** for a window: a rebased-to-0% cumulative
   percent at each snapshot, the end value, and an "approximate" flag (set when a
   flow fell inside a multi-day period). Built from the snapshot history + the
-  transaction flows; consumed by the Dashboard's vs-market view (Component 7).
+  transaction flows; consumed by the Performance page (Component 10).
 
 ## Acceptance
 

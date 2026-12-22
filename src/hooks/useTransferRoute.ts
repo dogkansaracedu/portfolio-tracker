@@ -2,11 +2,8 @@ import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { TRANSACTION_TYPES } from "@/lib/constants/transaction-types"
-import {
-  deriveTransactionDisplay,
-  isTransferPair,
-  type TransactionRowProps,
-} from "@/components/transactions/transactionRowModel"
+import type { TransactionWithDetails } from "@/lib/queries/transactions"
+import { isTransferPair } from "@/components/transactions/transactionRowModel"
 
 /** Source → destination platform ids of a row that renders as a transfer. */
 export interface TransferRouteIds {
@@ -15,10 +12,7 @@ export interface TransferRouteIds {
 }
 
 /**
- * The display model both layouts render from: whether this row is a folded
- * transfer pair, the figures derived for it, and its platform readout. The
- * rates come from the shared transaction store, so neither layout fetches its
- * own.
+ * Whether a row is a move between two platforms, and which.
  *
  * Owner views: a transfer whose other leg sits on another owner's platform
  * still shows that leg, labelled with its owner ("Exchange X · B"). The
@@ -26,19 +20,16 @@ export interface TransferRouteIds {
  * (its outgoing parent is out of scope) gets the same source → destination
  * route, looked up in the full history.
  */
-export function useTransactionRowDisplay({
-  transaction,
-  linkedChild,
-  currency,
-  realized,
-}: TransactionRowProps) {
-  const { rates, transactions: allTransactions } = useTransactionData()
+export function useTransferRoute(
+  transaction: TransactionWithDetails,
+  linkedChild: TransactionWithDetails | null,
+) {
+  const { transactions: allTransactions } = useTransactionData()
   const { isHane, platformIds } = useOwnerScope()
-  const { labelById, platformById } = usePlatformLabels()
-  const transferPair = isTransferPair(transaction, linkedChild ?? null)
+  const { labelById } = usePlatformLabels()
 
   let route: TransferRouteIds | null = null
-  if (transferPair && linkedChild) {
+  if (linkedChild && isTransferPair(transaction, linkedChild)) {
     route = {
       sourcePlatformId: transaction.platform_id,
       destinationPlatformId: linkedChild.platform_id,
@@ -56,18 +47,5 @@ export function useTransactionRowDisplay({
       }
     }
   }
-
-  return {
-    transferPair,
-    route,
-    labelById,
-    platformById,
-    display: deriveTransactionDisplay(
-      transaction,
-      currency,
-      realized ?? null,
-      rates,
-      { transferPair },
-    ),
-  }
+  return { route, labelById }
 }

@@ -67,16 +67,6 @@ export const FOREIGN_INCOME_PER_PERSON_HINT = "Threshold and comparisons are per
 export const FOREIGN_INCOME_OWNER_COPY = {
   cardTitle: (year: number, ownerName: string | null) =>
     ownerName ? `Foreign income · ${year} · ${ownerName}` : `Foreign income · ${year}`,
-  crossedToastTitle: (threshold: string, ownerName: string | null) =>
-    ownerName
-      ? `${ownerName}: foreign income over ${threshold}`
-      : `Foreign income over ${threshold}`,
-  crossedToastBody: (year: number, ownerName: string | null) =>
-    ownerName
-      ? `${ownerName}'s ${year} foreign dividends + interest crossed the declaration threshold. Review whether it needs to be included in their filing.`
-      : `Your ${year} foreign dividends + interest crossed the declaration threshold. Review whether it needs to be included in your filing.`,
-  alsoCrossed: (names: readonly string[]) =>
-    `Also over the threshold: ${names.join(", ")}.`,
   appTotal: (year: number, ownerName: string | null) =>
     ownerName ? `App total · ${year} · ${ownerName}` : `App total · ${year}`,
   appTotalRow: (ownerName: string | null) =>

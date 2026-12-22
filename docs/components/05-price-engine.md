@@ -116,7 +116,7 @@ is a single shared price store, this latest price is what the daily
 [Snapshot](GLOSSARY.md#snapshot) records too — a snapshot taken while a foreign
 market is still in an extended session reflects that session's price, by design.
 
-**Single shared price store.** Every consumer (header, portfolio, dashboard, the
+**Single shared price store.** Every consumer (Home, Portfolio, the
 snapshot writer) reads from **one** app-wide price store. A manual refresh
 propagates to all of them at once; the presence/refresh loop runs **once per app
 session**, not once per consumer.
@@ -148,7 +148,7 @@ asset (quantity > 0) with its price, price change and value, largest first. The
 widget signs in with the user's own login and sees only that user's data.
 
 - *Total value* is the latest [Snapshot](GLOSSARY.md#snapshot) total (the newer
-  of the hourly and the daily one) — the same number the dashboard shows — with
+  of the hourly and the daily one) — the same number Home shows — with
   the time it was taken.
 - *Today's change* is the [today's price change](GLOSSARY.md#todays-price-change)
   against the most recent snapshot before today: price moves only, deposits and

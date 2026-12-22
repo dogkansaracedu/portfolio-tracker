@@ -59,16 +59,17 @@ make clean           # stop Supabase + remove dist/
 
 ```
 src/
-  components/        # UI components (dashboard, portfolio, transactions, …)
+  components/        # UI components (transactions, assets, retirement, budget, …)
   contexts/          # AuthContext, DisplayContext, TransactionContext
-  hooks/             # useDashboard, usePnL, useHoldings, useDashboardHero, …
+  hooks/             # usePnL, useHoldings, useDashboardHero, usePortfolio, …
   lib/
     config.ts        # BigNumber config + helpers (bn, BN_ZERO, …)
     pnl/             # FIFO cost basis engine
     queries/         # Supabase query wrappers (one file per table)
     performance.ts   # Time-series & range delta logic
     balance.ts       # Holding balance recalculation
-  pages/             # DashboardPage, PortfolioPage, …
+  next/              # App frame and the main screens (home, portfolio, asset, activity, performance, add)
+  pages/             # Other pages: watchlist, retirement, budget, settings, …
   types/             # database.ts hand-written DB types
 
 supabase/

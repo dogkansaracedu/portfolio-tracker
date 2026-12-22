@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { formatNative, formatPrice, formatReturn, formatShare } from "./format"
 
-describe("new look number style", () => {
+describe("number style", () => {
   it("drops cents from 100 up and keeps them below", () => {
     expect(formatNative(1234.56, "USD")).toBe("$1,235")
     expect(formatNative(1234.56, "TRY")).toBe("₺1.235")

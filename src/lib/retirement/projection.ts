@@ -32,7 +32,7 @@ const BN_ONE = new BigNumber(1)
  *
  * A fractional exponent is outside BigNumber's reach (`exponentiatedBy` takes
  * integers only), so this is a deliberate plain-number boundary, the same
- * tradeoff `solveXirr` and `computeCAGR` make.
+ * tradeoff `solveXirr` makes.
  */
 export function monthlyRateFromAnnualPct(annualRatePct: number): BigNumber {
   return compoundFactor(annualRatePct, 1 / MONTHS_PER_YEAR).minus(BN_ONE)

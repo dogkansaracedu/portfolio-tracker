@@ -1,4 +1,4 @@
-// sources: d9970ba37b57adf30cd385f09b71fe2ddd7326198b2d2632ac17ada2a36ad8ed
+// sources: b9f50956e85c1afedcfe932d62abfbade9ab3e37df649d4b20b562c86c67ceb0
 // npm:bignumber.js/10.0.2/dist/bignumber.mjs
 var BigNumber = clone();
 var isNumeric = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
@@ -2348,13 +2348,6 @@ var SUBTRACT_TYPES = /* @__PURE__ */ new Set([
   TRANSACTION_TYPES.TAX,
   TRANSACTION_TYPES.CASH_DEBIT
 ]);
-var POSITIVE_TYPES = [
-  TRANSACTION_TYPES.BUY,
-  TRANSACTION_TYPES.TRANSFER_IN,
-  TRANSACTION_TYPES.DIVIDEND,
-  TRANSACTION_TYPES.INTEREST,
-  TRANSACTION_TYPES.CASH_CREDIT
-];
 var BALANCE_LIMITED_TYPES = /* @__PURE__ */ new Set([
   TRANSACTION_TYPES.SELL,
   TRANSACTION_TYPES.TRANSFER_OUT,

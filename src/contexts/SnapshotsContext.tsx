@@ -18,9 +18,8 @@ import {
   createSnapshot,
   buildSnapshotInsert,
   persistSnapshot,
-  deleteSnapshot,
 } from "@/lib/queries/snapshots"
-import type { Snapshot, IntradaySnapshot, PriceCache, ExchangeRate } from "@/types/database"
+import type { Snapshot, IntradaySnapshot } from "@/types/database"
 
 /**
  * Debounce windows for the auto-snapshot effect.
@@ -53,11 +52,6 @@ interface SnapshotsContextValue {
   intradaySnapshots: IntradaySnapshot[]
   loading: boolean
   error: string | null
-  takeSnapshot: (
-    prices: Record<string, PriceCache>,
-    latestRates: ExchangeRate | null,
-  ) => Promise<Snapshot>
-  removeSnapshot: (id: string) => Promise<void>
   refetch: () => Promise<void>
 }
 
@@ -73,9 +67,9 @@ export function SnapshotsProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // `loading` gates full-page skeletons in consumers (e.g. DashboardPage), so
+  // `loading` gates full-page skeletons in consumers (e.g. Home), so
   // only the FIRST load per user may flip it on. Every later `load()` — the
-  // live-trailing rewrite of today's snapshot, takeSnapshot, removeSnapshot —
+  // live-trailing rewrite of today's snapshot —
   // refreshes silently behind the data already on screen; re-entering the
   // loading state there blanked the whole dashboard on tab refocus whenever
   // a price refresh had moved today's total.
@@ -110,27 +104,6 @@ export function SnapshotsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     load()
   }, [load])
-
-  const takeSnapshot = useCallback(
-    async (
-      pricesArg: Record<string, PriceCache>,
-      latestRates: ExchangeRate | null,
-    ) => {
-      if (!user) throw new Error("Not authenticated")
-      const snapshot = await createSnapshot(user.id, pricesArg, latestRates)
-      await load()
-      return snapshot
-    },
-    [user, load],
-  )
-
-  const removeSnapshot = useCallback(
-    async (id: string) => {
-      await deleteSnapshot(id)
-      await load()
-    },
-    [load],
-  )
 
   // ── Auto-refresh today's snapshot ──────────────────────────────────
   //
@@ -249,8 +222,6 @@ export function SnapshotsProvider({ children }: { children: ReactNode }) {
         intradaySnapshots,
         loading,
         error,
-        takeSnapshot,
-        removeSnapshot,
         refetch: load,
       }}
     >

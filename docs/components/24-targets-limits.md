@@ -10,7 +10,7 @@ where the portfolio stands against them. It never trades, blocks or advises.
 
 ## Depends on
 
-- **Platform & Asset Management** (Component 3), **Owners** (22), **New look** (23).
+- **Platform & Asset Management** (Component 3), **Owners** (22), **Interface** (23).
 
 ## Concepts used
 
@@ -49,7 +49,7 @@ where the portfolio stands against them. It never trades, blocks or advises.
 - Add shows one line when a trade passes a limit or adds to a passed one ("Exchange X
   31%, limit 25%"): the furthest over, if several. Anything that blocks saving is shown
   instead. A swap inside one institution does not count against that institution. The
-  trade can still be saved. The classic form has no such line.
+  trade can still be saved. The full form has no such line.
 
 ## Edge cases
 

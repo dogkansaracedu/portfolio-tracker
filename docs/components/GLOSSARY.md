@@ -61,8 +61,8 @@ of a platform than it held — typically a trade's cash leg booked on a currency
 that platform doesn't hold. It is a data problem, not a position: the live P&L
 reads a negative cash balance as borrowed cash, while [snapshots](#snapshot) skip
 any balance at or below zero, so the two disagree until the transaction is fixed.
-The app warns about it — before a save that would cause one, and on the
-dashboard while one exists — and the warning never refuses a save (opening
+The app warns about it — before a save that would cause one, and on
+Home while one exists — and the warning never refuses a save (opening
 balances and reconciliation sometimes pass through one).
 
 ### Transaction
@@ -83,8 +83,8 @@ asset — asset-native; defaulted and editable, never a free picker**), `total_c
 
 ### Snapshot
 A frozen point-in-time aggregation of the whole portfolio — **the authoritative
-source for every dashboard/portfolio number; the UI reads snapshots rather than
-re-deriving from holdings × prices.** Fields: `snapshot_date`, `total_usd`,
+source of prices and history behind every portfolio number.** A current value is the
+[snapshot price × the live quantity](#snapshot-price-and-live-quantity). Fields: `snapshot_date`, `total_usd`,
 `total_try`, and `breakdown`:
 - `rates` — the FX used (`usd_try`, `eur_try`, `gold_gram_try`).
 - `by_category`, `by_platform`, `by_tag` — `{ usd, try, pct }` per group
@@ -188,10 +188,8 @@ the way to the screen. The exception is a **per-unit price**, which is
 asset-native by definition and shows its USD equivalent alongside.
 
 ### Net invested capital
-**"Net invested" is the one user-facing name for this figure** — the dashboard
-hero's Value and Performance subtitles, its dashed reference series and that
-series' tooltip row all use it. Never "Cost basis" (a different term, below) and
-never a bare "Invested".
+**"Net invested" is the one name for this figure.** Never "Cost basis" (a different term,
+below) and never a bare "Invested".
 
 The **net USD actually deployed** into a position or the portfolio. Deposits and the
 cash legs of trades net out — a sell and its paired `cash_credit` cancel — so this
@@ -240,13 +238,14 @@ the per-period returns that [TWR](#time-weighted-return-formula) chains. Over a
 **window**, the window's starting value counts as an
 opening inflow and the ending value as the terminal amount, and the result is
 shown **cumulative for that window** (rebased to 0% at the window start); over
-the whole history it is shown **annualized** ("%/yr"), only once the history
-spans at least a year (shorter spans annualize into noise). Unlike
+the whole history it is cumulative too, and an asset's page adds the **annualized**
+rate ("%/yr") once its history spans at least a year (shorter spans annualize into
+noise). Unlike
 [TWR](#time-weighted-return-twr) it needs no intermediate valuations — only
 endpoint values and dated flows — so a windowed MWR is exact even over
 weekly-sampled history. Contrast: TWR answers "how good is the strategy, per
 dollar"; MWR answers "what did *my* dollars earn" — and its lifetime cumulative
-form is the app's [Total P&L %](#total-pl-1).
+form is the app's [Total P&L %](#total-pl-).
 See the [formula](#money-weighted-return-xirr-formula).
 
 ### What-if index (same-flows benchmark)
@@ -267,26 +266,26 @@ Buys stack as **lots**; a sell consumes the **oldest lots first** (FIFO) and boo
 realized P&L per consumed lot. **Cost basis** = the USD cost of the remaining lots.
 Transfers move cost basis across platforms without booking P&L.
 
-**"Cost basis" is reserved for this FIFO figure** — the Asset Detail history
-chart's Cost basis line and the transfer form's carried cost. Position cost
-cells show [paid cost](#paid-cost) instead. The dashboard hero's reference series is
-[net invested](#net-invested-capital), which is a different quantity and is
-never called cost basis.
+**"Cost basis" is reserved for this FIFO figure**: the Cost basis line of the chart under an
+asset's Details and the transfer form's carried cost. Average cost shows
+[paid cost](#paid-cost) instead, and [net invested](#net-invested-capital) is a different
+quantity.
 
 ### Zero is neutral
 The gain/loss palette is for figures that **moved**. A figure that is flat — a
 cash row that did not move today, a period with no starting base to measure
 against, a $0.00 volume — renders in the neutral (muted) tone, never green.
 Green on a zero reads as a gain that did not happen. Direction on a signed
-figure is carried by its ASCII minus and its colour, without a leading "+". The
-[new look](23-new-look.md) writes gains with "+" and losses with "−".
+figure is carried by its colour and its sign: gains have "+", losses "−"
+([Component 23](23-new-look.md#how-figures-are-written)). Pages with a layout of their own
+write no "+".
 
 ### Realized and unrealized
 **Realized** = P&L locked in by sells (FIFO). **Unrealized** = current value −
 cost basis of holdings still held. Both are **sub-views** of the money-weighted
 total (`unrealized = total − realized`). On screen they are labeled **Unrealized**
 and **Realized**, with no "P&L" suffix, so the pair fits a column header.
-Unrealized is a portfolio-level sub-view (the Portfolio summary bar's split);
+Unrealized is a portfolio-level sub-view (Performance's split of Total P&L);
 a single position's row shows its [gain](#gain) instead.
 
 ### In-kind income lot
@@ -311,18 +310,15 @@ figure: no engine total reads it.
 ### Paid cost
 An amount: `paid cost = cost basis − held income` — what the owner actually
 paid for the units held, with income received in kind counted at zero cost.
-The cost cells of a position (the Portfolio table's **Bought** per unit, Asset
-Detail's average cost per unit and per-platform **Paid cost**) show this
-figure, so quantity × cost, value and gain reconcile by eye. Not the same as
-[cost basis](#fifo-lots-and-cost-basis), which the engine and the history
-chart keep.
+A position's average cost (the Portfolio table's and the asset page's **Avg cost**) is
+this figure per unit, so quantity × cost, value and gain reconcile by eye. Not the same as
+[cost basis](#fifo-lots-and-cost-basis), which the engine keeps.
 
 ### Gain
 An amount: a position's `gain = current value − paid cost`
 (= [unrealized](#realized-and-unrealized) + [held income](#held-income)). The
 figure a holding row presents as the position's result — Portfolio rows (by
-asset and by platform) and their group subtotals, the Dashboard's largest
-gain/loss card, Asset Detail's position stat and per-platform table. Interest
+asset and by platform) and their totals, and the asset page with its places. Interest
 paid into a holding therefore shows on its row: USD cash earning 3% net a year
 reads about +3% for the year; TRY cash shows its FX loss net of the interest it
 earned. UI label **Gain**. Its rate is the
@@ -408,8 +404,7 @@ boundary (a symbol first priced today shows none).
 
 ### Total value
 The portfolio's current market value — every holding at its latest price.
-**"Total Value" is the one user-facing name**: the dashboard hero's headline and
-the Portfolio summary bar.
+Home's headline.
 
 ### Allocation
 An asset's (or group's) **current value ÷ total portfolio value**, as a percent.
@@ -448,7 +443,7 @@ per-user.
 ### Snapshot price and live quantity
 Displayed value = **live [Holding](#holding) balance × the latest snapshot's
 per-unit `price_usd`**. Quantities reflect fresh transactions immediately; prices
-stay consistent with the dashboard's snapshot-sourced totals. The most recent
+stay the same on every screen. The most recent
 snapshot **before today** (home-local day) supplies the frozen `value_usd` (not
 price × live balance) used as the baseline for [daily return](#daily-return).
 
@@ -692,7 +687,7 @@ from its end date alone and never stored: **flexible** (no end date), **active**
 (ends further out than the warning horizon), **ends soon** (ends within the same
 7-day horizon a campaign [deadline](#campaign) uses — today and the boundary day
 both count), and **expired** (the end date has passed). "Ends soon" and
-"expired" are the two states that warn on the dashboard.
+"expired" are the two states that warn on Home.
 
 ### Vehicle
 A car the owner keeps but does **not** hold as an investment. It records what it
@@ -856,14 +851,14 @@ item, which never warns).
 **Not recorded** outranks OK, because a floor that has already passed is worth
 looking at — but it is not a warning: it never enters the
 [next-service](#service-visit) bundle, which offers it as something to ask the
-mechanic about instead, and it never reaches the dashboard. Asserting "overdue" from a placeholder anchor would
+mechanic about instead. Asserting "overdue" from a placeholder anchor would
 contradict the same rule that makes every unknown money figure render as
 unknown.
 
 The threshold is a *proportion* of the interval rather than a fixed distance or
 number of days, so one rule behaves correctly at every scale: a 10,000 km item
 warns 1,000 km out, a 100,000 km item 10,000 km out. "Overdue" and "due soon"
-are the two states that warn on the dashboard. Display order everywhere:
+are the two states that warn, on the vehicle page. Display order everywhere:
 overdue first, then due-soon, then by interval used descending, dormant last.
 
 The ladder is distance-and-time like the figure under it: whether it is this
@@ -938,24 +933,20 @@ Total P&L (USD) = current value − net invested capital
 ```
 Money-weighted, USD-anchored. `realized` and `unrealized` are sub-views; fiat
 carries its FX gain as unrealized. **"Total P&L" is the one user-facing name for
-this amount** — the dashboard hero, the Portfolio summary bar and Asset Detail —
-never "Total return".
+this amount**, never "Total return".
 → [P&L Methodology](../pnl-methodology.md).
 
 ### Total P&L %
 The lifetime **cumulative [money-weighted return](#money-weighted-return-xirr-formula)**:
 solve the XIRR of every external flow (at its real date, opening value 0)
 against the live value today, then de-annualize over the book's own span —
-`(1+r)^years − 1`. The same lens as the per-asset return %. Shown on the
-Portfolio summary bar and the Performance page's All-Time Return; the dashboard
-hero shows the Total P&L dollar alone. **The label is `MWR` everywhere** —
-Portfolio summary bar, Asset Detail's Total P&L, and the hero's lifetime chip
-(which appends `/yr`, the only place the annualised reading is shown). Its
-explainer is reachable by hover **and** tap. "XIRR" is the method's name in this
-glossary and in code, not a UI label. "—"/absent when
-the solver has no answer. (The former peak-net-invested ratio was removed
-2026-08-28 along with all peak calculations; a current-net-invested ratio is
-equally banned — it shrinks on withdrawal and explodes near zero.)
+`(1+r)^years − 1`. The same lens as the per-asset Total P&L %. Shown on Home for the All
+range and as Performance's lifetime MWR. **The label is `MWR` everywhere**; the annualised
+reading, on an asset's page, appends `/yr`. "XIRR" is the method's name in this glossary and
+in code, not a UI label. Absent when the solver has no answer. (The former
+peak-net-invested ratio was removed 2026-08-28 along with all peak calculations; a
+current-net-invested ratio is equally banned: it shrinks on withdrawal and explodes near
+zero.)
 
 ### Daily return formula
 ```
@@ -1018,9 +1009,9 @@ V_start · (1+r)^(Y) + Σ C_i · (1+r)^(Y − y_i) = V_end        (windowed)
 where `C_i` is each external flow (positive = into the portfolio), `y_i` its
 time in years from the window start, and `Y` the window's span in years.
 Windowed display is **cumulative**: `(1+r)^Y − 1`, rebased to 0% at the window
-start. Lifetime display is the annualized `r` itself, shown only when the
-history spans ≥ 1 year. Solved numerically on a bracketed interval; **no
-solution / degenerate inputs render as "—"** (never a fabricated number). Flows
+start, and so is the lifetime one. The annualized `r` itself is shown only on an asset's
+page, when its history spans ≥ 1 year. Solved numerically on a bracketed interval; **no
+solution / degenerate inputs render no figure** (never a fabricated number). Flows
 use the same external-flow definition as TWR — internal asset↔cash swaps are
 not flows.
 

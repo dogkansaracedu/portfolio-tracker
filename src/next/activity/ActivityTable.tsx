@@ -1,6 +1,8 @@
 import { memo } from "react"
 import { AssetIcon } from "@/components/common/AssetIcon"
 import { homeDayIso } from "@/lib/config"
+import { REALIZED_LABEL } from "@/lib/constants/returns"
+import type { RealizedPnLEntry } from "@/lib/pnl/types"
 import type { TransactionWithDetails } from "@/lib/queries/transactions"
 import { dayLabel } from "@/next/activity/activityModel"
 import { useActivityDays } from "@/next/activity/useActivityDays"
@@ -10,7 +12,7 @@ import { cn } from "@/lib/utils"
 
 /** The laptop's activity: a day's date stands once, beside its first row. */
 export function ActivityTable({ rows }: { rows: TransactionWithDetails[] }) {
-  const { days, childOf, endRef } = useActivityDays(rows)
+  const { days, childOf, realizedOf, endRef } = useActivityDays(rows)
   const today = homeDayIso()
   return (
     <div className="px-2 pb-7">
@@ -23,6 +25,7 @@ export function ActivityTable({ rows }: { rows: TransactionWithDetails[] }) {
             <Th>Quantity</Th>
             <Th className="hidden xl:table-cell">Price</Th>
             <Th>Total</Th>
+            <Th className="hidden xl:table-cell">{REALIZED_LABEL}</Th>
             {/* Wide enough for a transfer, so the columns stay put as pages load. */}
             <Th className="min-w-56 pl-10 text-left xl:min-w-64">Place</Th>
           </tr>
@@ -34,6 +37,7 @@ export function ActivityTable({ rows }: { rows: TransactionWithDetails[] }) {
                 key={tx.id}
                 tx={tx}
                 child={childOf.get(tx.id) ?? null}
+                realized={realizedOf.get(tx.id)}
                 date={dayLabel(day, today)}
                 first={i === 0}
               />
@@ -47,13 +51,15 @@ export function ActivityTable({ rows }: { rows: TransactionWithDetails[] }) {
 }
 
 /** Memoized: the next page must not draw the rows above it again. */
-const ActivityTableRow = memo(function ActivityTableRow({ tx, child, date, first }: {
+const ActivityTableRow = memo(function ActivityTableRow({ tx, child, realized, date, first }: {
   tx: TransactionWithDetails
   child: TransactionWithDetails | null
+  realized: RealizedPnLEntry | undefined
   date: string
   first: boolean
 }) {
-  const { ticker, type, place, plainCash, quantity, price, total, edit } = useActivityRow(tx, child)
+  const { ticker, type, place, plainCash, quantity, price, total, sale, edit } =
+    useActivityRow(tx, child, realized)
   return (
     <tr
       onClick={edit}
@@ -74,6 +80,7 @@ const ActivityTableRow = memo(function ActivityTableRow({ tx, child, date, first
       <Td>{!plainCash && quantity}</Td>
       <Td className="hidden text-(--nx-mut) xl:table-cell">{!plainCash && price}</Td>
       <Td className="font-semibold">{total}</Td>
+      <Td className={cn("hidden xl:table-cell", sale?.tone)}>{sale?.text}</Td>
       <Td className="pl-10 text-left text-(--nx-mut)">{place}</Td>
     </tr>
   )

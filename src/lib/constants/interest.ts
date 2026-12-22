@@ -90,13 +90,6 @@ export const INTEREST_ROUTE = {
   campaigns: "/campaigns",
 } as const
 
-/** Session-scoped dismissal flag for the dashboard banners (sessionStorage:
- *  survives navigation, dies with the tab — a nudge, not a task list). */
-export const INTEREST_ALERT_DISMISS_KEY = "interest-alerts-dismissed"
-
-/** How many positions a banner names before it summarizes the rest. */
-export const INTEREST_ALERT_NAMED_LIMIT = 3
-
 // ─── Form options ───────────────────────────────────────────────────
 
 export const INTEREST_APR_KIND_OPTIONS: ReadonlyArray<{
@@ -118,13 +111,6 @@ export const INTEREST_COPY = {
     ends_soon: "Ends soon",
     expired: "Expired",
   } as Record<InterestStatus, string>,
-
-  // Portfolio row badge
-  badgeAriaPrefix: "Earning",
-  badgeNoRate: "Earning",
-  badgeTooltipMorePrefix: "+",
-  badgeTooltipMoreSuffix: " more",
-  badgeViewLink: "View",
 
   // Asset detail section
   sectionTitle: "Earning",
@@ -153,7 +139,6 @@ export const INTEREST_COPY = {
   noRate: "No recorded rate",
   estimatePrefix: "≈ ",
   estimateYearSuffix: "/yr",
-  estimateTermPrefix: "≈ ",
   estimateTermSuffix: " over the term",
   estimateSoFarSuffix: " so far",
   campaignLinkPrefix: "The latest campaign research has live offers for",
@@ -165,27 +150,12 @@ export const INTEREST_COPY = {
   track: "Track",
   trackAria: "Track this campaign as an interest position",
 
-  // Dashboard banners
-  alertExpiredTitle: "Positions that have ended",
-  alertExpiredGuidance:
-    "The recorded term has ended. Check whether it renewed or the funds are now idle.",
-  alertEndsSoonTitle: "Positions ending soon",
-  alertEndsSoonGuidance:
-    "Decide whether to renew or move the funds before the recorded term ends.",
-  alertAndMorePrefix: "and ",
-  alertAndMoreSuffix: " more",
-  alertDismiss: "Dismiss interest alerts",
-  alertCommittedPrefix: "Committed",
-  alertReviewAction: "Review position",
-  expiredPhrasePrefix: "expired ",
+  // How long a term has left
   expiredPhraseSuffix: " ago",
-  endsPhrasePrefix: "ends in ",
   endsTodayPhrase: "ends today",
   daysLeftSuffix: " left",
   dayUnit: "day",
   daysUnit: "days",
-  alertSentencePrefix: "Your ",
-  alertSentenceMiddle: " position on ",
 
   // Dialog
   dialogAddTitle: "Add interest position",
