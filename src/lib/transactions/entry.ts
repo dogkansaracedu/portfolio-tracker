@@ -226,15 +226,12 @@ export function exceedsBalance(
   return BALANCE_LIMITED_TYPES.has(type) && bn(amount).gt(balance)
 }
 
-/** Which holdings saving this entry would push below zero: the row itself and
- *  its cash leg, built by the same rule the save uses. `replaced` = on an edit,
- *  the reversed effect of the legs it replaces. */
-export function projectEntryNegatives(
+/** What saving this entry does to balances: the row itself and its cash leg,
+ *  built by the same rule the save uses. */
+export function entryChanges(
   input: Omit<EntryInput, "date">,
-  holdings: HoldingBalance[],
   assets: SettlementAsset[],
-  replaced: BalanceChange[] = [],
-): ProjectedNegative[] {
+): BalanceChange[] {
   const { type, assetId, platformId, priceCurrency, fee, fundingSource } = input
   const amount = bn(input.amount)
   if (!assetId || !platformId || !amount.gt(0)) return []
@@ -271,5 +268,19 @@ export function projectEntryNegatives(
       delta: balanceEffect(leg.type, leg.amount),
     })
   }
-  return projectNegativeBalances(holdings, [...changes, ...replaced])
+  return changes
+}
+
+/** Which holdings saving this entry would push below zero. `replaced` = on an
+ *  edit, the reversed effect of the legs it replaces. */
+export function projectEntryNegatives(
+  input: Omit<EntryInput, "date">,
+  holdings: HoldingBalance[],
+  assets: SettlementAsset[],
+  replaced: BalanceChange[] = [],
+): ProjectedNegative[] {
+  const changes = entryChanges(input, assets)
+  return changes.length === 0
+    ? []
+    : projectNegativeBalances(holdings, [...changes, ...replaced])
 }

@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.42.0] — 2026-12-22
+- **Your own targets and limits:** Settings → Rules takes a target per asset class and
+  the most one institution, issuer or country may hold.
+- **Home shows them:** a tick on each bar under Class and Place, amber once a limit is
+  passed. One institution's accounts are added up across owners.
+- **Add warns before a trade breaks a limit;** it can still be saved.
+
 ## [0.41.0] — 2026-12-22
 - **The new look on a laptop:** side menu, sortable tables, two-column Home and asset
   pages, Performance and the Glossary. "Classic look" at the foot of the menu goes back.

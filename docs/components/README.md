@@ -48,6 +48,7 @@ Build in order — each builds on the previous.
 | 21 | Claude connector (MCP) | [spec](21-claude-connector.md) | Done |
 | 22 | Owners (household views) | [spec](22-owners.md) | In progress — data model, scoping and derived history built; selector and page wiring pending |
 | 23 | New look | [spec](23-new-look.md) | Done |
+| 24 | Targets and limits | [spec](24-targets-limits.md) | Done |
 
 ## Dependency graph
 

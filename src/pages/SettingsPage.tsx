@@ -4,10 +4,12 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlatformList } from "@/components/platforms/PlatformList";
 import { LookSetting } from "@/components/settings/LookSetting";
 import { OwnersCard } from "@/components/settings/OwnersCard";
+import { RulesCard } from "@/components/settings/RulesCard";
 import { SnapshotBackfillCard } from "@/components/settings/SnapshotBackfillCard";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { BULK_ADD_ROUTE, SETTINGS_COPY } from "@/lib/constants/app";
 import { ADMIN_COPY, ADMIN_ROUTE } from "@/lib/constants/admin";
+import { RULES_COPY } from "@/lib/constants/rules";
 
 const POINTER_LINK_CLASS = "underline-offset-4 hover:text-foreground hover:underline";
 
@@ -18,18 +20,23 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <PageHeading
         title="Settings"
-        subtitle="Manage your owners, platforms and snapshots."
+        subtitle="Manage your owners, platforms, rules and snapshots."
       />
 
       <Tabs defaultValue="platforms">
         <TabsList>
           <TabsTrigger value="platforms">Platforms</TabsTrigger>
+          <TabsTrigger value="rules">{RULES_COPY.tab}</TabsTrigger>
           <TabsTrigger value="snapshots">Snapshots</TabsTrigger>
         </TabsList>
 
         <TabsContent value="platforms" className="space-y-6">
           <OwnersCard />
           <PlatformList />
+        </TabsContent>
+
+        <TabsContent value="rules">
+          <RulesCard />
         </TabsContent>
 
         <TabsContent value="snapshots">

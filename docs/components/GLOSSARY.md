@@ -20,6 +20,8 @@ an asset at all.
 Platforms are per-user. A platform may belong to an [Owner](#owner) and carry a
 `display_name` — the plain institution name shown in an [owner view](#owner-view);
 `name` stays the unique key; a label never replaces it where a key is expected.
+Optional `kind` (bank or major broker, local broker or fintech, crypto exchange, home)
+and `country` say which [limits](#portfolio-rule) apply to it.
 
 ### Owner
 A person whose money lives inside one login's data (a household). Fields: `name`
@@ -43,7 +45,8 @@ for Turkish funds, `manual` for hand-entered prices), `price_id` (the identifier
 logo override), `is_currency` (true for fiat/cash — these carry
 [Fiat FX P&L](#fiat-fx-pl), not FIFO P&L), `is_active`, `tracks_index`
 (optional, US stocks only: the index an ETF tracks — S&P 500 or Nasdaq-100 —
-so [stock exposure](#stock-exposure) can look through it).
+so [stock exposure](#stock-exposure) can look through it), `issuer` (optional: who
+must stay solvent for it to keep its value — a token or fund issuer, an ETF provider).
 
 ### Holding
 The balance of one [Asset](#asset) on one [Platform](#platform), in the asset's
@@ -423,6 +426,17 @@ share(S)    = exposure(S) ÷ total value × 100
 ```
 Direct = the stock held as itself; "via ETFs" = the sum term. The ETFs are not
 rows of their own unless their index has no [member list](#index-constituent).
+
+### Portfolio rule
+A target or a limit the user sets for the household, in whole percent of
+[total value](#total-value) ([Component 24](24-targets-limits.md)). A **target** is
+the wanted share of an asset class; a **limit** is the most one institution, issuer
+or country may hold.
+
+### Exposure
+What would be hit if one institution, issuer or country failed or froze: the full
+value of every holding that depends on it ÷ total value. One holding counts in full
+toward each thing it depends on, so exposures do not add up to 100%.
 
 ### Admin
 The single account that curates the global [Asset](#asset) catalog. Only the

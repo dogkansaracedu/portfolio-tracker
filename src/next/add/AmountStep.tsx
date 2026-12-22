@@ -48,6 +48,7 @@ import {
   showTyped,
 } from "@/next/add/typed"
 import { KEEPS_GESTURES } from "@/next/add/useDragToClose"
+import { useLimitWarning } from "@/next/add/useLimitWarning"
 import { useSaveTrade } from "@/next/add/useSaveTrade"
 import { walkButtons } from "@/next/add/walkButtons"
 import { Row } from "@/next/components/Row"
@@ -82,14 +83,12 @@ type FundingChoice = { assetId: string } | typeof EXTERNAL | null
 
 interface Props {
   pick: Pick
-  /** One line under the amount; whatever blocks the save goes first. */
-  warning?: string
   onBack: () => void
   onBusy: (busy: boolean) => void
   onSaved: () => void
 }
 
-export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
+export function AmountStep({ pick, onBack, onBusy, onSaved }: Props) {
   const { asset } = pick
   const { assets } = useAssets()
   const { holdings } = useHoldings()
@@ -182,6 +181,8 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
     proceedsAssetId: hasProceedsChoice ? proceedsAssetId : null,
   }
 
+  const limitWarning = useLimitWarning(entry)
+
   // ── The one line under the amount ──────────────────────────────────
   const tooMuch = placeId !== "" && exceedsBalance(side, quantity, held)
   const blocked = tooMuch || shortfall
@@ -194,7 +195,7 @@ export function AmountStep({ pick, warning, onBack, onBusy, onSaved }: Props) {
         ? `Not enough ${funding ? tickerOf(funding.assetId) : currency}`
         : negative
           ? `${NEGATIVE_BALANCE_LABEL}: ${holdingName(labelById(negative.platformId), tickerOf(negative.assetId))}`
-          : warning
+          : limitWarning
 
   // ── Typing ─────────────────────────────────────────────────────────
   const figure = {

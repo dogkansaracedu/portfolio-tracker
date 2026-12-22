@@ -34,6 +34,7 @@ import {
   type IndexCode,
 } from "@/lib/constants/indexes";
 import { EXPOSURE_COPY } from "@/lib/constants/exposure";
+import { ISSUER_MAX_LENGTH, RULES_COPY } from "@/lib/constants/rules";
 
 /** Select value standing for "tracks no index" (Select values can't be null). */
 const NO_INDEX = "none";
@@ -67,6 +68,7 @@ interface AssetFormProps {
     is_active: boolean;
     at_source_tax_rate: number | null;
     tracks_index: IndexCode | null;
+    issuer: string | null;
   }) => Promise<void>;
 }
 
@@ -93,6 +95,7 @@ export function AssetForm({
   const [tracksIndex, setTracksIndex] = useState<IndexCode | null>(
     asset?.tracks_index ?? null,
   );
+  const [issuer, setIssuer] = useState(asset?.issuer ?? "");
   // Whether the user has hand-edited Price ID. While false, Price ID
   // auto-derives from the ticker (see handlers below); once true we leave
   // their value alone.
@@ -122,6 +125,7 @@ export function AssetForm({
         asset?.at_source_tax_rate != null ? String(asset.at_source_tax_rate) : "",
       );
       setTracksIndex(asset?.tracks_index ?? null);
+      setIssuer(asset?.issuer ?? "");
       // A stored price_id that already matches what we'd auto-derive stays
       // "clean" so it keeps syncing as the ticker changes; anything else
       // (custom symbol, crypto BTC-USD, etc.) is treated as a manual override.
@@ -201,6 +205,7 @@ export function AssetForm({
         at_source_tax_rate:
           atSourceTaxRate.trim() === "" ? null : Number(atSourceTaxRate),
         tracks_index: category === "stock_us" ? tracksIndex : null,
+        issuer: category === "fiat" ? null : issuer.trim() || null,
       });
       onOpenChange(false);
     } catch (err) {
@@ -366,6 +371,20 @@ export function AssetForm({
                 <p className="text-xs text-muted-foreground">
                   {EXPOSURE_COPY.trackingIndexHint}
                 </p>
+              </div>
+            )}
+
+            {category !== "fiat" && (
+              <div className="grid gap-2">
+                <Label htmlFor="asset-issuer">{RULES_COPY.issuer}</Label>
+                <Input
+                  id="asset-issuer"
+                  placeholder={RULES_COPY.issuerPlaceholder}
+                  maxLength={ISSUER_MAX_LENGTH}
+                  value={issuer}
+                  onChange={(e) => setIssuer(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">{RULES_COPY.issuerHint}</p>
               </div>
             )}
 

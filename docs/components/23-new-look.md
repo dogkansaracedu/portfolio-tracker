@@ -65,7 +65,8 @@ percentage means what the [Glossary](GLOSSARY.md) says it means.
   phone the map is the breakdown's last tab.
 - Breakdown by **class**, place, currency and look-through stocks, from live
   values. Classes: stocks; cash (currencies, money-market funds, stablecoins);
-  gold (including gold tokens); crypto; other.
+  gold (including gold tokens); crypto; other. With [targets or limits](24-targets-limits.md)
+  set, Class and Place mark them on the bars.
 
 ## Performance
 

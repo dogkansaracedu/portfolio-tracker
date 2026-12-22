@@ -12,6 +12,10 @@ export interface ShareBarProps {
   scale: number
   /** A target or limit, percent: a tick on the bar with its number. */
   mark?: number
+  /** What the mark is, for a screen reader. */
+  markLabel?: string
+  /** Written instead of the mark's percent. */
+  markAmount?: string
   /** Past its mark: amber. */
   over?: boolean
   onClick: () => void
@@ -21,7 +25,7 @@ const width = (pct: number, scale: number) =>
   `${scale > 0 ? Math.min(100, Math.max(0, (pct / scale) * 100)) : 0}%`
 
 /** One line of the breakdown: name, share, bar. */
-export function ShareBar({ name, pct, amount, color, scale, mark, over = false, onClick }: ShareBarProps) {
+export function ShareBar({ name, pct, amount, color, scale, mark, markLabel, markAmount, over = false, onClick }: ShareBarProps) {
   return (
     <button
       type="button"
@@ -35,7 +39,8 @@ export function ShareBar({ name, pct, amount, color, scale, mark, over = false, 
         </span>
         {mark !== undefined && (
           <span className="ml-1.5 min-w-9 shrink-0 text-right text-[13px] text-(--nx-mut)">
-            {formatShare(mark)}
+            {markLabel && <span className="sr-only">{markLabel} </span>}
+            {markAmount ?? formatShare(mark)}
           </span>
         )}
       </span>

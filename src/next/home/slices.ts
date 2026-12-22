@@ -1,6 +1,7 @@
 import type BigNumber from "bignumber.js"
 import { ASSET_CLASSES, assetClass } from "@/lib/assetClass"
 import { bn, BN_ZERO } from "@/lib/config"
+import type { Exposure, ExposureGroup } from "@/lib/rules/exposure"
 import { assetNativeCurrency } from "@/lib/constants/assets"
 import type { HoldingPnL } from "@/lib/pnl/types"
 import { CLASS_STYLE } from "@/next/lib/classStyle"
@@ -11,6 +12,12 @@ export interface Slice {
   name: string
   color: string
   valueUsd: number
+  /** A target or a limit, percent. */
+  mark?: number
+  markLabel?: string
+  over?: boolean
+  /** Heading above the first slice of a further group. */
+  section?: string
 }
 
 const PLAIN_COLOR = "var(--nx-stock)"
@@ -49,3 +56,21 @@ export const placeSlices = (holdings: readonly HoldingPnL[], labelOf: (platformI
 
 export const currencySlices = (holdings: readonly HoldingPnL[]) =>
   plainSlices(sumBy(holdings, assetNativeCurrency), (code) => code)
+
+const SECTIONS: { group: ExposureGroup; section?: string }[] = [
+  { group: "place" },
+  { group: "country", section: "Country" },
+  { group: "issuer", section: "Issuer" },
+]
+
+/** Places with their limits, then the countries and issuers that have one. */
+export const limitSlices = (exposures: readonly Exposure[]): Slice[] =>
+  SECTIONS.flatMap(({ group, section }) =>
+    exposures
+      .filter((e) => e.group === group && !isFlat(e.valueUsd))
+      .filter((e) => group === "place" || e.limit !== undefined)
+      .map((e) => ({
+        key: e.key, name: e.name, color: PLAIN_COLOR, valueUsd: e.valueUsd,
+        mark: e.limit, markLabel: "limit", over: e.over, section,
+      })),
+  )

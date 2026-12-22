@@ -11,6 +11,7 @@ import { HoldingsProvider } from "@/contexts/HoldingsContext"
 import { InterestProvider } from "@/contexts/InterestContext"
 import { OwnerScopeProvider } from "@/contexts/OwnerScopeContext"
 import { OwnersProvider } from "@/contexts/OwnersContext"
+import { RulesProvider } from "@/contexts/RulesContext"
 import { PlatformsProvider } from "@/contexts/PlatformsContext"
 import { PricesProvider } from "@/contexts/PricesContext"
 import { RetirementScenarioProvider } from "@/contexts/RetirementScenarioContext"
@@ -46,8 +47,10 @@ createRoot(document.getElementById("root")!).render(
                                 <CampaignsProvider>
                                   <InterestProvider>
                                     <OwnerScopeProvider>
-                                      <ErrorBoundary><App /></ErrorBoundary>
-                                      <Toaster />
+                                      <RulesProvider>
+                                        <ErrorBoundary><App /></ErrorBoundary>
+                                        <Toaster />
+                                      </RulesProvider>
                                     </OwnerScopeProvider>
                                   </InterestProvider>
                                 </CampaignsProvider>

@@ -1,3 +1,4 @@
+import type { PlatformKind, RuleKind } from "@/lib/constants/rules";
 import type { IndexCode } from "@/lib/constants/indexes";
 import type {
   RetirementPlanStart,
@@ -39,7 +40,20 @@ export interface Platform {
   owner_id?: string | null;
   /** Plain institution name shown in an owner view. Null → `name`. */
   display_name?: string | null;
+  /** Which limit applies to the institution (Component 24). Null = none. */
+  kind?: PlatformKind | null;
+  /** ISO 3166-1 alpha-2; null at home or when unknown. */
+  country?: string | null;
   created_at: string;
+}
+
+/** One target or limit, in whole percent (Component 24). */
+export interface PortfolioRule {
+  user_id: string;
+  kind: RuleKind;
+  /** An asset class, a platform kind, an issuer tier or a country code. */
+  key: string;
+  pct: number;
 }
 
 /** A person inside this login's data (Component 22). */
@@ -79,6 +93,8 @@ export interface Asset {
   /** The index this ETF tracks, for the Stock exposure look-through. Null =
    *  not an index tracker (counts as a plain stock). See lib/constants/indexes. */
   tracks_index: IndexCode | null;
+  /** Who must stay solvent for the asset to keep its value (Component 24). */
+  issuer?: string | null;
   created_at: string;
   updated_at: string;
 }

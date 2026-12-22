@@ -26,6 +26,16 @@ import {
   OWNER_UNASSIGNED_VALUE,
   PLATFORM_OWNER_COPY,
 } from "@/lib/constants/owners";
+import {
+  countryName,
+  PLATFORM_COUNTRIES,
+  PLATFORM_KINDS,
+  RULES_COPY,
+  type PlatformKind,
+} from "@/lib/constants/rules";
+
+/** Select value standing for null (Select values can't be null). */
+const NOT_SET = "none";
 
 const PRESET_NAMES = [
   "IBKR",
@@ -59,6 +69,8 @@ interface PlatformFormProps {
     color: string;
     owner_id?: string | null;
     display_name?: string | null;
+    kind: PlatformKind | null;
+    country: string | null;
   }) => Promise<void>;
 }
 
@@ -73,6 +85,8 @@ export function PlatformForm({
   const { owners } = useOwners();
   const [ownerId, setOwnerId] = useState(OWNER_UNASSIGNED_VALUE);
   const [displayName, setDisplayName] = useState("");
+  const [kind, setKind] = useState<PlatformKind | null>(null);
+  const [country, setCountry] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +98,8 @@ export function PlatformForm({
       setColor(platform?.color ?? PRESET_COLORS[0]);
       setOwnerId(platform?.owner_id ?? OWNER_UNASSIGNED_VALUE);
       setDisplayName(platform?.display_name ?? "");
+      setKind(platform?.kind ?? null);
+      setCountry(platform?.country ?? null);
       setError(null);
     }
   }, [open, platform]);
@@ -104,6 +120,9 @@ export function PlatformForm({
       await onSubmit({
         name: trimmed,
         color,
+        kind,
+        // Nothing at home depends on a country's institutions.
+        country: kind === "home" ? null : country,
         // Owner fields exist in the form only once owners do; without
         // them nothing new is sent (single-portfolio users unchanged).
         ...(hasOwners && {
@@ -211,6 +230,55 @@ export function PlatformForm({
                 </div>
               </>
             )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid min-w-0 gap-2">
+                <Label>{RULES_COPY.platformKind}</Label>
+                <Select
+                  value={kind ?? NOT_SET}
+                  onValueChange={(v) =>
+                    setKind(v === NOT_SET ? null : (v as PlatformKind))
+                  }
+                >
+                  <SelectTrigger className="w-full" aria-label={RULES_COPY.platformKind}>
+                    <SelectValue>
+                      {PLATFORM_KINDS.find((k) => k.value === kind)?.label ?? RULES_COPY.notSet}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NOT_SET}>{RULES_COPY.notSet}</SelectItem>
+                    {PLATFORM_KINDS.map((k) => (
+                      <SelectItem key={k.value} value={k.value}>
+                        {k.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {kind !== "home" && (
+                <div className="grid min-w-0 gap-2">
+                  <Label>{RULES_COPY.platformCountry}</Label>
+                  <Select
+                    value={country ?? NOT_SET}
+                    onValueChange={(v) => setCountry(v === NOT_SET ? null : (v as string))}
+                  >
+                    <SelectTrigger className="w-full" aria-label={RULES_COPY.platformCountry}>
+                      <SelectValue>
+                        {country ? countryName(country) : RULES_COPY.notSet}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NOT_SET}>{RULES_COPY.notSet}</SelectItem>
+                      {PLATFORM_COUNTRIES.map((code) => (
+                        <SelectItem key={code} value={code}>
+                          {countryName(code)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
 
             <div className="grid gap-2">
               <Label>Color</Label>
