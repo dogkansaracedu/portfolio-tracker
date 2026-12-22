@@ -98,8 +98,7 @@ In summary:
   flows through context providers, never per-call-site fetch-on-mount.
 - **Routing:** React Router 7 (`BrowserRouter` + `Routes`); SPA, no SSR.
 - **Theme:** custom `ThemeContext` + a pre-paint script in `index.html` (no
-  wrong-theme flash). `next-themes` is present but only consumed by the toast
-  component.
+  wrong-theme flash). Toasts follow it too.
 - **Backend:** Supabase — Postgres (+ RLS), Auth (email/password, allowlisted
   signup), Edge Functions (Deno), pg_cron.
 - **Edge functions:** `fetch-prices` (consolidated price + FX orchestrator — no

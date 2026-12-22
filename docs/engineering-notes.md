@@ -174,9 +174,6 @@ unreachable.
 - **The theme key lives in two places.** The pre-paint script in `index.html`
   and `ThemeContext` both hardcode the `localStorage` key `"theme"` and the
   `.dark` class. Change one without the other and the wrong-theme flash returns.
-- **`next-themes` is not the theme system.** No provider is mounted; its only
-  use is the toast component, which therefore follows the OS scheme, not the app
-  toggle. Use `useTheme` from `ThemeContext`.
 - **A persisted default needs a new key.** `usePersistedState` always prefers the
   stored value, so changing a default means changing the key suffix (the hero's
   view mode is `dashboardHero.viewMode.v2` for this reason).
