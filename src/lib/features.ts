@@ -12,6 +12,7 @@ export const FEATURES = {
    * deliberately left stale, exempt from maintenance and doc-sync until this
    * flag is turned back on. Snapshot infrastructure itself (cron, storage,
    * the dashboard's consumption of snapshots) is NOT part of the freeze.
+   * The new look has its own Performance screen (`src/next/`), always on.
    */
   performancePage: false,
 } as const

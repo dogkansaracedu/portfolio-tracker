@@ -1,0 +1,96 @@
+import { useCallback, type ReactNode } from "react"
+import { Link, Outlet, useLocation } from "react-router"
+import { ArrowLeftRight, ChartPie, House, Menu, Plus } from "lucide-react"
+import { LazyAddTransactionModal } from "@/components/transactions/LazyAddTransactionModal"
+import { useTransactionModal } from "@/contexts/TransactionContext"
+import { useAssets } from "@/hooks/useAssets"
+import { useHoldings } from "@/hooks/useHoldings"
+import { usePlatforms } from "@/hooks/usePlatforms"
+import { useScrollRestore } from "@/hooks/useScrollRestore"
+import { matchesPath } from "@/lib/constants/navigation"
+import { AddSheetContext, type AddRequest } from "@/next/add/AddSheetContext"
+import { cn } from "@/lib/utils"
+import "@/next/next.css"
+
+type TabId = "home" | "portfolio" | "activity" | "more"
+
+/** Which tab a page belongs to; anything unlisted sits under More. */
+function tabOf(pathname: string): TabId {
+  if (pathname === "/" || matchesPath(pathname, "/performance")) return "home"
+  if (matchesPath(pathname, "/portfolio") || matchesPath(pathname, "/assets")) return "portfolio"
+  if (matchesPath(pathname, "/transactions")) return "activity"
+  return "more"
+}
+
+export default function NextLayout() {
+  const { assets } = useAssets()
+  const { platforms } = usePlatforms()
+  const { refetch: refetchHoldings } = useHoldings()
+  const { openTransactionModal } = useTransactionModal()
+  const { pathname } = useLocation()
+  const mainRef = useScrollRestore()
+
+  const openAdd = useCallback(
+    (request?: AddRequest) => openTransactionModal({ assetId: request?.assetId }),
+    [openTransactionModal],
+  )
+
+  // The asset screen ends in its own Sell | Buy bar.
+  const showTabs = !matchesPath(pathname, "/assets")
+
+  return (
+    <AddSheetContext.Provider value={openAdd}>
+      <div className="nx flex h-dvh flex-col overflow-hidden bg-background">
+        <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain">
+          <Outlet />
+        </main>
+        {showTabs && <TabBar active={tabOf(pathname)} onAdd={() => openAdd()} />}
+      </div>
+      <LazyAddTransactionModal
+        assets={assets}
+        platforms={platforms}
+        onSuccess={refetchHoldings}
+      />
+    </AddSheetContext.Provider>
+  )
+}
+
+function TabBar({ active, onAdd }: { active: TabId; onAdd: () => void }) {
+  return (
+    <nav className="grid shrink-0 grid-cols-5 border-t border-(--nx-line) bg-background pb-safe">
+      <Tab to="/" label="Home" icon={<House />} active={active === "home"} />
+      <Tab to="/portfolio" label="Portfolio" icon={<ChartPie />} active={active === "portfolio"} />
+      <button
+        type="button"
+        aria-label="Add"
+        onClick={onAdd}
+        className="m-auto grid size-[50px] place-items-center rounded-full bg-foreground text-background"
+      >
+        <Plus className="size-6" />
+      </button>
+      <Tab to="/transactions" label="Activity" icon={<ArrowLeftRight />} active={active === "activity"} />
+      <Tab to="/more" label="More" icon={<Menu />} active={active === "more"} />
+    </nav>
+  )
+}
+
+function Tab({ to, label, icon, active }: {
+  to: string
+  label: string
+  icon: ReactNode
+  active: boolean
+}) {
+  return (
+    <Link
+      to={to}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "grid h-17 place-content-center justify-items-center gap-[3px] text-xs font-[550] [&_svg]:size-[22px]",
+        active ? "[&_svg]:stroke-[2.3]" : "text-(--nx-mut) [&_svg]:stroke-[1.8]",
+      )}
+    >
+      {icon}
+      {label}
+    </Link>
+  )
+}

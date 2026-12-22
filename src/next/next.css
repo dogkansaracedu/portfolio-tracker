@@ -1,0 +1,31 @@
+/* The new look's own colours. Scoped to `.nx`, so removing the look removes
+   them; the classic look and its shared primitives keep theirs. */
+.nx {
+  --nx-mut: #5b6780;
+  --nx-line: #e7ebf1;
+  --nx-soft: #f4f6f9;
+  --nx-up: #047857;
+  --nx-down: #d31f2f;
+  --nx-warn: #a34a05;
+  --nx-warn-soft: #fdf1df;
+  --nx-stock: #3b6fe0;
+  --nx-cash: #8a97ab;
+  --nx-gold: #d6a21b;
+  --nx-crypto: #8b5cf6;
+  --nx-shade: rgb(8 12 20 / 42%);
+  -webkit-tap-highlight-color: transparent;
+}
+.dark .nx,
+.dark.nx {
+  --nx-mut: #a0a6b0;
+  --nx-line: #25282d;
+  --nx-soft: #1b1d21;
+  --nx-up: #34d399;
+  --nx-down: #f87f86;
+  --nx-warn: #f5b55c;
+  --nx-warn-soft: #2c2110;
+  --nx-stock: #6d96f2;
+  --nx-cash: #7d8899;
+  --nx-gold: #e2b53a;
+  --nx-crypto: #a482fa;
+}

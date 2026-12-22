@@ -1,12 +1,16 @@
-import { BrowserRouter, Routes, Route } from "react-router"
+import { BrowserRouter, Navigate, Routes, Route } from "react-router"
 import { lazy, Suspense } from "react"
 import AppLayout from "@/components/layout/AppLayout"
 import ProtectedRoute from "@/components/auth/ProtectedRoute"
+import ByLook from "@/components/layout/ByLook"
 import RouteSkeleton from "@/components/layout/RouteSkeleton"
 import DashboardPage from "@/pages/DashboardPage"
 import MorePage from "@/pages/MorePage"
+import { useIsNewLook } from "@/lib/look"
 import { FEATURES } from "@/lib/features"
-import { WATCHLIST_ROUTE } from "@/lib/constants/watchlist"
+import { CAMPAIGN_COPY } from "@/lib/constants/campaigns"
+import { VEHICLE_COPY } from "@/lib/constants/vehicle"
+import { WATCHLIST_COPY, WATCHLIST_ROUTE } from "@/lib/constants/watchlist"
 import { ADMIN_ROUTE } from "@/lib/constants/admin"
 import { OAUTH_CONSENT_ROUTE } from "@/lib/constants/oauth"
 
@@ -27,8 +31,27 @@ const WatchlistPage = lazy(() => import("@/pages/WatchlistPage"))
 const OAuthConsentPage = lazy(() => import("@/pages/OAuthConsentPage"))
 const AdminPage = lazy(() => import("@/pages/AdminPage"))
 
+// The new look, one chunk per screen, fetched only on devices that chose it.
+const NextLayout = lazy(() => import("@/next/NextLayout"))
+const NextClassicPage = lazy(() => import("@/next/pages/ClassicPage"))
+const NextHomePage = lazy(() => import("@/next/pages/HomePage"))
+const NextPortfolioPage = lazy(() => import("@/next/pages/PortfolioPage"))
+const NextAssetPage = lazy(() => import("@/next/pages/AssetPage"))
+const NextActivityPage = lazy(() => import("@/next/pages/ActivityPage"))
+const NextPerformancePage = lazy(() => import("@/next/pages/PerformancePage"))
+const NextMorePage = lazy(() => import("@/next/pages/MorePage"))
+
 function Lazy({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<RouteSkeleton />}>{children}</Suspense>
+}
+
+/** A page both looks share: the new shell only adds its own top bar. */
+function Shared({ title, children }: { title: string; children: React.ReactNode }) {
+  return useIsNewLook() ? (
+    <Suspense fallback={null}><NextClassicPage title={title}>{children}</NextClassicPage></Suspense>
+  ) : (
+    <Lazy>{children}</Lazy>
+  )
 }
 
 export default function App() {
@@ -48,24 +71,31 @@ export default function App() {
           <Route path={OAUTH_CONSENT_ROUTE.slice(1)} element={<Lazy><OAuthConsentPage /></Lazy>} />
 
           {/* Standard app layout. */}
-          <Route element={<AppLayout />}>
-            <Route index element={<DashboardPage />} />
-            <Route path="portfolio" element={<Lazy><PortfolioPage /></Lazy>} />
-            <Route path="assets/:assetId" element={<Lazy><AssetDetailPage /></Lazy>} />
-            <Route path="transactions" element={<Lazy><TransactionsPage /></Lazy>} />
-            {FEATURES.performancePage && (
-              <Route path="performance" element={<Lazy><PerformancePage /></Lazy>} />
-            )}
-            <Route path={WATCHLIST_ROUTE.slice(1)} element={<Lazy><WatchlistPage /></Lazy>} />
-            <Route path="retirement" element={<Lazy><RetirementPage /></Lazy>} />
-            <Route path="budget" element={<Lazy><BudgetPage /></Lazy>} />
-            <Route path="campaigns" element={<Lazy><CampaignsPage /></Lazy>} />
-            <Route path="foreign-income" element={<Lazy><ForeignIncomePage /></Lazy>} />
-            <Route path="vehicle" element={<Lazy><VehiclePage /></Lazy>} />
-            <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
-            <Route path={ADMIN_ROUTE.slice(1)} element={<Lazy><AdminPage /></Lazy>} />
+          <Route element={<ByLook classic={() => <AppLayout />} next={() => <NextLayout />} />}>
+            <Route index element={<ByLook classic={() => <DashboardPage />} next={() => <NextHomePage />} />} />
+            <Route path="portfolio" element={<ByLook classic={() => <PortfolioPage />} next={() => <NextPortfolioPage />} />} />
+            <Route path="assets/:assetId" element={<ByLook classic={() => <AssetDetailPage />} next={() => <NextAssetPage />} />} />
+            <Route path="transactions" element={<ByLook classic={() => <TransactionsPage />} next={() => <NextActivityPage />} />} />
+            {/* Classic has no Performance page while its flag is off. */}
+            <Route
+              path="performance"
+              element={
+                <ByLook
+                  classic={() => FEATURES.performancePage ? <PerformancePage /> : <Navigate to="/" replace />}
+                  next={() => <NextPerformancePage />}
+                />
+              }
+            />
+            <Route path={WATCHLIST_ROUTE.slice(1)} element={<Shared title={WATCHLIST_COPY.navLabel}><WatchlistPage /></Shared>} />
+            <Route path="retirement" element={<Shared title="Retirement"><RetirementPage /></Shared>} />
+            <Route path="budget" element={<Shared title="Budget"><BudgetPage /></Shared>} />
+            <Route path="campaigns" element={<Shared title={CAMPAIGN_COPY.navLabel}><CampaignsPage /></Shared>} />
+            <Route path="foreign-income" element={<Shared title="Foreign income"><ForeignIncomePage /></Shared>} />
+            <Route path="vehicle" element={<Shared title={VEHICLE_COPY.navLabel}><VehiclePage /></Shared>} />
+            <Route path="settings" element={<Shared title="Settings"><SettingsPage /></Shared>} />
+            <Route path={ADMIN_ROUTE.slice(1)} element={<Shared title="Admin"><AdminPage /></Shared>} />
             {/* Mobile nav hub — eager: tapping the More tab must not show a skeleton. */}
-            <Route path="more" element={<MorePage />} />
+            <Route path="more" element={<ByLook classic={() => <MorePage />} next={() => <NextMorePage />} />} />
           </Route>
         </Route>
       </Routes>

@@ -74,3 +74,13 @@ obfuscation toggle, and the same currency toggle as the classic look.
   included.
 - **More**: Watchlist, Plan (Retirement, Budget), Tax, Campaigns, Vehicle, Settings, theme,
   classic look.
+
+## Building blocks (`src/next/`)
+
+- `lib/useNextMoney`: the only way to write an amount. `lib/format`: returns, shares, unit prices,
+  gain/loss tone.
+- `components/`: `TopBar`, `IconButton`, `Row`, `GroupLabel`, `RangeTabs`, `ScrubChart`, `Screen`
+  (loading and "Couldn't load"), `OwnerMenu`.
+- `next.css`: colours, scoped to `.nx`. Anything rendered in a portal (a sheet, a dialog) needs the
+  `nx` class on its own root.
+- `add/AddSheetContext`: `useAddSheet()` opens the Add sheet from any screen.
