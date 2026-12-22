@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 /**
- * Login, then last fetch status + "Şimdi yenile" + "Çıkış yap". Nothing else.
+ * Login, then last fetch status + "Refresh now" + "Sign out". Nothing else.
  *
  * No launcher icon: opened as the widgets' configuration activity (on add, when needed, and via
  * the launcher's reconfigure/settings option) or by tapping a signed-out widget.
@@ -65,7 +65,7 @@ class MainActivity : Activity() {
                 password.text.clear()
                 val message = when (r) {
                     is AuthResult.Ok -> null
-                    is AuthResult.Rejected -> "E-posta veya şifre hatalı"
+                    is AuthResult.Rejected -> "Wrong email or password"
                     is AuthResult.Failed -> errorText(r.error)
                 }
                 loginError.text = message
@@ -92,26 +92,26 @@ class MainActivity : Activity() {
             findViewById<View>(R.id.sign_in).isEnabled = false
         }
         findViewById<TextView>(R.id.account).text =
-            if (s.demo) "Demo verisi (debug)" else s.email?.let { "Giriş: $it" } ?: ""
+            if (s.demo) "Demo data (debug)" else s.email?.let { "Signed in: $it" } ?: ""
         findViewById<TextView>(R.id.status).text = when {
-            s.refreshing -> "Yenileniyor…"
+            s.refreshing -> "Refreshing…"
             s.error != null && s.error != FetchError.SIGNED_OUT -> buildString {
-                append("Son deneme başarısız: ").append(errorText(s.error))
-                s.fetchedAt?.let { append("\nSon başarılı: ").append(Fmt.timeLabel(Instant.ofEpochMilli(it))) }
+                append("Last try failed: ").append(errorText(s.error))
+                s.fetchedAt?.let { append("\nLast updated: ").append(Fmt.timeLabel(Instant.ofEpochMilli(it))) }
             }
-            s.fetchedAt != null -> "Son güncelleme: " + Fmt.timeLabel(Instant.ofEpochMilli(s.fetchedAt))
-            else -> "Henüz veri alınmadı"
+            s.fetchedAt != null -> "Last updated: " + Fmt.timeLabel(Instant.ofEpochMilli(s.fetchedAt))
+            else -> "No data yet"
         }
         findViewById<View>(R.id.refresh).isEnabled = !s.refreshing
     }
 
     private fun errorText(e: FetchError): String = when (e) {
-        FetchError.NOT_CONFIGURED -> "yapılandırma eksik"
-        FetchError.SIGNED_OUT -> "giriş gerekli"
+        FetchError.NOT_CONFIGURED -> "setup missing"
+        FetchError.SIGNED_OUT -> "sign in needed"
         FetchError.UNAUTHORIZED -> "yetki reddedildi"
-        FetchError.NETWORK -> "bağlantı yok"
-        FetchError.SERVER -> "sunucu hatası"
-        FetchError.BAD_RESPONSE -> "beklenmeyen yanıt"
+        FetchError.NETWORK -> "no connection"
+        FetchError.SERVER -> "server error"
+        FetchError.BAD_RESPONSE -> "unexpected answer"
     }
 
     /**
@@ -136,7 +136,7 @@ class MainActivity : Activity() {
 
     /**
      * Opened as APPWIDGET_CONFIGURE: report OK right away so the widget is kept even if the user
-     * backs out (it then shows "Giriş gerekli" until they sign in).
+     * backs out (it then shows "Signed out" until they sign in).
      */
     private fun acceptWidgetConfig() {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)

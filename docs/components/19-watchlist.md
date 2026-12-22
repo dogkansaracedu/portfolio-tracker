@@ -9,7 +9,7 @@
 Follow catalog [assets](GLOSSARY.md#asset) you don't hold — a US or BIST
 stock, a coin, gram gold, a Turkish fund — with their current price and today's
 move, in an order you choose. Only assets in the catalog can be watched. The
-same list feeds the phone home-screen widget ("Takip").
+same list feeds the phone home-screen widget ("Watchlist").
 
 ## Depends on
 

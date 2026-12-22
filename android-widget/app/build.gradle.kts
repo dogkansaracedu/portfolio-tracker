@@ -30,14 +30,14 @@ android {
         applicationId = "dev.portfolio.widget"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
 
         buildConfigField("String", "SUPABASE_URL", quoted(prop("SUPABASE_URL").trimEnd('/')))
         buildConfigField("String", "SUPABASE_ANON_KEY", quoted(prop("SUPABASE_ANON_KEY")))
         buildConfigField(
             "String", "PWA_URL",
-            quoted(prop("PWA_URL", "https://portfolio-tracker-theta-seven.vercel.app")),
+            quoted(prop("PWA_URL", "https://dogkansaracedu.github.io/portfolio-tracker")),
         )
     }
 

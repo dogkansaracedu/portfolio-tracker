@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget picker preview for "Takip" (sample numbers, not real data). -->
+<!-- Widget picker preview for "Watchlist" (sample numbers, not real data). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -45,7 +45,7 @@
             android:background="@drawable/preview_chip_up"
             android:gravity="center"
             android:paddingVertical="3dp"
-            android:text="+2,0%"
+            android:text="+2.0%"
             android:textColor="@color/positive"
             android:textSize="12sp"
             android:fontFamily="sans-serif-medium" />
@@ -76,7 +76,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="$231,45"
+            android:text="$231.45"
             android:textColor="@color/preview_on"
             android:textSize="14sp" />
         <TextView
@@ -86,7 +86,7 @@
             android:background="@drawable/preview_chip_down"
             android:gravity="center"
             android:paddingVertical="3dp"
-            android:text="−0,9%"
+            android:text="−0.9%"
             android:textColor="@color/negative"
             android:textSize="12sp"
             android:fontFamily="sans-serif-medium" />
@@ -144,7 +144,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Takip"
+            android:text="Watchlist"
             android:textColor="@color/preview_primary"
             android:textSize="12sp"
             android:fontFamily="sans-serif-medium" />

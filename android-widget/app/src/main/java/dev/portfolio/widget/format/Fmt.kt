@@ -10,18 +10,26 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
-/** Turkish number formatting: `.` groups thousands, `,` is the decimal mark, `−` is minus. */
+/**
+ * Number formatting, same rule as the web app: an amount takes its currency's separators
+ * (`₺4.812,50`, `$4,812.50`), a percentage always uses a point. `−` is minus.
+ */
 object Fmt {
     const val MINUS = "−"
-    private val TR = Locale.forLanguageTag("tr-TR")
-    private val symbols = DecimalFormatSymbols(TR).apply {
+    private val trSymbols = DecimalFormatSymbols(Locale.ROOT).apply {
         groupingSeparator = '.'
         decimalSeparator = ','
     }
+    private val enSymbols = DecimalFormatSymbols(Locale.ROOT).apply {
+        groupingSeparator = ','
+        decimalSeparator = '.'
+    }
+
+    private fun symbolsFor(currency: String?) = if (symbol(currency) == "₺") trSymbols else enSymbols
 
     enum class Sign { UP, DOWN, FLAT }
 
-    private fun number(value: Double, decimals: Int): String {
+    private fun number(value: Double, decimals: Int, symbols: DecimalFormatSymbols = enSymbols): String {
         val pattern = if (decimals == 0) "#,##0" else "#,##0." + "0".repeat(decimals)
         return DecimalFormat(pattern, symbols).apply { roundingMode = RoundingMode.HALF_UP }
             .format(abs(value))
@@ -58,16 +66,16 @@ object Fmt {
 
     /** `₺4.812.300` — whole lira, for the headline total. */
     fun tryWhole(value: Double): String =
-        (if (value < 0 && !isZeroAt(value, 0)) MINUS else "") + "₺" + number(value, 0)
+        (if (value < 0 && !isZeroAt(value, 0)) MINUS else "") + "₺" + number(value, 0, trSymbols)
 
     /** `+₺38.450` / `−₺1.204` / `₺0`. */
-    fun signedTry(value: Double): String = prefix(sign(value, 0)) + "₺" + number(value, 0)
+    fun signedTry(value: Double): String = prefix(sign(value, 0)) + "₺" + number(value, 0, trSymbols)
 
-    /** `+1,9%` / `−0,6%` / `0,0%`. Input is already in percent units. */
+    /** `+1.9%` / `−0.6%` / `0.0%`. Input is already in percent units. */
     fun signedPct(value: Double, decimals: Int = 1): String =
         prefix(sign(value, decimals)) + number(value, decimals) + "%"
 
-    /** Decimals that keep a price readable at its magnitude: `91.240`, `312,50`, `0,4821`. */
+    /** Decimals that keep a price readable at its magnitude: `91,240`, `312.50`, `0.4821`. */
     fun priceDecimals(value: Double): Int {
         val a = abs(value)
         return when {
@@ -79,9 +87,9 @@ object Fmt {
         }
     }
 
-    /** `$91.240`, `₺312,50`, `€1,0842`, `12,40 XAU`. */
+    /** `$91,240`, `₺312,50`, `€1.08`, `12.40 XAU`. */
     fun price(value: Double, currency: String?): String =
-        (if (value < 0) MINUS else "") + withCurrency(number(value, priceDecimals(value)), currency)
+        (if (value < 0) MINUS else "") + withCurrency(number(value, priceDecimals(value), symbolsFor(currency)), currency)
 
     fun parseInstant(iso: String?): Instant? {
         if (iso.isNullOrBlank()) return null
@@ -92,10 +100,10 @@ object Fmt {
         }
     }
 
-    private val hm = DateTimeFormatter.ofPattern("HH:mm", TR)
-    private val dayHm = DateTimeFormatter.ofPattern("d MMM HH:mm", TR)
+    private val hm = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+    private val dayHm = DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH)
 
-    /** `14:32` today, `15 Kas 09:10` on an earlier day. */
+    /** `14:32` today, `15 Nov 09:10` on an earlier day. */
     fun timeLabel(at: Instant, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String {
         val t = at.atZone(zone)
         return if (t.toLocalDate() == now.atZone(zone).toLocalDate()) hm.format(t) else dayHm.format(t)

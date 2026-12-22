@@ -36,7 +36,7 @@ import dev.portfolio.widget.data.CacheState
 import dev.portfolio.widget.data.WatchItem
 import dev.portfolio.widget.format.Fmt
 
-/** One row of a quote list: what Varlıklar (assets) and Takip (watchlist) both show. */
+/** One row of a quote list: what Assets and Watchlist both show. */
 data class Quote(
     val ticker: String,
     val name: String?,
@@ -169,7 +169,7 @@ private fun Footer(state: CacheState, label: String) {
         Text(
             buildString {
                 state.dataTime()?.let { append(Fmt.timeLabel(it)) }
-                if (state.failed) append(if (isEmpty()) "güncellenemedi" else " · güncellenemedi")
+                if (state.failed) append(if (isEmpty()) "not updated" else " · not updated")
             },
             maxLines = 1,
             style = TextStyle(color = if (state.failed) Palette.down else dim, fontSize = 12.sp),
@@ -184,7 +184,7 @@ private fun Footer(state: CacheState, label: String) {
             } else {
                 Image(
                     provider = ImageProvider(R.drawable.ic_refresh),
-                    contentDescription = "Yenile",
+                    contentDescription = "Refresh",
                     colorFilter = ColorFilter.tint(dim),
                     modifier = GlanceModifier.size(18.dp),
                 )

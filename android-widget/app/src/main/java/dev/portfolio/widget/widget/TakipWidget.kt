@@ -14,7 +14,7 @@ import dev.portfolio.widget.data.WidgetStore
 const val WATCHLIST_PATH = "/watchlist"
 
 /**
- * "Takip": the user's watchlist (symbols they follow, not hold), same look as Varlıklar.
+ * "Watchlist": the user's watchlist (symbols they follow, not hold), same look as Assets.
  * Default 4x2, resizable. Rows and the empty line open the PWA's watchlist page.
  */
 class TakipWidget : GlanceAppWidget() {
@@ -28,8 +28,8 @@ class TakipWidget : GlanceAppWidget() {
                 QuoteListContent(
                     state = state,
                     quotes = state.payload?.watchlist.orEmpty().map { it.toQuote() },
-                    label = "Takip",
-                    emptyText = "Takip listen boş — PWA'da Takip listesi sayfasından ekle",
+                    label = "Watchlist",
+                    emptyText = "Your watchlist is empty. Tap to add.",
                     tap = openPwaAction(WATCHLIST_PATH),
                     pwaPath = WATCHLIST_PATH,
                 )

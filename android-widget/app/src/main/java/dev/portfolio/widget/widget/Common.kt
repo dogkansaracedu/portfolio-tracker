@@ -116,10 +116,10 @@ fun CacheState.blocker(): Blocker? = when {
 @Composable
 fun MessageState(state: CacheState, pwaPath: String = "") {
     val (title, body, action) = when (state.blocker()) {
-        Blocker.NOT_CONFIGURED -> Triple("Kurulum gerekli", "local.properties eksik", openAppAction())
-        Blocker.SIGNED_OUT -> Triple("Giriş gerekli", "Giriş yapmak için dokun", openAppAction())
-        Blocker.NO_DATA -> Triple("Veri alınamadı", "Yenilemek için dokun", refreshAction())
-        Blocker.LOADING, null -> Triple("Yükleniyor…", null, openPwaAction(pwaPath))
+        Blocker.NOT_CONFIGURED -> Triple("Setup needed", "local.properties is missing", openAppAction())
+        Blocker.SIGNED_OUT -> Triple("Signed out", "Tap to sign in", openAppAction())
+        Blocker.NO_DATA -> Triple("No data", "Tap to retry", refreshAction())
+        Blocker.LOADING, null -> Triple("Loading…", null, openPwaAction(pwaPath))
     }
     WidgetSurface(GlanceModifier.clickable(action).padding(16.dp)) {
         Column(
@@ -128,7 +128,7 @@ fun MessageState(state: CacheState, pwaPath: String = "") {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                "Portföy",
+                "Portfolio",
                 style = TextStyle(
                     color = GlanceTheme.colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                 ),

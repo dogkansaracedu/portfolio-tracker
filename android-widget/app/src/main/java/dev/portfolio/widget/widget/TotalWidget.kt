@@ -30,7 +30,7 @@ import dev.portfolio.widget.data.CacheState
 import dev.portfolio.widget.data.WidgetStore
 import dev.portfolio.widget.format.Fmt
 
-/** "Toplam": net worth in TRY with today's change. Default 2x2, resizable. */
+/** "Total value": net worth in TRY with today's change. Default 2x2, resizable. */
 class TotalWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
@@ -67,7 +67,7 @@ private fun TotalContent(state: CacheState) {
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (state.failed) "güncellenemedi" else "Portföy",
+                    if (state.failed) "Not updated" else "Portfolio",
                     maxLines = 1,
                     style = TextStyle(
                         color = if (state.failed) Palette.down else GlanceTheme.colors.primary,
@@ -94,7 +94,7 @@ private fun TotalContent(state: CacheState) {
             Spacer(GlanceModifier.height(2.dp))
             if (amountText == null && pctText == null) {
                 Text(
-                    "bugün —",
+                    "today —",
                     style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
                 )
             } else if (compact) {
@@ -108,7 +108,7 @@ private fun TotalContent(state: CacheState) {
             } else {
                 amountText?.let { Text(it, maxLines = 1, style = changeStyle(amountSign, 15)) }
                 pctText?.let {
-                    Text("$it bugün", maxLines = 1, style = changeStyle(pctSign, 12, medium = false))
+                    Text("$it today", maxLines = 1, style = changeStyle(pctSign, 12, medium = false))
                 }
             }
         }

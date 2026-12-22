@@ -10,7 +10,7 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import dev.portfolio.widget.data.WidgetStore
 
-/** "Varlıklar": scrollable asset list with price and today's change. Default 4x2, resizable. */
+/** "Assets": scrollable asset list with price and today's change. Default 4x2, resizable. */
 class AssetsWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
@@ -22,8 +22,8 @@ class AssetsWidget : GlanceAppWidget() {
                 QuoteListContent(
                     state = state,
                     quotes = state.payload?.assets.orEmpty().map { it.toQuote() },
-                    label = "Varlıklar",
-                    emptyText = "Varlık yok",
+                    label = "Assets",
+                    emptyText = "No assets",
                     tap = openPwaAction(),
                 )
             }

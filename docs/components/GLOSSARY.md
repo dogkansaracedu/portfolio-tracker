@@ -117,7 +117,7 @@ asset's `price_source` field, which names the classic feed (and still drives
 price history).
 
 ### Watchlist
-"Takip" on the home-screen widget. The [assets](#asset) one user follows **without holding them**, in an
+The [assets](#asset) one user follows **without holding them**, in an
 order the user sets. Per-user and private. Each item is a reference to a
 catalog asset — ticker, name, category and price key all come from the asset,
 so only assets in the catalog can be watched (adding one is picking it from
