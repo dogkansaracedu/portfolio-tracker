@@ -135,15 +135,15 @@ function run(c: Case, date: string, timeRange: TimeRange) {
   const valueUsd = holdings.reduce((sum, h) => sum.plus(h.currentValueUsd), BN_ZERO).toNumber()
 
   let hero!: DashboardHeroData
-  function Probe() {
-    hero = useDashboardHero({
+  function Probe({ report }: { report: (data: DashboardHeroData) => void }) {
+    report(useDashboardHero({
       snapshots, intradaySnapshots: [], currentValueUsd: valueUsd, currentValueTry: 0,
       viewMode: "pnl", timeRange, measure: "mwr", usdTry: 0,
       currentPnlUsd: valueUsd - computeCurrentInvestedUsd(transactions, []),
-    })
+    }))
     return null
   }
-  renderToStaticMarkup(createElement(Probe))
+  renderToStaticMarkup(createElement(Probe, { report: (data) => { hero = data } }))
 
   const drivers = computeRangeDrivers({
     timeRange, startDate: hero.chartData[0].date, holdings, assets: ASSETS,
