@@ -1,0 +1,47 @@
+# A second address for the app: some Turkish home connections cut *.vercel.app
+# but open *.github.io. Same build as Vercel, under /portfolio-tracker/.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_PATH: /portfolio-tracker/
+      # Public by design: both are in every copy of the site, and row level
+      # security decides what a visitor may read.
+      VITE_SUPABASE_URL: https://hhqwxygrtqcugaxamrtu.supabase.co
+      VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhocXd4eWdydHFjdWdheGFtcnR1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxNjgxMzcsImV4cCI6MjA5Mzc0NDEzN30.dzcgEZ90ze_--DVvduWU2TJqA0FRpD4vlTVhzRFA67A
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publish to the gh-pages branch
+        run: |
+          # Pages has no rewrites: a deep link is served 404.html, which is the app.
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+          cd dist
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" gh-pages

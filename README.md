@@ -105,6 +105,8 @@ A transaction write dated before today queues an automatic rebuild of the existi
 
 Deploys are **automatic on push to `main`**: the Vercel GitHub integration builds and promotes the frontend to Production, and the Supabase GitHub integration applies any new files in `supabase/migrations/` (verified 2026-08-15 — a pushed migration was live on the remote database without a manual `db push`). The CLI commands below remain the manual fallback and the one-time setup path. Edge-function deploys are still manual (`supabase functions deploy <name>`).
 
+The same build also goes to **GitHub Pages** (`https://<user>.github.io/portfolio-tracker/`) on every push to `main` (`.github/workflows/pages.yml`, `gh-pages` branch), because some Turkish home connections cut `*.vercel.app`. It is built with `BASE_PATH=/portfolio-tracker/`; its origin must be in `ALLOWED_ORIGINS` too.
+
 ### One-time setup
 
 **Backend (Supabase Cloud):**
@@ -113,7 +115,7 @@ supabase login
 supabase link --project-ref <ref>
 supabase db push                                       # apply all migrations
 supabase secrets set CRON_TOKEN=$(openssl rand -hex 32)
-supabase secrets set ALLOWED_ORIGINS="https://<vercel-url>"
+supabase secrets set ALLOWED_ORIGINS="https://<vercel-url>,https://<user>.github.io"
 for fn in backfill-snapshots book-daily-interest fetch-benchmark-history \
           fetch-historical-rate fetch-index-constituents fetch-prices \
           ingest-campaigns research-campaigns \

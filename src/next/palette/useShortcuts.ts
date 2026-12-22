@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import { useNavigate } from "react-router"
+import { useLocation, useNavigate } from "react-router"
 import { MAIN } from "@/next/desktop/navItems"
 
 /** How long "g" waits for the page's letter. */
@@ -23,9 +23,10 @@ export function useShortcuts({ enabled, onAdd, onPalette }: {
   onPalette: () => void
 }) {
   const navigate = useNavigate()
-  const handlers = useRef({ onAdd, onPalette, navigate })
+  const { pathname } = useLocation()
+  const handlers = useRef({ onAdd, onPalette, navigate, pathname })
   useEffect(() => {
-    handlers.current = { onAdd, onPalette, navigate }
+    handlers.current = { onAdd, onPalette, navigate, pathname }
   })
 
   useEffect(() => {
@@ -46,7 +47,7 @@ export function useShortcuts({ enabled, onAdd, onPalette }: {
       const page = e.timeStamp - goAt < SEQUENCE_MS && MAIN.find((item) => item.key === key)
       goAt = key === "g" ? e.timeStamp : -Infinity
       if (page) {
-        if (page.to !== window.location.pathname) handlers.current.navigate(page.to)
+        if (page.to !== handlers.current.pathname) handlers.current.navigate(page.to)
       } else if (key === ADD_KEY) {
         // Or the letter lands in the field that opens.
         e.preventDefault()

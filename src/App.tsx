@@ -52,7 +52,7 @@ function Lazy({ children }: { children: React.ReactNode }) {
 // is not handled here: rendering the screen reports it.
 if (startsInNewLook()) {
   loadNextLayout().catch(() => {})
-  if (window.location.pathname === "/") loadNextHome().catch(() => {})
+  if (window.location.pathname === import.meta.env.BASE_URL) loadNextHome().catch(() => {})
 }
 
 /** A page both looks share: the new shell only adds its own top bar. */
@@ -66,7 +66,7 @@ function Shared({ title, children }: { title: string; children: React.ReactNode 
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         {/* Public routes */}
         <Route path="/login" element={<Lazy><LoginPage /></Lazy>} />

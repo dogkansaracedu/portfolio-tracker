@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.42.1] — 2026-12-22
+- **A second address:** every release is also published to GitHub Pages, for connections
+  that do not open `vercel.app`.
+
 ## [0.42.0] — 2026-12-22
 - **Your own targets and limits:** Settings → Rules takes a target per asset class and
   the most one institution, issuer or country may hold.
