@@ -1,18 +1,13 @@
-import { Suspense, useEffect, useState, type ComponentProps } from "react"
-import { onIdle } from "@/lib/idle"
+import { Suspense, type ComponentProps } from "react"
 import { lazyWithPreload } from "@/lib/lazyWithPreload"
+import { useMountEarly } from "@/next/lib/useMountEarly"
 
 const AddSheet = lazyWithPreload(() => import("@/next/add/AddSheet"))
 
-/** The Add sheet, fetched on idle and mounted on the first open; it stays
- *  mounted so the close animation still plays. */
+/** The Add sheet, in a chunk of its own; it stays mounted so the close
+ *  animation still plays. */
 export function LazyAddSheet(props: ComponentProps<typeof AddSheet>) {
-  const [opened, setOpened] = useState(props.open)
-  if (props.open && !opened) setOpened(true)
-
-  useEffect(() => onIdle(AddSheet.preload), [])
-
-  if (!opened) return null
+  if (!useMountEarly(props.open, AddSheet.preload)) return null
   return (
     <Suspense fallback={null}>
       <AddSheet {...props} />

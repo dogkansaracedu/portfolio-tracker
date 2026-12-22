@@ -1,9 +1,6 @@
 import type { ReactNode } from "react"
 import { Link, useLocation } from "react-router"
-import {
-  ArrowLeftRight, BookOpen, ChartPie, ChartSpline, Eye, EyeOff, House, LayoutDashboard, LogOut, Moon,
-  Plus, RefreshCw, Sun, type LucideIcon,
-} from "lucide-react"
+import { Eye, EyeOff, LayoutDashboard, LogOut, Moon, Plus, RefreshCw, Search, Sun } from "lucide-react"
 import BuildBadge from "@/components/common/BuildBadge"
 import Logo from "@/components/common/Logo"
 import { useDisplayCurrency } from "@/contexts/DisplayContext"
@@ -11,37 +8,22 @@ import { useTheme } from "@/contexts/ThemeContext"
 import { useAuth } from "@/hooks/useAuth"
 import { usePrices } from "@/hooks/usePrices"
 import { formatTimeAgo } from "@/lib/age"
-import { isNavItemActive, secondaryNavItems } from "@/lib/constants/navigation"
+import { isNavItemActive } from "@/lib/constants/navigation"
 import { LOOK_COPY, setLook } from "@/lib/look"
 import { OwnerMenu } from "@/next/components/OwnerMenu"
+import { MAIN, REST, type NavItem } from "@/next/desktop/navItems"
+import { PALETTE_KEYS } from "@/next/palette/useShortcuts"
 import { cn } from "@/lib/utils"
 
-interface NavItem {
-  to: string
-  label: string
-  icon: LucideIcon
-}
-
-const MAIN: NavItem[] = [
-  { to: "/", label: "Home", icon: House },
-  { to: "/portfolio", label: "Portfolio", icon: ChartPie },
-  { to: "/performance", label: "Performance", icon: ChartSpline },
-  { to: "/transactions", label: "Activity", icon: ArrowLeftRight },
-]
-const REST: NavItem[] = [
-  ...secondaryNavItems,
-  { to: "/glossary", label: "Glossary", icon: BookOpen },
-]
-
 /** The laptop's menu: every page one click away, the switches at its foot. */
-export function SideNav({ onAdd }: { onAdd: () => void }) {
+export function SideNav({ onAdd, onSearch }: { onAdd: () => void; onSearch: () => void }) {
   return (
     <aside className="flex w-58 shrink-0 flex-col border-r border-(--nx-line)">
       <div className="flex h-18 shrink-0 items-center gap-2.5 px-5">
         <Logo size={26} />
         <OwnerMenu fallback="Portfolio" />
       </div>
-      <div className="px-3 pb-3">
+      <div className="px-3 pb-1">
         <button
           type="button"
           onClick={onAdd}
@@ -50,18 +32,27 @@ export function SideNav({ onAdd }: { onAdd: () => void }) {
           <Plus aria-hidden className="size-5" />
           Add
         </button>
+        <button
+          type="button"
+          onClick={onSearch}
+          className="mt-2 flex h-10.5 w-full items-center gap-3 rounded-xl px-3 font-[550] text-(--nx-mut) hover:text-foreground"
+        >
+          <Search aria-hidden className="size-5 stroke-[1.8]" />
+          Search
+          <kbd aria-hidden className="ml-auto font-sans text-sm font-medium">{PALETTE_KEYS}</kbd>
+        </button>
       </div>
       <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-        {MAIN.map((item) => <Item key={item.to} {...item} />)}
+        {MAIN.map((item) => <Item key={item.to} item={item} />)}
         <hr className="mx-3 my-2.5 border-(--nx-line)" />
-        {REST.map((item) => <Item key={item.to} {...item} quiet />)}
+        {REST.map((item) => <Item key={item.to} item={item} quiet />)}
       </nav>
       <Foot />
     </aside>
   )
 }
 
-function Item({ to, label, icon: Icon, quiet = false }: NavItem & { quiet?: boolean }) {
+function Item({ item: { to, label, icon: Icon }, quiet = false }: { item: NavItem; quiet?: boolean }) {
   const { pathname } = useLocation()
   const active = isNavItemActive(pathname, to)
   return (

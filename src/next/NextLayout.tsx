@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, Outlet, useLocation } from "react-router"
 import { ArrowLeftRight, ChartPie, House, Menu, Plus } from "lucide-react"
 import { LazyAddTransactionModal } from "@/components/transactions/LazyAddTransactionModal"
@@ -13,6 +13,9 @@ import { AddSheetContext, type AddRequest } from "@/next/add/AddSheetContext"
 import { LazyAddSheet } from "@/next/add/LazyAddSheet"
 import { SideNav } from "@/next/desktop/SideNav"
 import { useIsDesktop } from "@/next/lib/useIsDesktop"
+import { LazyPalette } from "@/next/palette/LazyPalette"
+import { noteOpened } from "@/next/palette/recent"
+import { useShortcuts } from "@/next/palette/useShortcuts"
 import { cn } from "@/lib/utils"
 import "@/next/next.css"
 
@@ -42,24 +45,34 @@ export default function NextLayout() {
     opener: Element | null
   }>({ open: false, openId: 0, opener: null })
   const openAdd = useCallback(
-    (request?: AddRequest) => {
+    (request?: AddRequest, opener = document.activeElement) => {
       // Buying a currency needs its own price currency: the full form asks.
       const asset = assets.find((a) => a.id === request?.assetId)
       if (asset?.is_currency) {
         openTransactionModal({ assetId: asset.id, type: request?.side })
         return
       }
-      const opener = document.activeElement
       setAdd((last) => ({ open: true, openId: last.openId + 1, request, opener }))
     },
     [assets, openTransactionModal],
   )
   const closeAdd = useCallback(() => setAdd((last) => ({ ...last, open: false })), [])
 
-  // One entry for both: the sheet can hand over to the full form.
+  const [palette, setPalette] = useState<{ open: boolean; opener: Element | null }>({
+    open: false,
+    opener: null,
+  })
+  const openPalette = () => setPalette({ open: true, opener: document.activeElement })
+  const closePalette = () => setPalette((last) => ({ ...last, open: false }))
+  useShortcuts({ enabled: desktop, onAdd: openAdd, onPalette: openPalette })
+  useEffect(() => noteOpened(pathname), [pathname])
+
+  // One entry for all: the palette can hand over to the sheet, and the sheet
+  // to the full form.
   const addSaving = useRef(false)
-  useCloseOnBack(add.open || modalState.isOpen, () => {
+  useCloseOnBack(palette.open || add.open || modalState.isOpen, () => {
     if (addSaving.current) return false
+    closePalette()
     closeAdd()
     closeTransactionModal()
     return true
@@ -71,7 +84,7 @@ export default function NextLayout() {
   return (
     <AddSheetContext.Provider value={openAdd}>
       <div className="nx flex h-dvh flex-col overflow-hidden bg-background lg:flex-row">
-        {desktop && <SideNav onAdd={() => openAdd()} />}
+        {desktop && <SideNav onAdd={() => openAdd()} onSearch={openPalette} />}
         <main ref={mainRef} className="min-w-0 flex-1 overflow-y-auto overscroll-contain">
           {/* With the 20 px text padding every screen has, 32 px on a laptop. */}
           <div className="h-full lg:mx-auto lg:max-w-[1440px] lg:px-3">
@@ -80,6 +93,13 @@ export default function NextLayout() {
         </main>
         {showTabs && <TabBar active={tabOf(pathname)} onAdd={() => openAdd()} />}
       </div>
+      {desktop && (
+        <LazyPalette
+          {...palette}
+          onClose={closePalette}
+          onAdd={(request) => openAdd(request, palette.opener)}
+        />
+      )}
       <LazyAddSheet {...add} savingRef={addSaving} onClose={closeAdd} />
       <LazyAddTransactionModal
         assets={assets}

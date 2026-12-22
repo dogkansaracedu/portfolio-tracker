@@ -29,8 +29,7 @@ export function lazyWithPreload<P extends object>(
   }
 
   return Object.assign(Preloadable, {
-    preload: () => {
-      importWithoutReload(loadAndKeep).catch(() => {})
-    },
+    /** Resolves to whether the code has arrived. */
+    preload: () => importWithoutReload(loadAndKeep).then(() => true, () => false),
   })
 }

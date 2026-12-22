@@ -63,10 +63,10 @@ export default function AddSheet({ open, openId, request, opener, savingRef, onC
             }
             return opener instanceof HTMLElement && opener !== document.body ? opener : true
           }}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[min(calc(36.5rem+env(safe-area-inset-bottom)),94dvh)] w-full max-w-[30rem] touch-none flex-col rounded-t-3xl bg-background pb-safe text-foreground outline-none transition-[translate] duration-[320ms] ease-[cubic-bezier(.2,.85,.2,1)] data-ending-style:translate-y-full data-starting-style:translate-y-full motion-reduce:transition-none lg:inset-0 lg:m-auto lg:rounded-3xl lg:pb-3 lg:data-ending-style:translate-y-6 lg:data-ending-style:opacity-0 lg:data-starting-style:translate-y-6 lg:data-starting-style:opacity-0 lg:h-[34rem] lg:transition-[translate,opacity] lg:duration-200"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[min(calc(36.5rem+env(safe-area-inset-bottom)),94dvh)] w-full max-w-[30rem] touch-none flex-col rounded-t-3xl bg-background pb-safe text-foreground outline-none transition-[translate] duration-[320ms] ease-[cubic-bezier(.2,.85,.2,1)] data-ending-style:translate-y-full data-starting-style:translate-y-full motion-reduce:transition-none lg:top-[16dvh] lg:bottom-auto lg:h-auto lg:max-h-[76dvh] lg:overflow-hidden lg:rounded-3xl lg:ring-1 lg:ring-(--nx-line) lg:[--ring:var(--nx-stock)] lg:pb-2 lg:transition-[translate,opacity] lg:duration-150 lg:data-ending-style:translate-y-0 lg:data-ending-style:opacity-0 lg:data-starting-style:-translate-y-2 lg:data-starting-style:opacity-0"
           {...(desktop ? {} : drag)}
         >
-          <div className="mx-auto mt-2.5 mb-0.5 h-1 w-9 shrink-0 rounded-full bg-(--nx-line) lg:invisible" />
+          <div className="mx-auto mt-2.5 mb-0.5 h-1 w-9 shrink-0 rounded-full bg-(--nx-line) lg:hidden" />
           <WhenLoaded key={openId}>
             <AddFlow request={request} onBusy={setSaving} onHandOver={handOver} onClose={onClose} />
           </WhenLoaded>
@@ -111,10 +111,11 @@ function AddFlow({ request, onBusy, onHandOver, onClose }: {
 }) {
   const { assets } = useAssets()
   const { openTransactionModal } = useTransactionModal()
-  const [picked, setPicked] = useState<Pick | null>(() => {
+  const [given] = useState<Pick | null>(() => {
     const asset = assets.find((a) => a.id === request?.assetId)
     return asset ? { asset, side: request?.side ?? TRANSACTION_TYPES.BUY } : null
   })
+  const [picked, setPicked] = useState(given)
 
   if (!picked) {
     return (
@@ -132,7 +133,8 @@ function AddFlow({ request, onBusy, onHandOver, onClose }: {
     <AmountStep
       key={picked.asset.id}
       pick={picked}
-      onBack={() => setPicked(null)}
+      // Opened for one asset, there is no list to go back to.
+      onBack={given ? onClose : () => setPicked(null)}
       onBusy={onBusy}
       onSaved={onClose}
     />

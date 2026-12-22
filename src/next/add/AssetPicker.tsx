@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useId, useMemo, useState } from "react"
 import { ChevronLeft, Ellipsis, Repeat, Search } from "lucide-react"
 import { AssetIcon } from "@/components/common/AssetIcon"
 import { DialogTitle } from "@/components/ui/dialog"
@@ -13,14 +13,17 @@ import {
   TRANSFER_PAIR_FILTER_TYPE,
   type TransactionFilterType,
 } from "@/lib/constants/transaction-types"
-import { foldSearchText } from "@/lib/watchlist"
 import { latestTrades, recentFirst, type Side } from "@/next/add/trades"
 import { showTyped } from "@/next/add/typed"
+import { walkButtons } from "@/next/add/walkButtons"
 import { KEEPS_GESTURES } from "@/next/add/useDragToClose"
 import { Row } from "@/next/components/Row"
 import { IconButton } from "@/next/components/TopBar"
 import { tickerLabel } from "@/next/lib/tickerLabel"
+import { useActiveRow } from "@/next/lib/useActiveRow"
+import { useIsDesktop } from "@/next/lib/useIsDesktop"
 import { useNextMoney } from "@/next/lib/useNextMoney"
+import { rank } from "@/next/palette/rank"
 import type { Asset } from "@/types/database"
 
 export interface Pick {
@@ -42,7 +45,9 @@ const OTHER_TYPES: TransactionFilterType[] = [
   TRANSACTION_TYPES.TAX,
 ]
 
-const LIST = "flex-1 touch-pan-y overflow-y-auto overscroll-contain pb-3"
+const LIST = "min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain pb-3 lg:p-2"
+
+const focusOnMount = (el: HTMLElement | null) => el?.focus()
 
 export function AssetPicker({ onPick, onOther }: {
   onPick: (pick: Pick) => void
@@ -68,10 +73,15 @@ export function AssetPicker({ onPick, onOther }: {
     }
   }, [assets, transactions, options])
 
-  const needle = foldSearchText(query.trim())
-  const found = needle
-    ? ordered.filter((a) => foldSearchText(`${a.ticker} ${a.name}`).includes(needle))
-    : ordered
+  const needle = query.trim()
+  const found = rank(
+    ordered.map((asset) => ({
+      asset,
+      title: tickerLabel(asset.ticker),
+      words: `${asset.ticker} ${asset.name}`,
+    })),
+    query,
+  ).map(({ asset }) => asset)
 
   // Buying a currency needs its own price currency, which only the full form
   // asks for.
@@ -80,16 +90,42 @@ export function AssetPicker({ onPick, onOther }: {
       ? onOther(TRANSACTION_TYPES.BUY, asset.id)
       : onPick({ asset, side: TRANSACTION_TYPES.BUY })
 
+  const repeat = () => {
+    if (!lastBuy) return
+    onPick({
+      asset: lastBuy.asset,
+      side: TRANSACTION_TYPES.BUY,
+      quantity: bn(lastBuy.trade.amount).toFixed(),
+      placeId: lastBuy.trade.platform_id,
+    })
+  }
+
+  // On a laptop the arrows choose a row; its position in this list is its number.
+  const desktop = useIsDesktop()
+  const listId = useId()
+  const lead = needle ? [] : [...(lastBuy ? [repeat] : []), () => setShowOther(true)]
+  const picks = [...lead, ...found.map((asset) => () => pick(asset))]
+  const { active, setActive, listRef, onKeyDown } = useActiveRow(picks.length, (i) => picks[i]())
+  const option = (i: number) =>
+    desktop
+      ? { id: `${listId}-${i}`, active: i === active, onActive: () => setActive(i) }
+      : undefined
+
   if (showOther) {
     return (
-      <>
+      <div
+        ref={focusOnMount}
+        tabIndex={-1}
+        onKeyDown={walkButtons}
+        className="flex min-h-0 flex-1 flex-col outline-none"
+      >
         <div className="flex h-15 shrink-0 items-center gap-1 px-2">
           <IconButton label="Back" onClick={() => setShowOther(false)}>
             <ChevronLeft />
           </IconButton>
           <DialogTitle className="text-lg font-semibold">Other</DialogTitle>
         </div>
-        <div className={LIST} {...KEEPS_GESTURES}>
+        <div data-list className={LIST} {...KEEPS_GESTURES}>
           {OTHER_TYPES.map((type) => (
             <Row
               key={type}
@@ -98,14 +134,14 @@ export function AssetPicker({ onPick, onOther }: {
             />
           ))}
         </div>
-      </>
+      </div>
     )
   }
 
   return (
     <>
       <DialogTitle className="sr-only">Add</DialogTitle>
-      <label className="mx-5 mt-2.5 mb-1.5 flex h-12.5 shrink-0 items-center gap-2.5 rounded-[14px] bg-(--nx-soft) px-3.5 text-(--nx-mut) focus-within:ring-2 focus-within:ring-(--nx-stock)">
+      <label className="mx-5 mt-2.5 mb-1.5 flex h-12.5 shrink-0 items-center gap-2.5 rounded-[14px] bg-(--nx-soft) px-3.5 text-(--nx-mut) focus-within:ring-2 focus-within:ring-(--nx-stock) lg:m-0 lg:h-15 lg:rounded-none lg:border-b lg:border-(--nx-line) lg:bg-transparent lg:px-5 lg:focus-within:ring-0">
         <Search aria-hidden className="size-5.5 shrink-0 stroke-[1.8]" />
         {/* 16 px: iOS zooms the page into any smaller field. */}
         <input
@@ -119,14 +155,31 @@ export function AssetPicker({ onPick, onOther }: {
           placeholder="Asset"
           aria-label="Asset"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.repeat && needle && found[0]) pick(found[0])
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setActive(0)
           }}
+          onKeyDown={(e) => {
+            if (desktop) onKeyDown(e)
+            else if (e.key === "Enter" && !e.repeat && needle && found[0]) pick(found[0])
+          }}
+          {...(desktop && {
+            role: "combobox",
+            "aria-expanded": true,
+            "aria-autocomplete": "list",
+            "aria-controls": listId,
+            "aria-activedescendant": picks.length > 0 ? `${listId}-${active}` : undefined,
+          })}
           className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-(--nx-mut)"
         />
       </label>
-      <div className={LIST} {...KEEPS_GESTURES}>
+      <div
+        ref={listRef}
+        id={listId}
+        {...(desktop && { role: "listbox", "aria-label": "Assets" })}
+        className={LIST}
+        {...KEEPS_GESTURES}
+      >
         {!needle && (
           <>
             {lastBuy && (
@@ -146,14 +199,8 @@ export function AssetPicker({ onPick, onOther }: {
                   hide(showTyped(bn(lastBuy.trade.amount).toFixed(), DISPLAY_LOCALE)),
                   labelById(lastBuy.trade.platform_id),
                 ].join(" · ")}
-                onClick={() =>
-                  onPick({
-                    asset: lastBuy.asset,
-                    side: TRANSACTION_TYPES.BUY,
-                    quantity: bn(lastBuy.trade.amount).toFixed(),
-                    placeId: lastBuy.trade.platform_id,
-                  })
-                }
+                onClick={repeat}
+                option={option(0)}
               />
             )}
             <Row
@@ -164,17 +211,19 @@ export function AssetPicker({ onPick, onOther }: {
               }
               title="Other"
               onClick={() => setShowOther(true)}
+              option={option(lead.length - 1)}
             />
-            <div className="mx-5 my-1.5 h-px bg-(--nx-line)" />
+            <div aria-hidden className="mx-5 my-1.5 h-px bg-(--nx-line)" />
           </>
         )}
-        {found.map((asset) => (
+        {found.map((asset, i) => (
           <Row
             key={asset.id}
             icon={<AssetIcon asset={asset} size="lg" />}
             title={tickerLabel(asset.ticker)}
             detail={asset.name}
             onClick={() => pick(asset)}
+            option={option(lead.length + i)}
           />
         ))}
       </div>
