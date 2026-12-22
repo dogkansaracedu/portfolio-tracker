@@ -12,7 +12,7 @@ import { MWR_LABEL, TWR_LABEL } from "@/lib/constants/returns"
 import { RangeTabs } from "@/next/components/RangeTabs"
 import { ScrubChart, type ChartLine } from "@/next/components/ScrubChart"
 import { chartDayLabel, chartStartLabel } from "@/next/lib/chartLabels"
-import { formatReturn, MISSING } from "@/next/lib/format"
+import { formatPoints, formatReturn, MISSING } from "@/next/lib/format"
 import { NEXT_RANGE_KEY, type NextRange } from "@/next/lib/ranges"
 import { buildRace } from "@/next/performance/race"
 import { cn } from "@/lib/utils"
@@ -35,9 +35,6 @@ const percent = (value: number | null) =>
   value === null
     ? MISSING
     : formatReturn(value, Math.abs(value) >= ONE_PLACE_FROM ? 1 : PLACES)
-
-/** Percentage points: the gap between two returns, not a return. */
-const points = (value: number) => `${formatReturn(value, PLACES).replace("%", "")} pts`
 
 /** TWR, MWR and the index over one range: the figures and their lines. */
 export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
@@ -97,7 +94,7 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
   const timingAt = (i: number) => {
     const picks = returnAt("twr", i)
     const money = returnAt("mwr", i)
-    return picks === null || money === null ? MISSING : `${about}${points(money - picks)}`
+    return picks === null || money === null ? MISSING : `${about}${formatPoints(money - picks, PLACES)}`
   }
   const dayName = (i: number) =>
     i === last ? NOW_LABEL : oneDay ? days[i].label : chartDayLabel(days[i].dateMs)

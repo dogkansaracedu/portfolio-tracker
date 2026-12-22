@@ -14,6 +14,7 @@ import { GroupLabel, Row } from "@/next/components/Row"
 import { Screen } from "@/next/components/Screen"
 import { TopBar } from "@/next/components/TopBar"
 import { formatPrice, formatReturn, toneClass } from "@/next/lib/format"
+import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 
 const LIST_ROUTE = "/portfolio"
@@ -26,7 +27,7 @@ export default function AssetPage() {
   // A column at least as tall as the screen, so the bar ends up at its foot.
   return (
     <div className="flex min-h-full flex-col">
-      <TopBar title={detail.asset?.ticker ?? "Asset"} back={LIST_ROUTE}>
+      <TopBar title={detail.asset ? tickerLabel(detail.asset.ticker) : "Asset"} back={LIST_ROUTE}>
         <UnitPrice detail={detail} />
       </TopBar>
       <Screen>{() => <AssetScreen key={assetId} assetId={assetId} detail={detail} />}</Screen>

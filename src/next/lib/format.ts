@@ -49,6 +49,11 @@ export function formatReturn(pct: number, decimals = 1): string {
   return `${Number(text) === 0 ? "" : signOf(pct, true)}${text}%`
 }
 
+/** The gap between two returns, in percentage points: not a return itself. */
+export function formatPoints(points: number, decimals = 1): string {
+  return `${formatReturn(points, decimals).replace("%", "")} pts`
+}
+
 /** A part of a whole: unsigned, whole numbers; under 1 shows as "<1%". */
 export function formatShare(pct: number): string {
   if (pct > 0 && pct < 1) return "<1%"

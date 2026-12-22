@@ -12,6 +12,7 @@ import { quoteCurrency } from "@/next/asset/quote"
 import { ScrubChart } from "@/next/components/ScrubChart"
 import { chartDayLabel, chartStartLabel } from "@/next/lib/chartLabels"
 import { formatPrice, formatReturn, formatShare, MISSING, toneClass } from "@/next/lib/format"
+import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 import { cn } from "@/lib/utils"
 
@@ -103,7 +104,7 @@ export function AssetPosition({ asset, enriched, detail }: {
           dots={chart.dots}
           startLabel={chartStartLabel(chart.times)}
           endLabel={dayName(touched !== null && touched <= last ? touched : last)}
-          label={`${asset.ticker} value and cost`}
+          label={`${tickerLabel(asset.ticker)} value and cost`}
           describe={(i) => {
             const { value, gain: g } = reading(i)
             return [dayName(i), value, g && gain(g.usd)].filter(Boolean).join(", ")

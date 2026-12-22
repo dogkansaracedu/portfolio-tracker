@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { formatReturn } from "@/next/lib/format"
+import { formatPoints, formatReturn } from "@/next/lib/format"
 import { Scene } from "@/next/glossary/Scene"
 import {
   EARLY, FUND_PCT, LATE, fundFactor, mix, moneyWeightedPct, part, valueAt,
@@ -143,7 +143,7 @@ export function TimingScene() {
     <Scene
       seconds={8}
       height={190}
-      label={`TWR stays at +20%. Timing is the distance from there to MWR: −3% when paying in early, −48% when paying in late.`}
+      label={`TWR stays at +20%. Timing is the distance from there to MWR: −3 points when paying in early, −48 when paying in late.`}
       draw={(t) => {
         const mwr = mix(early, late, part(t, 2.6, 3.8) - part(t, 6.6, 7.6))
         const y = (pct: number) => 92 - pct * 2.1
@@ -165,7 +165,7 @@ export function TimingScene() {
             <path d={`M262 ${y(FUND_PCT)}V${y(mwr)}`} stroke="var(--nx-warn)" strokeWidth={3} />
             <Label x={274} y={y(FUND_PCT) + 16} anchor="start">Timing</Label>
             <Label x={274} y={y(FUND_PCT) + 42} anchor="start" size={24} fill={INK} weight={650}>
-              {formatReturn(gap, 0)}
+              {formatPoints(gap, 0)}
             </Label>
           </>
         )
