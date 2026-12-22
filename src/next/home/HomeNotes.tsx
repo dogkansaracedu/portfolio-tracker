@@ -75,12 +75,12 @@ export function HomeNotes() {
   const notes = [...useBalanceNotes(), ...useTermNotes(), ...useIncomeNotes()]
   if (notes.length === 0) return null
   return (
-    <div className="grid gap-2 px-5 pt-4.5">
+    <div className="grid gap-2 px-5 pt-4.5 lg:flex lg:flex-wrap lg:pt-3">
       {notes.map((note) => (
         <Link
           key={note.key}
           to={note.to}
-          className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-[14px] bg-(--nx-warn-soft) px-3.5 text-[15px] font-[550] text-(--nx-warn)"
+          className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-[14px] bg-(--nx-warn-soft) px-3.5 text-[15px] font-[550] text-(--nx-warn) lg:min-h-10 lg:text-sm"
         >
           <span aria-hidden className="size-2 shrink-0 rounded-full bg-current" />
           <span className="min-w-0 truncate">{note.text}</span>

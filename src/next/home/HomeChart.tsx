@@ -28,9 +28,10 @@ interface HomeChartProps {
   touched: number | null
   describe: (index: number) => string
   onScrub: (index: number | null) => void
+  height?: number
 }
 
-export function HomeChart({ range, points, investedUsd, color, touched, describe, onScrub }: HomeChartProps) {
+export function HomeChart({ range, points, investedUsd, color, touched, describe, onScrub, height }: HomeChartProps) {
   const { currency } = useNextMoney()
 
   const { times, values, invested, baseline } = useMemo(() => {
@@ -73,6 +74,7 @@ export function HomeChart({ range, points, investedUsd, color, touched, describe
       label="Value over time"
       describe={(index) => `${pointLabel(index)}, ${describe(index)}`}
       onScrub={onScrub}
+      height={height}
     />
   )
 }

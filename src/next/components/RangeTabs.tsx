@@ -20,7 +20,7 @@ export function RangeTabs({
           onClick={() => onChange(range.id)}
           className={cn(
             "h-11 flex-1 rounded-[10px] text-sm font-[550]",
-            value === range.id ? "bg-(--nx-soft)" : "text-(--nx-mut)",
+            value === range.id ? "bg-(--nx-soft)" : "text-(--nx-mut) hover:text-foreground",
           )}
         >
           {range.label}

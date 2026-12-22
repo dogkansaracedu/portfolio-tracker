@@ -26,7 +26,7 @@ export function ShareBar({ name, pct, amount, color, scale, mark, over = false, 
     <button
       type="button"
       onClick={onClick}
-      className="block w-full px-5 pt-[13px] pb-3 text-left font-medium tabular-nums active:bg-(--nx-soft)"
+      className="group block w-full px-5 pt-[13px] pb-3 text-left font-medium tabular-nums active:bg-(--nx-soft) lg:rounded-xl lg:hover:bg-(--nx-soft)"
     >
       <span className="flex items-baseline">
         <span className="min-w-0 truncate">{name}</span>
@@ -39,7 +39,7 @@ export function ShareBar({ name, pct, amount, color, scale, mark, over = false, 
           </span>
         )}
       </span>
-      <span aria-hidden className="relative mt-[9px] block h-2 rounded-sm bg-(--nx-soft)">
+      <span aria-hidden className="relative mt-[9px] block h-2 rounded-sm bg-(--nx-soft) lg:group-hover:bg-(--nx-line)">
         <span
           className="absolute inset-y-0 left-0 rounded-sm transition-[width] duration-350 motion-reduce:transition-none"
           style={{ width: width(pct, scale), background: over ? "var(--nx-warn)" : color }}

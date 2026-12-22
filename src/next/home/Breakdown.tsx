@@ -60,7 +60,7 @@ export function Breakdown({ pnl }: { pnl: PnLSummary }) {
 
   return (
     <section aria-label="Breakdown" className="pb-7">
-      <div role="group" aria-label="Breakdown by" className="mt-6.5 flex gap-5 border-b border-(--nx-line) px-5">
+      <div role="group" aria-label="Breakdown by" className="mt-6.5 flex gap-5 border-b border-(--nx-line) px-5 lg:mx-5 lg:mt-0 lg:px-0">
         {LENSES.map(({ id, label }) => (
           <button
             key={id}
@@ -69,7 +69,7 @@ export function Breakdown({ pnl }: { pnl: PnLSummary }) {
             onClick={() => setLens(id)}
             className={cn(
               "-mb-px h-11 min-w-11 border-b-2 font-[550]",
-              lens === id ? "border-foreground" : "border-transparent text-(--nx-mut)",
+              lens === id ? "border-foreground" : "border-transparent text-(--nx-mut) hover:text-foreground",
             )}
           >
             {label}
@@ -92,7 +92,7 @@ export function Breakdown({ pnl }: { pnl: PnLSummary }) {
           <button
             type="button"
             onClick={() => setAllStocks(true)}
-            className="h-12 w-full px-5 text-left font-[550] text-(--nx-mut) active:bg-(--nx-soft)"
+            className="h-12 w-full px-5 text-left font-[550] text-(--nx-mut) hover:bg-(--nx-soft) active:bg-(--nx-soft) lg:rounded-xl"
           >
             Show all
           </button>
