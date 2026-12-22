@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
@@ -13,12 +14,18 @@ import {
 import { useAuth } from "@/hooks/useAuth"
 import type { Transaction, ExchangeRate } from "@/types/database"
 
+/** Fetches something that belongs with the transactions and returns the state
+ *  update that shows it, or null when there is nothing to show. */
+type CompanionLoad = () => Promise<(() => void) | null>
+
 interface TransactionDataValue {
   transactions: Transaction[]
   rates: ExchangeRate[]
   loading: boolean
   error: string | null
   refresh: () => Promise<void>
+  /** Have every later refresh run `load` too and show both in one render. */
+  setCompanionLoad: (load: CompanionLoad | null) => void
 }
 
 const TransactionDataContext = createContext<TransactionDataValue | null>(null)
@@ -30,86 +37,70 @@ export function TransactionDataProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // External (mutation-driven) refresh. Mutation flows are user-initiated
-  // single events, so cancellation is unnecessary here.
+  // `loading` gates full-page skeletons, so only a load with nothing to show
+  // yet turns it on; a refresh after a save runs behind the data on screen.
+  const loadedForUserRef = useRef<string | null>(null)
+  // Only the latest call may write state, so a load still in flight when the
+  // user signs out or switches can't bring the previous user's data back.
+  const latestCallRef = useRef(0)
+  // Holdings: with the page staying on screen during a refresh, new
+  // transactions next to old balances would show a wrong P&L for a moment.
+  const companionLoadRef = useRef<CompanionLoad | null>(null)
+  const setCompanionLoad = useCallback((load: CompanionLoad | null) => {
+    companionLoadRef.current = load
+  }, [])
+
   const refresh = useCallback(async () => {
-    if (!user) {
+    const call = ++latestCallRef.current
+    if (loadedForUserRef.current !== (user?.id ?? null)) {
+      loadedForUserRef.current = null
       setTransactions([])
       setRates([])
-      setError(null)
+    }
+    setError(null)
+    if (!user) {
       setLoading(false)
       return
     }
-    setLoading(true)
-    setError(null)
+    const firstLoad = loadedForUserRef.current === null
+    if (firstLoad) setLoading(true)
     try {
-      const [tx, rt] = await Promise.all([
+      const [tx, rt, showCompanion] = await Promise.all([
         fetchTransactionsForAllAssets(user.id),
         fetchAllExchangeRates(),
+        firstLoad ? null : companionLoadRef.current?.(),
       ])
+      if (call !== latestCallRef.current) return
       setTransactions(tx)
       setRates(rt)
+      showCompanion?.()
+      loadedForUserRef.current = user.id
     } catch (err) {
       console.error("TransactionDataProvider load failed:", err)
+      if (call !== latestCallRef.current) return
       setError(
         err instanceof Error ? err.message : "Failed to load transaction data",
       )
     } finally {
-      setLoading(false)
+      if (call === latestCallRef.current) setLoading(false)
     }
   }, [user])
 
-  // Mount/auth-change load. Uses a cancellation flag so a logout (or user
-  // switch) mid-fetch can't clobber the new state with the previous user's
-  // data once the in-flight Promise.all settles.
+  // Load on mount and whenever the user changes.
   useEffect(() => {
-    let cancelled = false
-
-    ;(async () => {
-      if (!user) {
-        if (!cancelled) {
-          setTransactions([])
-          setRates([])
-          setError(null)
-          setLoading(false)
-        }
-        return
-      }
-      if (!cancelled) {
-        setLoading(true)
-        setError(null)
-      }
-      try {
-        const [tx, rt] = await Promise.all([
-          fetchTransactionsForAllAssets(user.id),
-          fetchAllExchangeRates(),
-        ])
-        if (!cancelled) {
-          setTransactions(tx)
-          setRates(rt)
-        }
-      } catch (err) {
-        console.error("TransactionDataProvider load failed:", err)
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load transaction data",
-          )
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [user])
+    void refresh()
+  }, [refresh])
 
   return (
     <TransactionDataContext.Provider
-      value={{ transactions, rates, loading, error, refresh }}
+      value={{
+        transactions,
+        rates,
+        loading,
+        error,
+        refresh,
+        setCompanionLoad,
+      }}
     >
       {children}
     </TransactionDataContext.Provider>

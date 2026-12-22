@@ -1,13 +1,5 @@
 import { lazy } from "react"
 
-// Dashboard charts (default exports)
-export const DashboardHero = lazy(
-  () => import("@/components/dashboard/DashboardHero"),
-)
-export const AllocationChart = lazy(
-  () => import("@/components/dashboard/AllocationChart"),
-)
-
 // Performance charts (named exports — wrap to satisfy lazy()'s default-export requirement)
 export const PortfolioValueChart = lazy(() =>
   import("@/components/performance/PortfolioValueChart").then((m) => ({

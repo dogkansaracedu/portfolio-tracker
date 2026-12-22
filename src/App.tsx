@@ -5,13 +5,13 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute"
 import RouteSkeleton from "@/components/layout/RouteSkeleton"
 import DashboardPage from "@/pages/DashboardPage"
 import MorePage from "@/pages/MorePage"
-import LoginPage from "@/pages/LoginPage"
-import SignupPage from "@/pages/SignupPage"
 import { FEATURES } from "@/lib/features"
 import { WATCHLIST_ROUTE } from "@/lib/constants/watchlist"
 import { ADMIN_ROUTE } from "@/lib/constants/admin"
 import { OAUTH_CONSENT_ROUTE } from "@/lib/constants/oauth"
 
+const LoginPage = lazy(() => import("@/pages/LoginPage"))
+const SignupPage = lazy(() => import("@/pages/SignupPage"))
 const PortfolioPage = lazy(() => import("@/pages/PortfolioPage"))
 const AssetDetailPage = lazy(() => import("@/pages/AssetDetailPage"))
 const TransactionsPage = lazy(() => import("@/pages/TransactionsPage"))
@@ -36,8 +36,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         {/* Public routes */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/login" element={<Lazy><LoginPage /></Lazy>} />
+        <Route path="/signup" element={<Lazy><SignupPage /></Lazy>} />
 
         {/* Protected routes */}
         <Route element={<ProtectedRoute />}>

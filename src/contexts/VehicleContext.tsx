@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
@@ -97,10 +98,21 @@ async function ensureRatesFor(
   )
 }
 
+interface VehicleSession {
+  userId: string
+  vehicles: Vehicle[]
+  items: VehicleMaintenanceItem[]
+  entries: VehicleCostEntry[]
+}
+
+/** What the page last held, so coming back to it neither refetches nor shows a
+ *  skeleton. Kept with its user id; another user's rows are never read. */
+let session: VehicleSession | null = null
+
 /**
- * Single shared fetch of the user's vehicle data (Component 17). It follows
- * the house rule and loads once per session rather than fetching on mount at
- * each call site.
+ * The user's vehicle data (Component 17). Only the Vehicle page reads it, so
+ * the page mounts this provider itself: nothing vehicle-related is downloaded
+ * at startup. It loads once per session, on the first visit.
  *
  * All three tables load together: the schedule cannot say what is due without
  * both the plan and the cost entries that closed its items, so splitting them
@@ -112,11 +124,16 @@ async function ensureRatesFor(
  */
 export function VehicleProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
-  const [vehicles, setVehicles] = useState<Vehicle[]>([])
-  const [items, setItems] = useState<VehicleMaintenanceItem[]>([])
-  const [entries, setEntries] = useState<VehicleCostEntry[]>([])
-  const [loading, setLoading] = useState(true)
+  const [kept] = useState(() =>
+    session !== null && session.userId === user?.id ? session : null,
+  )
+  const [vehicles, setVehicles] = useState<Vehicle[]>(kept?.vehicles ?? [])
+  const [items, setItems] = useState<VehicleMaintenanceItem[]>(kept?.items ?? [])
+  const [entries, setEntries] = useState<VehicleCostEntry[]>(kept?.entries ?? [])
+  const [loading, setLoading] = useState(kept === null)
   const [error, setError] = useState<string | null>(null)
+  /** Whose rows the state above holds; null until a load has succeeded. */
+  const loadedForUserRef = useRef<string | null>(kept?.userId ?? null)
 
   const refresh = useCallback(async () => {
     // Per-user rows behind RLS; skip the guaranteed-empty round-trip while
@@ -139,6 +156,7 @@ export function VehicleProvider({ children }: { children: ReactNode }) {
       setVehicles(v)
       setItems(i)
       setEntries(e)
+      loadedForUserRef.current = user.id
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to fetch vehicle data",
@@ -149,8 +167,16 @@ export function VehicleProvider({ children }: { children: ReactNode }) {
   }, [user])
 
   useEffect(() => {
+    if (user && loadedForUserRef.current === user.id) return
     void refresh()
-  }, [refresh])
+  }, [user, refresh])
+
+  // Follows every write as well as the load, so a return visit sees both.
+  useEffect(() => {
+    if (user && loadedForUserRef.current === user.id) {
+      session = { userId: user.id, vehicles, items, entries }
+    }
+  }, [user, vehicles, items, entries])
 
   // ─── Vehicles
   const addVehicle = useCallback(

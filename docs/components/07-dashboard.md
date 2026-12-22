@@ -285,7 +285,9 @@ with amounts hidden.
 switching it re-renders the page. Conversions use snapshot-recorded FX (per-point
 in the chart) so historical points aren't retro-converted at today's rate.
 
-**Empty / loading.** While data loads, show placeholder cards. With no assets at
+**Empty / loading.** While data loads for the first time in a session, show
+placeholder cards. Coming back to the page, or saving a transaction, keeps the
+figures on screen and updates them when the new data arrives. With no assets at
 all, show a welcome/empty state linking to settings. The hero shows a "not enough
 data" placeholder when fewer than two points exist for the chosen range.
 

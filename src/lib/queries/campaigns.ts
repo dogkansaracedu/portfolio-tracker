@@ -6,9 +6,16 @@ import {
 } from "@/lib/constants/campaigns";
 import type { Campaign, CampaignResearchRun } from "@/types/database";
 
+/** The run fields the app shows. The table also holds `raw_output` and
+ *  `rejected_rows`, debugging blobs that must not be downloaded at startup. */
+export type CampaignRunInfo = Pick<
+  CampaignResearchRun,
+  "id" | "ran_at" | "summary"
+>;
+
 export interface LatestCampaigns {
   /** Null when no successful research run exists yet. */
-  run: CampaignResearchRun | null;
+  run: CampaignRunInfo | null;
   campaigns: Campaign[];
 }
 
@@ -18,13 +25,12 @@ export interface LatestCampaigns {
  * run is skipped entirely, so the previous good data stays on screen.
  *
  * Two round-trips rather than an embedded select: the run is a single row and
- * the rows hang off it, so a join would repeat the run's `raw_output` blob on
- * every campaign.
+ * the rows hang off it, so a join would repeat the run on every campaign.
  */
 export async function fetchLatestCampaigns(): Promise<LatestCampaigns> {
   const { data: runs, error: runError } = await supabase
     .from(CAMPAIGN_RUNS_TABLE)
-    .select("*")
+    .select("id, ran_at, summary")
     .eq("status", CAMPAIGN_RUN_STATUS.success)
     .order("ran_at", { ascending: false })
     .limit(1);
@@ -33,7 +39,7 @@ export async function fetchLatestCampaigns(): Promise<LatestCampaigns> {
     throw new Error(`Failed to fetch campaign research run: ${runError.message}`);
   }
 
-  const run: CampaignResearchRun | null = runs?.[0] ?? null;
+  const run: CampaignRunInfo | null = runs?.[0] ?? null;
   if (!run) return { run: null, campaigns: [] };
 
   const { data, error } = await supabase

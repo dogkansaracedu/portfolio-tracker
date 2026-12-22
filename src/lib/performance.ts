@@ -379,11 +379,23 @@ export function computeTWRSeries(
     { date: snaps[0].snapshot_date, cumulativePct: 0 },
   ]
 
+  // Periods are consecutive and transactions are sorted, so each period's
+  // transactions, dated in (start, end], are one slice that only moves forward.
+  // Scanning the whole ledger once per snapshot is what made long histories slow.
+  const dayOf = (tx: Transaction) => tx.date.slice(0, 10)
+  let from = 0
+
   for (let i = 1; i < snaps.length; i++) {
+    const start = snaps[i - 1].snapshot_date
+    const end = snaps[i].snapshot_date
+    while (from < sortedTxs.length && dayOf(sortedTxs[from]) <= start) from++
+    let to = from
+    while (to < sortedTxs.length && dayOf(sortedTxs[to]) <= end) to++
+
     const sp = subPeriodReturn(
       snaps[i - 1],
       snaps[i],
-      sortedTxs,
+      sortedTxs.slice(from, to),
       rates,
       internalParentIds,
     )

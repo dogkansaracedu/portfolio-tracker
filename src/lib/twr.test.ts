@@ -1,11 +1,16 @@
 import { describe, it, expect } from "vitest"
 import {
+  collectPairedParentIds,
   computeMonthlyReturns,
   computeTWRSeries,
+  sortSnapshotsAsc,
+  subPeriodReturn,
   withLivePoint,
 } from "@/lib/performance"
+import { bn } from "@/lib/config"
 import { computeMWRSeries } from "@/lib/mwr"
-import { snapshot, buy, sell } from "@/lib/pnl/test-fixtures"
+import { snapshot, buy, sell, rate, tx } from "@/lib/pnl/test-fixtures"
+import type { ExchangeRate, Snapshot, Transaction } from "@/types/database"
 
 describe("computeMonthlyReturns — per-period money-weighted (XIRR) return", () => {
   it("returns +10% / +$100 for a flow-free 1000→1100 period", () => {
@@ -184,5 +189,81 @@ describe("live 'now' point when today's snapshot already exists", () => {
   it("appends when the series ends before today", () => {
     const series = withLivePoint(snaps.slice(0, 1), live, (s) => s.snapshot_date)
     expect(series.map((s) => s.snapshot_date)).toEqual(["2026-12-07", "2026-12-08"])
+  })
+})
+
+describe("computeTWRSeries — each period sees exactly its own transactions", () => {
+  /** The same chain, with every period scanning the whole ledger. */
+  function fullScan(snapshots: Snapshot[], txs: Transaction[], rates: ExchangeRate[]) {
+    const snaps = sortSnapshotsAsc(snapshots)
+    const sorted = [...txs].sort((a, b) =>
+      a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+    )
+    const paired = collectPairedParentIds(txs)
+    let factor = bn(1)
+    let approximate = false
+    const pcts = [0]
+    for (let i = 1; i < snaps.length; i++) {
+      const p = subPeriodReturn(snaps[i - 1], snaps[i], sorted, rates, paired)
+      if (p.returnFraction !== null) factor = factor.times(bn(1).plus(p.returnFraction))
+      if (p.hadExternalFlow && p.spanDays > 1) approximate = true
+      pcts.push(factor.minus(1).times(100).toNumber())
+    }
+    return { pcts, approximate }
+  }
+
+  /** Seeded, so a failure reproduces (mulberry32). */
+  function seeded(seed: number) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+  }
+
+  const TYPES = [
+    "buy", "sell", "transfer_in", "transfer_out", "dividend", "fee", "cash_credit",
+  ] as const
+
+  /** Snapshots cover days 20–79; transactions fall on days 0–99, so some are
+   *  before the first snapshot, some after the last, several on one day. Both
+   *  lists come unsorted, and a snapshot date can repeat. */
+  function randomCase(seed: number) {
+    const rnd = seeded(seed)
+    const int = (n: number) => Math.floor(rnd() * n)
+    const day = (n: number) =>
+      new Date(Date.UTC(2026, 0, 1 + n)).toISOString().slice(0, 10)
+    const txs: Transaction[] = Array.from({ length: int(60) }, (_, i) =>
+      tx({
+        id: `t${i}`,
+        type: TYPES[int(TYPES.length)],
+        amount: 1 + rnd() * 9,
+        unit_price: rnd() * 500,
+        fee: rnd() < 0.3 ? rnd() * 5 : 0,
+        price_currency: rnd() < 0.3 ? "TRY" : "USD",
+        date: day(int(100)) + (rnd() < 0.5 ? `T${10 + int(14)}:30:00+00:00` : ""),
+        linked_tx_id: rnd() < 0.2 ? `t${int(60)}` : null,
+      }),
+    )
+    const snaps = Array.from({ length: int(40) }, () =>
+      snapshot(day(20 + int(60)), [
+        { ticker: "BTC", value_usd: rnd() < 0.05 ? 0 : rnd() * 20000 },
+      ]),
+    )
+    const rates = [10, 50, 90].map((n) => rate(day(n), { usd_try: 40 + n / 10 }))
+    return { snaps, txs, rates }
+  }
+
+  it("equals the full scan exactly on random ledgers", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const { snaps, txs, rates } = randomCase(seed)
+      if (snaps.length === 0) continue
+      const actual = computeTWRSeries(snaps, txs, rates)
+      const expected = fullScan(snaps, txs, rates)
+      const label = `seed ${seed}`
+      expect(actual.points.map((p) => p.cumulativePct), label).toEqual(expected.pcts)
+      expect(actual.approximate, label).toBe(expected.approximate)
+    }
   })
 })

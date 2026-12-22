@@ -18,14 +18,14 @@ import { SnapshotsProvider } from "@/contexts/SnapshotsContext"
 import { ThemeProvider } from "@/contexts/ThemeContext"
 import { TransactionProvider } from "@/contexts/TransactionContext"
 import { TransactionDataProvider } from "@/contexts/TransactionDataContext"
-import { VehicleProvider } from "@/contexts/VehicleContext"
 import { Toaster } from "@/components/ui/sonner"
 import { ErrorBoundary } from "@/components/common/ErrorBoundary"
 import App from "./App"
 import { initAnalytics } from "@/lib/analytics"
+import { onIdle } from "@/lib/idle"
 import "./index.css"
 
-initAnalytics()
+onIdle(() => initAnalytics())
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -46,10 +46,8 @@ createRoot(document.getElementById("root")!).render(
                                 <CampaignsProvider>
                                   <InterestProvider>
                                     <OwnerScopeProvider>
-                                      <VehicleProvider>
-                                        <ErrorBoundary><App /></ErrorBoundary>
-                                        <Toaster />
-                                      </VehicleProvider>
+                                      <ErrorBoundary><App /></ErrorBoundary>
+                                      <Toaster />
                                     </OwnerScopeProvider>
                                   </InterestProvider>
                                 </CampaignsProvider>

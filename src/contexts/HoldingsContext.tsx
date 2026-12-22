@@ -3,11 +3,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
 import { useAuth } from "@/hooks/useAuth"
 import { useTransactionModal } from "@/contexts/TransactionContext"
+import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { bn, BN_ZERO } from "@/lib/config"
 import { fetchHoldings, type HoldingWithDetails } from "@/lib/queries/holdings"
 
@@ -33,21 +35,37 @@ const HoldingsContext = createContext<HoldingsContextValue | null>(null)
 export function HoldingsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const { txVersion } = useTransactionModal()
+  const { setCompanionLoad } = useTransactionData()
   const [holdings, setHoldings] = useState<HoldingWithDetails[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // `loading` gates full-page skeletons, so only a load with nothing to show
+  // yet turns it on; a refetch after a save runs behind the data on screen.
+  const loadedForUserRef = useRef<string | null>(null)
+  // Only the latest call may write state, so a load still in flight when the
+  // user signs out or switches can't bring the previous user's data back.
+  const latestCallRef = useRef(0)
+
   const refetch = useCallback(async () => {
-    if (!user) return
-    setLoading(true)
+    const call = ++latestCallRef.current
+    if (loadedForUserRef.current !== (user?.id ?? null)) {
+      loadedForUserRef.current = null
+      setHoldings([])
+      setLoading(true)
+    }
     setError(null)
+    if (!user) return
     try {
       const data = await fetchHoldings(user.id)
+      if (call !== latestCallRef.current) return
       setHoldings(data)
+      loadedForUserRef.current = user.id
     } catch (err) {
+      if (call !== latestCallRef.current) return
       setError(err instanceof Error ? err.message : "Failed to fetch holdings")
     } finally {
-      setLoading(false)
+      if (call === latestCallRef.current) setLoading(false)
     }
   }, [user])
 
@@ -57,6 +75,25 @@ export function HoldingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refetch()
   }, [refetch, txVersion])
+
+  // A save refreshes transactions first and bumps txVersion after. Loading the
+  // balances along with the transactions keeps the two in step on screen. A
+  // failure here is left to the txVersion refetch above, which reports it.
+  useEffect(() => {
+    if (!user) return
+    setCompanionLoad(async () => {
+      const call = latestCallRef.current
+      try {
+        const data = await fetchHoldings(user.id)
+        return () => {
+          if (call === latestCallRef.current) setHoldings(data)
+        }
+      } catch {
+        return null
+      }
+    })
+    return () => setCompanionLoad(null)
+  }, [user, setCompanionLoad])
 
   /** Filter already-loaded holdings for a specific asset. */
   const getHoldingsForAsset = useCallback(
