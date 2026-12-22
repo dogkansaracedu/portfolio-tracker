@@ -18,8 +18,8 @@ how the code is organised. Where the two disagree, this file wins.
 ## Reversible by construction
 
 - `look`: `"classic" | "new"`, a per-device preference in localStorage, switched in Settings
-  ("New look") and from the new More screen. One constant holds the default. It starts as
-  `"classic"`.
+  ("New look") and from the new More screen. One constant holds the default. It is
+  `"new"` since 0.40.0.
 - All new UI lives in `src/next/`. Classic pages and components are not restyled. Removing the
   look means deleting `src/next/` and the switch.
 - The new look covers phones and tablets (below the `lg` breakpoint). Desktop keeps the classic

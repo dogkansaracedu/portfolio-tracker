@@ -6,8 +6,8 @@ versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fix
 and patches move only the third digit.
 
 ## [0.40.0] — 2026-12-22
-- **A new look for phones, off by default.** Settings → "New look on phone" turns
-  it on; More → "Classic look" goes back. Home, Portfolio, asset, activity and a
+- **A new look for phones.** More → "Classic look" goes back, Settings → "New look
+  on phone" returns. Home, Portfolio, asset, activity and a
   faster Add with Undo are rebuilt edge to edge, with far less text.
 - **Performance:** TWR and MWR side by side, the gap between them, the S&P 500
   under the same cash flows, and monthly gains.

@@ -11,9 +11,9 @@ percentage means what the [Glossary](GLOSSARY.md) says it means.
 
 ## Choosing it
 
-- Off by default. Chosen per device in Settings ("New look on phone") and left
-  from its More screen ("Classic look"). The switch is immediate and changes
-  nothing but the interface.
+- What a phone or tablet opens with. Its More screen ("Classic look") leaves it and
+  Settings ("New look on phone") brings it back; the choice is kept per device.
+  The switch is immediate and changes nothing but the interface.
 - Desktop widths always show the classic look.
 - Both looks share every address. A page without a new version (watchlist,
   retirement, budget, campaigns, foreign income, vehicle, settings, admin)

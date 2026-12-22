@@ -3,12 +3,12 @@ import { MEDIA_QUERY, useMediaQuery } from "@/hooks/useMediaQuery"
 
 /**
  * Which interface this device shows. The new look lives entirely in
- * `src/next/` and is loaded only when chosen; the classic one is untouched.
+ * `src/next/` and is loaded only where it shows; the classic one is untouched.
  */
 export type Look = "classic" | "new"
 
 /** What a device that never chose gets. */
-export const DEFAULT_LOOK: Look = "classic"
+export const DEFAULT_LOOK: Look = "new"
 
 const LOOK_KEY = "portfolio-look"
 
@@ -49,6 +49,10 @@ function subscribe(notify: () => void) {
 export function useLook(): Look {
   return useSyncExternalStore(subscribe, () => current)
 }
+
+/** {@link useIsNewLook} outside React, for the first download. */
+export const startsInNewLook = () =>
+  current === "new" && !window.matchMedia(MEDIA_QUERY.lg).matches
 
 /** True where the new look is what renders: chosen, and below the desktop
  *  breakpoint (it has no desktop layout yet). */

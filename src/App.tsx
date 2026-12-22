@@ -6,7 +6,7 @@ import ByLook from "@/components/layout/ByLook"
 import RouteSkeleton from "@/components/layout/RouteSkeleton"
 import DashboardPage from "@/pages/DashboardPage"
 import MorePage from "@/pages/MorePage"
-import { useIsNewLook } from "@/lib/look"
+import { startsInNewLook, useIsNewLook } from "@/lib/look"
 import { FEATURES } from "@/lib/features"
 import { CAMPAIGN_COPY } from "@/lib/constants/campaigns"
 import { VEHICLE_COPY } from "@/lib/constants/vehicle"
@@ -31,10 +31,12 @@ const WatchlistPage = lazy(() => import("@/pages/WatchlistPage"))
 const OAuthConsentPage = lazy(() => import("@/pages/OAuthConsentPage"))
 const AdminPage = lazy(() => import("@/pages/AdminPage"))
 
-// The new look, one chunk per screen, fetched only on devices that chose it.
-const NextLayout = lazy(() => import("@/next/NextLayout"))
+// The new look, one chunk per screen, fetched only where it shows.
+const loadNextLayout = () => import("@/next/NextLayout")
+const loadNextHome = () => import("@/next/pages/HomePage")
+const NextLayout = lazy(loadNextLayout)
 const NextClassicPage = lazy(() => import("@/next/pages/ClassicPage"))
-const NextHomePage = lazy(() => import("@/next/pages/HomePage"))
+const NextHomePage = lazy(loadNextHome)
 const NextPortfolioPage = lazy(() => import("@/next/pages/PortfolioPage"))
 const NextAssetPage = lazy(() => import("@/next/pages/AssetPage"))
 const NextActivityPage = lazy(() => import("@/next/pages/ActivityPage"))
@@ -44,6 +46,13 @@ const NextMorePage = lazy(() => import("@/next/pages/MorePage"))
 
 function Lazy({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<RouteSkeleton />}>{children}</Suspense>
+}
+
+// Fetch the first screen's code beside the data instead of after it. A failure
+// is not handled here: rendering the screen reports it.
+if (startsInNewLook()) {
+  loadNextLayout().catch(() => {})
+  if (window.location.pathname === "/") loadNextHome().catch(() => {})
 }
 
 /** A page both looks share: the new shell only adds its own top bar. */
