@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/useAuth"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePrices } from "@/hooks/usePrices"
 import { useTransactionModal } from "@/contexts/TransactionContext"
-import { bn } from "@/lib/config"
+import { mergeSnapshot, sameSnapshotTotals } from "@/lib/snapshots"
 import {
   fetchSnapshots,
   fetchIntradaySnapshots,
@@ -39,6 +39,14 @@ import type { Snapshot, IntradaySnapshot, PriceCache, ExchangeRate } from "@/typ
  */
 const PRICE_REFRESH_DEBOUNCE_MS = 5000
 const TX_REFRESH_DEBOUNCE_MS = 200
+
+/**
+ * A price-driven write patches today's row in place instead of downloading the
+ * history again. Rows written elsewhere (the hourly intraday points, a rebuild
+ * after a back-dated edit, another device) still have to reach a tab that stays
+ * open, so the first such write after this long reloads everything.
+ */
+const HISTORY_MAX_AGE_MS = 60 * 60 * 1000
 
 interface SnapshotsContextValue {
   snapshots: Snapshot[]
@@ -72,6 +80,7 @@ export function SnapshotsProvider({ children }: { children: ReactNode }) {
   // loading state there blanked the whole dashboard on tab refocus whenever
   // a price refresh had moved today's total.
   const loadedForUserRef = useRef<string | null>(null)
+  const loadedAtRef = useRef(0)
   const load = useCallback(async () => {
     if (!user) {
       setSnapshots([])
@@ -90,6 +99,7 @@ export function SnapshotsProvider({ children }: { children: ReactNode }) {
       setSnapshots(data)
       setIntradaySnapshots(intraday)
       loadedForUserRef.current = user.id
+      loadedAtRef.current = Date.now()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load snapshots")
     } finally {
@@ -154,6 +164,7 @@ export function SnapshotsProvider({ children }: { children: ReactNode }) {
   //   price→ balances are unchanged, so value the in-memory holdings and
   //          skip the upsert entirely when today's total hasn't actually
   //          moved (a cache re-read, tab refocus, or stale market window).
+  //          The stored row is merged into state; no history reload.
   //          This is what stops the per-tick `snapshots` upsert + holdings
   //          re-read that fired on every price poll.
   const lastTriggeredPriceRef = useRef<string | null>(null)
@@ -205,12 +216,16 @@ export function SnapshotsProvider({ children }: { children: ReactNode }) {
             const todays = snapshots.find(
               (s) => s.snapshot_date === insert.snapshot_date,
             )
-            const unchanged =
-              todays != null &&
-              bn(insert.total_usd).eq(bn(todays.total_usd)) &&
-              bn(insert.total_try).eq(bn(todays.total_try))
-            if (unchanged) return
-            await persistSnapshot(insert)
+            if (todays && sameSnapshotTotals(insert, todays)) return
+            const written = await persistSnapshot(insert)
+            if (Date.now() - loadedAtRef.current < HISTORY_MAX_AGE_MS) {
+              // Safe after a cancel too (the row is stored either way), but not
+              // after a sign-out or user switch.
+              if (userIdRef.current === written.user_id) {
+                setSnapshots((prev) => mergeSnapshot(prev, written))
+              }
+              return
+            }
           }
           if (!cancelled) await load()
         } catch (err) {
