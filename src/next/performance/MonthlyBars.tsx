@@ -28,6 +28,7 @@ export function MonthlyBars({ pnl }: { pnl: PnLSummary }) {
   const { rates } = useTransactionData()
   const { gain } = useNextMoney()
   const [chosen, setChosen] = useState<string | null>(null)
+  const [hovered, setHovered] = useState<string | null>(null)
 
   const { totalValueUsd, totalPnlUsd } = pnl
   const months = useMemo(
@@ -41,7 +42,8 @@ export function MonthlyBars({ pnl }: { pnl: PnLSummary }) {
 
   const tallest = Math.max(...months.map((m) => Math.abs(m.gainUsd ?? 0)))
   if (tallest === 0) return null
-  const active = months.find((m) => m.month === chosen) ?? months[months.length - 1]
+  const active =
+    months.find((m) => m.month === (hovered ?? chosen)) ?? months[months.length - 1]
 
   const money = (m: MonthGain) => (m.gainUsd === null ? MISSING : gain(m.gainUsd))
   const percent = (m: MonthGain) => (m.returnPct === null ? null : formatReturn(m.returnPct))
@@ -50,7 +52,7 @@ export function MonthlyBars({ pnl }: { pnl: PnLSummary }) {
     <section>
       <h2 className="flex px-5 pt-[30px] pb-1.5 text-sm font-[550] text-(--nx-mut) tabular-nums">
         {shortOf(active.month)}
-        <span aria-live="polite" className="ml-auto">
+        <span aria-live="polite" className="ml-auto lg:ml-3">
           <span className={toneClass(active.gainUsd ?? 0)}>{money(active)}</span>
           {active.returnPct !== null && (
             <>
@@ -60,7 +62,7 @@ export function MonthlyBars({ pnl }: { pnl: PnLSummary }) {
           )}
         </span>
       </h2>
-      <div className="grid grid-cols-12 px-3.5">
+      <div className="grid grid-cols-12 px-3.5" onPointerLeave={() => setHovered(null)}>
         {months.map((m) => {
           const usd = m.gainUsd ?? 0
           const height = Math.max(BAR_MIN, (Math.abs(usd) / tallest) * BAR_MAX)
@@ -73,6 +75,7 @@ export function MonthlyBars({ pnl }: { pnl: PnLSummary }) {
                 .filter(Boolean)
                 .join(", ")}
               onClick={() => setChosen(m.month)}
+              onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(m.month)}
               className={cn(
                 "rounded-lg pb-1.5 text-center text-xs",
                 m === active ? "bg-(--nx-soft) font-[650]" : "text-(--nx-mut)",
@@ -90,7 +93,8 @@ export function MonthlyBars({ pnl }: { pnl: PnLSummary }) {
                   />
                 )}
               </span>
-              {initialOf(m.month)}
+              <span className="lg:hidden">{initialOf(m.month)}</span>
+              <span className="max-lg:hidden">{shortOf(m.month)}</span>
             </button>
           )
         })}

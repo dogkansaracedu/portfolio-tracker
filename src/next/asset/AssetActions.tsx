@@ -4,13 +4,14 @@ import type { Asset } from "@/types/database"
 import { useAddSheet } from "@/next/add/AddSheetContext"
 import { cn } from "@/lib/utils"
 
-/** The bar that stands in for the tabs. Cash is not bought or sold: it offers
+/** The bar that stands in for the tabs; on a laptop, the head of the side
+ *  column. Cash is not bought or sold: it offers
  *  the full form instead. */
 export function AssetActions({ asset, held }: { asset: Asset; held: boolean }) {
   const openAdd = useAddSheet()
   const { openTransactionModal } = useTransactionModal()
   return (
-    <div className="sticky bottom-0 z-10 mt-auto flex gap-2.5 border-t border-(--nx-line) bg-background px-5 pt-3 pb-safe-3">
+    <div className="sticky bottom-0 z-10 mt-auto flex gap-2.5 border-t border-(--nx-line) bg-background px-5 pt-3 pb-safe-3 lg:top-18 lg:bottom-auto lg:mt-0 lg:border-0 lg:pt-1 lg:pb-3">
       {asset.is_currency ? (
         <Action onClick={() => openTransactionModal({ assetId: asset.id })}>
           {ADD_TRANSACTION_LABEL}
@@ -41,8 +42,8 @@ function Action({ soft = false, onClick, children }: {
       type="button"
       onClick={onClick}
       className={cn(
-        "h-13 flex-1 rounded-[14px] text-[17px] font-semibold",
-        soft ? "bg-(--nx-soft)" : "bg-foreground text-background",
+        "h-13 flex-1 rounded-[14px] text-[17px] font-semibold lg:h-11 lg:rounded-xl lg:text-base",
+        soft ? "bg-(--nx-soft) lg:hover:bg-(--nx-line)" : "bg-foreground text-background",
       )}
     >
       {children}

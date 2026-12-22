@@ -26,8 +26,10 @@ function Performance() {
   return (
     <div className="pb-7">
       <ReturnRace pnl={pnl} />
-      <MonthlyBars pnl={pnl} />
-      <PnLBreakdown pnl={pnl} />
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-8">
+        <MonthlyBars pnl={pnl} />
+        <PnLBreakdown pnl={pnl} />
+      </div>
     </div>
   )
 }

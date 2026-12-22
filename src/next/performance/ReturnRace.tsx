@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { useBenchmark } from "@/hooks/useBenchmark"
 import { useDashboardHero, type HeroMeasure } from "@/hooks/useDashboardHero"
@@ -11,9 +11,11 @@ import { DEFAULT_BENCHMARK_ID, findBenchmark } from "@/lib/constants/benchmarks"
 import { MWR_LABEL, TWR_LABEL } from "@/lib/constants/returns"
 import { RangeTabs } from "@/next/components/RangeTabs"
 import { ScrubChart, type ChartLine } from "@/next/components/ScrubChart"
+import { useChartHeight } from "@/next/desktop/useChartHeight"
 import { chartDayLabel, chartStartLabel } from "@/next/lib/chartLabels"
 import { formatPoints, formatReturn, MISSING } from "@/next/lib/format"
 import { NEXT_RANGE_KEY, type NextRange } from "@/next/lib/ranges"
+import { useIsDesktop } from "@/next/lib/useIsDesktop"
 import { buildRace } from "@/next/performance/race"
 import { cn } from "@/lib/utils"
 
@@ -31,6 +33,9 @@ const PLACES = 2
 /** From here a second decimal says nothing and costs the width of a phone. */
 const ONE_PLACE_FROM = 100
 
+const FIGURE_CLASS =
+  "mt-0.5 block text-[clamp(30px,9.7vw,38px)] leading-[1.35] font-[650] tracking-[-0.03em] lg:text-[34px]"
+
 const percent = (value: number | null) =>
   value === null
     ? MISSING
@@ -39,8 +44,10 @@ const percent = (value: number | null) =>
 /** TWR, MWR and the index over one range: the figures and their lines. */
 export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
   const [range, setRange] = usePersistedState<NextRange>(NEXT_RANGE_KEY, "1D")
-  const [selected, setSelected] = useState<HeroMeasure>("twr")
+  const [selected, setSelected] = useState<HeroMeasure>("mwr")
   const [touched, setTouched] = useState<number | null>(null)
+  const desktop = useIsDesktop()
+  const chartHeight = useChartHeight(370, 500)
   const { snapshots, intradaySnapshots, transactions } = useOwnerScope()
   const { rates } = useTransactionData()
   const { rates: spot } = usePrices()
@@ -117,52 +124,89 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
   }
 
   const times = days.map((p) => p.dateMs)
+  const tabs = (
+    <RangeTabs
+      value={range}
+      onChange={(next) => {
+        setTouched(null)
+        setRange(next)
+      }}
+    />
+  )
+  const figures = MEASURES.map((measure) => (
+    <button
+      key={measure.id}
+      type="button"
+      aria-pressed={selected === measure.id}
+      onClick={() => setSelected(measure.id)}
+      className={cn(
+        "py-1.5 text-left lg:rounded-xl lg:hover:bg-(--nx-soft)",
+        selected !== measure.id && "text-(--nx-mut)",
+      )}
+    >
+      <span className="flex items-center gap-[7px] text-sm font-[550]">
+        <i className="h-[3px] w-2.5 rounded-[2px]" style={{ background: measure.color }} />
+        {measure.label}
+        <span className="font-normal text-(--nx-mut) max-lg:hidden">{measure.note}</span>
+      </span>
+      <span className={FIGURE_CLASS}>{figure(measure.id, at)}</span>
+      <span className="block text-[13px] text-(--nx-mut) lg:hidden">{measure.note}</span>
+    </button>
+  ))
+
   return (
     <section>
-      <div className="grid grid-cols-2 px-5 pt-1 tabular-nums">
-        {MEASURES.map((measure) => (
-          <button
-            key={measure.id}
-            type="button"
-            aria-pressed={selected === measure.id}
-            onClick={() => setSelected(measure.id)}
-            className={cn("py-1.5 text-left", selected !== measure.id && "text-(--nx-mut)")}
-          >
-            <span className="flex items-center gap-[7px] text-sm font-[550]">
-              <i className="h-[3px] w-2.5 rounded-[2px]" style={{ background: measure.color }} />
-              {measure.label}
-            </span>
-            <span className="mt-0.5 block text-[clamp(30px,9.7vw,38px)] leading-[1.35] font-[650] tracking-[-0.03em]">
-              {figure(measure.id, at)}
-            </span>
-            <span className="block text-[13px] text-(--nx-mut)">{measure.note}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Keeps its height on 1D, so the ranges below don't move under a thumb. */}
-      <div className="flex h-[35px] items-end justify-between px-5 text-[15px] text-(--nx-mut) tabular-nums">
-        {!oneDay && (
-          <>
-            {race.samePeriod && (
-              <span>
-                {TIMING_LABEL} <b className="ml-1 font-semibold text-foreground">{timingAt(at)}</b>
-              </span>
+      {desktop ? (
+        <div className="flex flex-wrap items-end gap-x-3 px-2 tabular-nums *:px-3">
+          {figures}
+          {!oneDay && (
+            <>
+              {race.samePeriod && (
+                <Figure label={TIMING_LABEL} value={timingAt(at)} />
+              )}
+              <Figure
+                label={
+                  <>
+                    <IndexMark />
+                    {INDEX.label}
+                  </>
+                }
+                value={percent(indexAt(at))}
+              />
+            </>
+          )}
+          <div className="ml-auto w-64 px-0! pb-2 [&_button]:h-9">{tabs}</div>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 px-5 pt-1 tabular-nums">{figures}</div>
+          {/* Keeps its height on 1D, so the ranges below don't move under a thumb. */}
+          <div className="flex h-[35px] items-end justify-between px-5 text-[15px] text-(--nx-mut) tabular-nums">
+            {!oneDay && (
+              <>
+                {race.samePeriod && (
+                  <span>
+                    {TIMING_LABEL} <b className="ml-1 font-semibold text-foreground">{timingAt(at)}</b>
+                  </span>
+                )}
+                <span className="ml-auto">
+                  <IndexMark className="mr-1.5" />
+                  {INDEX.label}{" "}
+                  <b className="ml-1 font-semibold text-foreground">{percent(indexAt(at))}</b>
+                </span>
+              </>
             )}
-            <span className="ml-auto">
-              <i className="mr-1.5 inline-block w-3 border-t-2 border-dashed border-(--nx-mut) align-middle" />
-              {INDEX.label}{" "}
-              <b className="ml-1 font-semibold text-foreground">{percent(indexAt(at))}</b>
-            </span>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
 
       <ScrubChart
         key={range}
         times={times}
         lines={lines}
+        band={desktop && !oneDay && race.samePeriod}
         baseline={0}
+        height={chartHeight}
         startLabel={oneDay ? (days[0]?.label ?? "") : chartStartLabel(times)}
         endLabel={drawn ? dayName(at) : ""}
         label={oneDay ? "Return today" : `${TWR_LABEL}, ${MWR_LABEL}, ${INDEX.label}`}
@@ -175,13 +219,21 @@ export function ReturnRace({ pnl }: { pnl: PnLSummary }) {
         }
         onScrub={setTouched}
       />
-      <RangeTabs
-        value={range}
-        onChange={(next) => {
-          setTouched(null)
-          setRange(next)
-        }}
-      />
+      {!desktop && tabs}
     </section>
   )
 }
+
+/** A figure that is read, not chosen, in line with the two that are. */
+function Figure({ label, value }: { label: ReactNode; value: string }) {
+  return (
+    <div className="py-1.5">
+      <span className="flex items-center gap-[7px] text-sm font-[550] text-(--nx-mut)">{label}</span>
+      <span className={FIGURE_CLASS}>{value}</span>
+    </div>
+  )
+}
+
+const IndexMark = ({ className }: { className?: string }) => (
+  <i className={cn("inline-block w-3 border-t-2 border-dashed border-(--nx-mut) align-middle", className)} />
+)

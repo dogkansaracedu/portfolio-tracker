@@ -17,6 +17,8 @@ interface ScrubChartProps {
   lines: readonly ChartLine[]
   /** Net invested: a stepped area behind the lines. */
   invested?: readonly number[]
+  /** Shade the space between the first two lines. */
+  band?: boolean
   /** A dashed reference line, e.g. the value at the range's start. */
   baseline?: number
   /** Start the value axis at 0. */
@@ -46,7 +48,7 @@ const HEADROOM = 0.08
 /** Full-width line chart read by dragging: no axis, no tooltip; the screen's
  *  headline shows the touched point. */
 export function ScrubChart({
-  times, lines, invested, baseline, fromZero = false, dots = [],
+  times, lines, invested, band = false, baseline, fromZero = false, dots = [],
   startLabel, endLabel, label, describe, onScrub, height = HEIGHT,
 }: ScrubChartProps) {
   const box = useRef<HTMLDivElement>(null)
@@ -96,6 +98,25 @@ export function ScrubChart({
       })
       .join("")
   }
+  /** One closed shape per stretch where both series have a value. */
+  const between = (a: readonly (number | null)[], b: readonly (number | null)[]) => {
+    let shapes = ""
+    let there: string[] = []
+    let back: string[] = []
+    const close = () => {
+      if (there.length > 1) shapes += `M${[...there, ...back.reverse()].join("L")}Z`
+      there = []
+      back = []
+    }
+    a.forEach((v, i) => {
+      const w = b[i]
+      if (v === null || w == null) return close()
+      there.push(`${x(i).toFixed(1)} ${y(v).toFixed(1)}`)
+      back.push(`${x(i).toFixed(1)} ${y(w).toFixed(1)}`)
+    })
+    close()
+    return shapes
+  }
   const steps = invested
     ?.map((v, i) =>
       i === 0
@@ -103,6 +124,8 @@ export function ScrubChart({
         : `H${x(i).toFixed(1)}V${y(v).toFixed(1)}`,
     )
     .join("")
+
+  const bandPath = band && lines.length > 1 ? between(lines[0].values, lines[1].values) : ""
 
   const move = (next: number | null) => {
     setIndex(next)
@@ -169,6 +192,7 @@ export function ScrubChart({
               <path d={steps} fill="none" stroke="var(--nx-mut)" strokeWidth={1.5} />
             </>
           )}
+          {bandPath && <path d={bandPath} fill="var(--foreground)" opacity={0.08} />}
           {baseline !== undefined && (
             <path
               d={`M0 ${y(baseline).toFixed(1)}H${width}`}

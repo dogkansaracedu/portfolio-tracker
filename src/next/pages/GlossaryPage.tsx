@@ -55,12 +55,12 @@ function Entry({ id, terms, children }: {
   children: ReactNode
 }) {
   return (
-    <section id={id} className="scroll-mt-15 border-b border-(--nx-line) pt-6 pb-7 last:border-0">
-      <dl className="mx-auto max-w-[480px] space-y-2 px-5 pb-3">
+    <section id={id} className="scroll-mt-15 border-b border-(--nx-line) pt-6 pb-7 last:border-0 lg:mx-5 lg:grid lg:max-w-[960px] lg:scroll-mt-18 lg:grid-cols-[minmax(0,400px)_minmax(0,480px)] lg:items-center lg:justify-between lg:gap-x-8 lg:py-10 lg:first:pt-2">
+      <dl className="mx-auto max-w-[480px] space-y-2 px-5 pb-3 lg:mx-0 lg:space-y-6 lg:p-0">
         {terms.map(([term, meaning]) => (
           <div key={term}>
-            <dt className="text-lg font-semibold">{term}</dt>
-            <dd className="text-(--nx-mut)">{meaning}</dd>
+            <dt className="text-lg font-semibold lg:text-2xl">{term}</dt>
+            <dd className="text-(--nx-mut) lg:mt-1 lg:text-lg">{meaning}</dd>
           </div>
         ))}
       </dl>
