@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.39.1] — 2026-12-22
+- **Starts faster, no loading flash.** The first download is about 60 kB smaller
+  (gzip), a price change no longer re-downloads the history, and a save or a
+  return to the dashboard keeps the figures on screen.
+- **Safer records.** The daily snapshot refuses stale prices, Save waits until a
+  linked cash leg has loaded, and the form suggests prices in the asset's own
+  currency.
+- **Safer releases and analytics.** An open tab survives a new release, errors
+  show a message instead of a blank page, and usage analytics hides text and
+  amounts and never records the screen.
+
 ## [0.39.0] — 2026-12-17
 - **Vehicle cost ledger shows each amount in dollars too.** Under the amount
   paid, a muted "≈ $117" gives its USD equivalent at that entry's own date's
