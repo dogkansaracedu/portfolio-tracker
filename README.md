@@ -144,7 +144,7 @@ vercel env add VITE_SUPABASE_ANON_KEY production       # paste anon JWT from Set
 vercel deploy --prod --yes
 ```
 
-`vercel.json` rewrites all paths to `/` (SPA fallback) — required for client-side React Router.
+`vercel.json` rewrites every path except `/static/` (the built files) to `/` (SPA fallback) — required for client-side React Router. A missing asset must answer 404, not the HTML page, so an old tab can notice a new deploy.
 
 ### Subsequent deploys
 
