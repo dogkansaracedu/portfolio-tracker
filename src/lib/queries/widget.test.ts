@@ -6,6 +6,7 @@ import {
   computeTodayChange,
   newestHeldUpdateMs,
   pickLatestTotal,
+  priceLine,
   quoteCurrency,
 } from "../../../supabase/functions/_shared/widget.ts"
 
@@ -166,5 +167,28 @@ describe("buildWatchlist", () => {
     expect(w[3]).toMatchObject({ price: null, changePct: null, updatedAt: null, stale: true })
     const noBaseline = buildWatchlist(items.slice(1, 2), { AAPL: { price_usd: 99, price_try: 1, updated_at: minsAgo(1) } }, 40, NOW)
     expect(noBaseline[0].changePct).toBeNull()
+  })
+})
+
+describe("priceLine", () => {
+  const point = (m: number, usd: number | null, tl: number | null = null) =>
+    ({ ticker: "X", at: minsAgo(m), price_usd: usd, price_try: tl })
+  const entry = { price: 12, priceCurrency: "USD" as const, updatedAt: minsAgo(2) }
+
+  it("runs oldest to newest over a day and ends at the row's price", () => {
+    const line = priceLine([point(30, 11), point(60, 10), point(25 * 60, 5)], entry, NOW)
+    expect(line.map(([, p]) => p)).toEqual([10, 11, 12])
+    expect(line[2][0]).toBe(Date.parse(minsAgo(2)) / 1000)
+  })
+
+  it("is in the currency of the row", () => {
+    const line = priceLine([point(60, 10, 400)], { ...entry, price: 480, priceCurrency: "TRY" }, NOW)
+    expect(line.map(([, p]) => p)).toEqual([400, 480])
+  })
+
+  it("is empty until there are two points", () => {
+    expect(priceLine([], entry, NOW)).toEqual([])
+    expect(priceLine([point(60, null)], entry, NOW)).toEqual([])
+    expect(priceLine([point(60, 10)], { ...entry, price: null, updatedAt: null }, NOW)).toEqual([])
   })
 })

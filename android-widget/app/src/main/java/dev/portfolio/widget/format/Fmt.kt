@@ -47,6 +47,9 @@ object Fmt {
 
     private fun prefix(s: Sign) = when (s) { Sign.UP -> "+"; Sign.DOWN -> MINUS; Sign.FLAT -> "" }
 
+    /** A ticker as people say it, same rule as the web app: no exchange suffix, gram gold by name. */
+    fun ticker(raw: String): String = if (raw == "XAU_GRAM") "Gold" else raw.removeSuffix(".IS")
+
     fun symbol(currency: String?): String? = when (currency?.uppercase()) {
         "TRY", "TL" -> "₺"
         "USD" -> "$"

@@ -9,6 +9,12 @@ import java.time.Instant
 import java.time.ZoneId
 
 class FmtTest {
+    @Test fun tickersReadLikeTheApp() {
+        assertEquals("Gold", Fmt.ticker("XAU_GRAM"))
+        assertEquals("THYAO", Fmt.ticker("THYAO.IS"))
+        assertEquals("BTC", Fmt.ticker("BTC"))
+    }
+
     private val m = Fmt.MINUS
 
     @Test fun total() {

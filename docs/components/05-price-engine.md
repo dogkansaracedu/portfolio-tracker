@@ -158,7 +158,9 @@ widget signs in with the user's own login and sees only that user's data.
   USD otherwise) and carries the app's 30-minute [staleness](GLOSSARY.md#staleness)
   flag.
 - The user's [watchlist](GLOSSARY.md#watchlist), in their order, each with its
-  price, [day change](GLOSSARY.md#day-change) and staleness flag.
+  price, [day change](GLOSSARY.md#day-change), staleness flag and the last 24 hours
+  as a small line. For that line the first price of each half hour is kept per price key,
+  whatever source it came from, for about a day; it costs no extra price request.
 - Freshness: when none of the user's held prices was refreshed in the last
   ~15 minutes (app closed, hourly job not yet due), a feed request asks for the
   same throttled refresh the open app does. If that finishes within a few

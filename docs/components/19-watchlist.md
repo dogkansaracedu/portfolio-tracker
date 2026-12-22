@@ -67,7 +67,8 @@ reloads from storage.
 
 The widget feed (Component 5) returns the list as `watchlist`, in the user's
 order: `ticker`, `name`, `price`, `priceCurrency`, `changePct` (the day
-change), `updatedAt`, `stale`. A list that cannot be read is returned empty
+change), `updatedAt`, `stale`, and `line`: the last 24 hours as `[unix seconds, price]`
+pairs in the shown currency, ending at the current price, empty below two points. A list that cannot be read is returned empty
 rather than failing the feed.
 
 ## Acceptance
@@ -77,6 +78,7 @@ rather than failing the feed.
 - [ ] A picked asset shows a price at once and keeps refreshing while the app
       is open.
 - [ ] Watching an asset changes no portfolio figure.
+- [ ] The widget draws a line for an asset priced at two or more half hours of the last day.
 - [ ] After a day boundary the row shows its day change; before it, `—`.
 - [ ] Stale prices are dimmed; reorder and remove work by touch and persist.
 - [ ] Another account never sees or edits this user's list.

@@ -270,3 +270,36 @@ export function buildWatchlist(
     }
   })
 }
+
+/** How far back a watched asset's line reaches. */
+export const LINE_WINDOW_MS = 24 * 60 * 60 * 1000
+
+/** A `price_points` row: the first price of a half hour. */
+export interface PricePoint {
+  ticker: string
+  at: string
+  price_usd: number | null
+  price_try: number | null
+}
+
+/**
+ * The last 24 hours of one watched asset as `[unix seconds, price]`, oldest
+ * first, in the currency its row shows and ending at the row's own price.
+ * Empty below two points: there is no line to draw yet.
+ */
+export function priceLine(
+  points: PricePoint[],
+  entry: Pick<WidgetWatchEntry, "price" | "priceCurrency" | "updatedAt">,
+  nowMs: number,
+): [number, number][] {
+  const line = points
+    .map((p): [number, number | null] => [
+      Date.parse(p.at),
+      entry.priceCurrency === "TRY" ? p.price_try : p.price_usd,
+    ])
+    .filter((p): p is [number, number] => p[1] != null && p[0] >= nowMs - LINE_WINDOW_MS)
+    .sort((a, b) => a[0] - b[0])
+  const lastMs = entry.updatedAt ? Date.parse(entry.updatedAt) : NaN
+  if (entry.price != null && lastMs > (line.at(-1)?.[0] ?? 0)) line.push([lastMs, entry.price])
+  return line.length < 2 ? [] : line.map(([ms, price]) => [Math.round(ms / 1000), price])
+}

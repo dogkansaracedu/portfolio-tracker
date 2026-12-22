@@ -70,7 +70,7 @@ private fun TotalContent(state: CacheState) {
                     if (state.failed) "Not updated" else "Portfolio",
                     maxLines = 1,
                     style = TextStyle(
-                        color = if (state.failed) Palette.down else GlanceTheme.colors.primary,
+                        color = if (state.failed) Palette.down else Palette.muted,
                         fontSize = 12.sp, fontWeight = FontWeight.Medium,
                     ),
                     modifier = GlanceModifier.defaultWeight(),
@@ -78,7 +78,7 @@ private fun TotalContent(state: CacheState) {
                 Text(
                     state.dataTime()?.let { Fmt.timeLabel(it) } ?: "",
                     maxLines = 1,
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
+                    style = TextStyle(color = Palette.muted, fontSize = 11.sp),
                 )
             }
             Spacer(GlanceModifier.defaultWeight())
@@ -86,7 +86,7 @@ private fun TotalContent(state: CacheState) {
                 totalText,
                 maxLines = 1,
                 style = TextStyle(
-                    color = GlanceTheme.colors.onSurface,
+                    color = Palette.text,
                     fontSize = headline.sp,
                     fontWeight = FontWeight.Bold,
                 ),
@@ -95,7 +95,7 @@ private fun TotalContent(state: CacheState) {
             if (amountText == null && pctText == null) {
                 Text(
                     "today —",
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
+                    style = TextStyle(color = Palette.muted, fontSize = 13.sp),
                 )
             } else if (compact) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

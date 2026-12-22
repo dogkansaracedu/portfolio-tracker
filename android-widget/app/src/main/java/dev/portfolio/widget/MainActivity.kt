@@ -108,7 +108,7 @@ class MainActivity : Activity() {
     private fun errorText(e: FetchError): String = when (e) {
         FetchError.NOT_CONFIGURED -> "setup missing"
         FetchError.SIGNED_OUT -> "sign in needed"
-        FetchError.UNAUTHORIZED -> "yetki reddedildi"
+        FetchError.UNAUTHORIZED -> "access denied"
         FetchError.NETWORK -> "no connection"
         FetchError.SERVER -> "server error"
         FetchError.BAD_RESPONSE -> "unexpected answer"

@@ -22,7 +22,6 @@ class AssetsWidget : GlanceAppWidget() {
                 QuoteListContent(
                     state = state,
                     quotes = state.payload?.assets.orEmpty().map { it.toQuote() },
-                    label = "Assets",
                     emptyText = "No assets",
                     tap = openPwaAction(),
                 )

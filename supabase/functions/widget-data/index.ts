@@ -1,14 +1,18 @@
 import { authorizeRequest, getCallerClient, unauthorizedResponse } from "../_shared/auth.ts"
 import { HOME_TIMEZONE } from "../_shared/constants.ts"
+import { fetchAllPages, type PageableQuery } from "../_shared/fetch-all-pages.ts"
 import {
   baselinePrices,
   buildWatchlist,
   buildWidgetAssets,
   computeTodayChange,
+  LINE_WINDOW_MS,
   newestHeldUpdateMs,
   pickLatestTotal,
+  priceLine,
   quoteCurrency,
   type BaselineBreakdown,
+  type PricePoint,
   type TotalCandidate,
   type WidgetHolding,
   type WidgetPriceRow,
@@ -63,6 +67,31 @@ async function loadPrices(supabase: UserClient) {
     }
   }
   return prices
+}
+
+/** The kept half-hourly prices of the given cache keys. The line is an extra:
+ *  when it cannot be read the rows go out without one. */
+async function loadPoints(supabase: UserClient, keys: string[], nowMs: number) {
+  const byKey = new Map<string, PricePoint[]>()
+  if (keys.length === 0) return byKey
+  try {
+    const rows = await fetchAllPages<PricePoint>(
+      () =>
+        supabase
+          .from("price_points")
+          .select("ticker, at, price_usd, price_try")
+          .in("ticker", keys)
+          .gte("at", new Date(nowMs - LINE_WINDOW_MS).toISOString()) as unknown as PageableQuery<PricePoint>,
+      { unique: ["ticker", "at"] },
+    )
+    for (const r of rows) {
+      const point = { ...r, price_usd: num(r.price_usd), price_try: num(r.price_try) }
+      byKey.set(r.ticker, [...(byKey.get(r.ticker) ?? []), point])
+    }
+  } catch (err) {
+    console.error("widget-data price_points:", err)
+  }
+  return byKey
 }
 
 /** Ping `fetch-prices` exactly as the open app does — the caller's own
@@ -207,7 +236,11 @@ Deno.serve(async (req) => {
           }]
           : []
       )
-    const watchlist = buildWatchlist(watchItems, prices, usdTry, nowMs)
+    const points = await loadPoints(supabase, watchItems.map((i) => i.price_id), nowMs)
+    const watchlist = buildWatchlist(watchItems, prices, usdTry, nowMs).map((entry, i) => ({
+      ...entry,
+      line: priceLine(points.get(watchItems[i].price_id) ?? [], entry, nowMs),
+    }))
 
     // ── Total: the latest snapshot (what the dashboard shows) ────────
     const i = intradayRes.data as { captured_at: string; total_usd: unknown; total_try: unknown } | null

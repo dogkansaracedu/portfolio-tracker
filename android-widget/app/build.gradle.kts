@@ -30,8 +30,8 @@ android {
         applicationId = "dev.portfolio.widget"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
 
         buildConfigField("String", "SUPABASE_URL", quoted(prop("SUPABASE_URL").trimEnd('/')))
         buildConfigField("String", "SUPABASE_ANON_KEY", quoted(prop("SUPABASE_ANON_KEY")))

@@ -4,16 +4,21 @@ Native Android app with three home-screen widgets for the portfolio tracker. Sid
 owner's phone; not on Play.
 
 - **Total value** (2x2, resizable): net worth in TRY, today's change amount and %.
-- **Assets** (4x2, resizable): scrollable asset list (ticker, price, today's %), stale prices
-  dimmed, footer with data time + refresh button.
+- **Assets** (4x2, resizable): scrollable asset list (ticker, name, price, today's %), stale
+  prices dimmed. The list's last row holds the data time and refresh; a failed refresh pins it
+  under the list, in red.
 - **Watchlist** (4x2, resizable): the user's watchlist (symbols followed, not held), in
   their order. Same look and code as Assets (`widget/QuoteList.kt` is shared by both): null
-  price → "—", null `changePct` → neutral grey "—" pill, stale rows dimmed. Empty list → one line
+  price or `changePct` → "–", stale rows dimmed. From 300dp wide a row shows its last 24 hours
+  as a small line (`line` in the feed, `widget/Sparkline.kt`) in place of the name; a row
+  without one keeps the name. The line is grey on purpose: it covers 24 hours, the coloured %
+  only today, and the two can point different ways. Empty list → one line
   "Your watchlist is empty. Tap to add.".
 - Tapping a widget opens the PWA (`PWA_URL`, the GitHub Pages address: the
   owner's home connection blocks `vercel.app`); Watchlist opens its watchlist route
   (`PWA_URL` + `/watchlist`, `WATCHLIST_PATH` in `TakipWidget.kt`, mirrors the web app's
   `WATCHLIST_ROUTE`).
+- Colours are the web app's (`Palette` in `widget/Common.kt`), not the device's dynamic ones.
 - Picker previews (`res/layout/preview_*.xml`) are static sample data, never real data.
 - **No launcher icon** (the PWA already has one). The only screen (`MainActivity`: login form,
   then last fetch status + "Refresh now" + "Sign out") is reached by:
@@ -65,7 +70,7 @@ production values from the web app's `.env.production.local`), optional `PWA_URL
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Version: 1.3.0 (versionCode 4). Bump `versionCode` on every release. The sideload copy goes to
+Version: 1.4.0 (versionCode 5). Bump `versionCode` on every release. The sideload copy goes to
 `~/Downloads/portfoy.apk`.
 
 Updates install over the previous APK as long as it is signed with the same debug keystore
@@ -76,7 +81,7 @@ Updates install over the previous APK as long as it is signed with the same debu
 Explicit component start (works without a launcher entry; the activity is exported):
 
 ```bash
-adb shell am start -n dev.portfolio.widget/.MainActivity --ez fixture true   # fake portfolio + 4-item watchlist
+adb shell am start -n dev.portfolio.widget/.MainActivity --ez fixture true   # fake portfolio + watchlist
 adb shell am start -n dev.portfolio.widget/.MainActivity --ez fixture true --ez emptyWatchlist true  # Watchlist empty state
 adb shell am start -n dev.portfolio.widget/.MainActivity --es pin total       # ask launcher to add widget (or: assets, takip)
 ```

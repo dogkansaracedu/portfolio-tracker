@@ -43,6 +43,8 @@ data class WatchItem(
     val changePct: Double? = null,
     val updatedAt: String? = null,
     val stale: Boolean = false,
+    /** Last 24 hours as [unix seconds, price], oldest first; empty = nothing to draw. */
+    val line: List<List<Double>> = emptyList(),
 )
 
 /** What all widgets and the launcher screen render. Persisted (minus [refreshing]) to disk. */

@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionStartActivity
@@ -44,18 +43,20 @@ import dev.portfolio.widget.format.Fmt
 import dev.portfolio.widget.work.RefreshScheduler
 import java.time.Instant
 
+/** The web app's own colours, so the widgets read as part of it. */
 object Palette {
-    val up: ColorProvider = ColorProvider(day = Color(0xFF0E7A4B), night = Color(0xFF6EDBA5))
-    val down: ColorProvider = ColorProvider(day = Color(0xFFC0362C), night = Color(0xFFFF8F84))
-    val upSoft: ColorProvider = ColorProvider(day = Color(0x1A0E7A4B), night = Color(0x296EDBA5))
-    val downSoft: ColorProvider = ColorProvider(day = Color(0x1AC0362C), night = Color(0x29FF8F84))
+    val background: ColorProvider = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF0A0A0A))
+    val text: ColorProvider = ColorProvider(day = Color(0xFF0F172B), night = Color(0xFFFAFAFA))
+    val muted: ColorProvider = ColorProvider(day = Color(0xFF5B6780), night = Color(0xFFA0A6B0))
+    val up: ColorProvider = ColorProvider(day = Color(0xFF047857), night = Color(0xFF34D399))
+    val down: ColorProvider = ColorProvider(day = Color(0xFFD31F2F), night = Color(0xFFF87F86))
 }
 
 @Composable
 fun signColor(sign: Fmt.Sign): ColorProvider = when (sign) {
     Fmt.Sign.UP -> Palette.up
     Fmt.Sign.DOWN -> Palette.down
-    Fmt.Sign.FLAT -> GlanceTheme.colors.onSurfaceVariant
+    Fmt.Sign.FLAT -> Palette.muted
 }
 
 /** Opens the PWA, optionally at a route such as [WATCHLIST_PATH]. */
@@ -87,7 +88,7 @@ fun WidgetSurface(
     Box(
         modifier = GlanceModifier.fillMaxSize()
             .appWidgetBackground()
-            .background(GlanceTheme.colors.widgetBackground)
+            .background(Palette.background)
             .then(radius)
             .then(modifier),
     ) { content() }
@@ -130,14 +131,14 @@ fun MessageState(state: CacheState, pwaPath: String = "") {
             Text(
                 "Portfolio",
                 style = TextStyle(
-                    color = GlanceTheme.colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                    color = Palette.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                 ),
             )
             Spacer(GlanceModifier.height(4.dp))
             Text(
                 title,
                 style = TextStyle(
-                    color = GlanceTheme.colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                    color = Palette.text, fontSize = 15.sp, fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,
                 ),
             )
@@ -146,7 +147,7 @@ fun MessageState(state: CacheState, pwaPath: String = "") {
                 Text(
                     body,
                     style = TextStyle(
-                        color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp,
+                        color = Palette.muted, fontSize = 12.sp,
                         textAlign = TextAlign.Center,
                     ),
                 )

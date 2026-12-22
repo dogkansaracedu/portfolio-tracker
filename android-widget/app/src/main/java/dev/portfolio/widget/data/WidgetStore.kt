@@ -112,7 +112,13 @@ class WidgetStore private constructor(private val appContext: Context) {
                 WatchItem("AAPL", "Apple Inc.", 231.45, "USD", -0.85, asOf),
                 WatchItem("ASELS", "Aselsan", 182.4, "TRY", null, asOf),
                 WatchItem("AFT", "Sample fund", 1.94817, "TRY", 0.11, asOf, stale = true),
-            ),
+            ) + listOf("BTC" to 118_500.0, "ETH" to 4_105.77, "NVDA" to 212.4, "QQQM" to 268.11, "SPYM" to 80.92, "XAUT" to 4_310.0)
+                .mapIndexed { i, (ticker, price) ->
+                    val line = List(48) { x ->
+                        listOf(now / 1000.0 - (48 - x) * 1800, price * (1 + 0.01 * kotlin.math.sin(x / (3.0 + i)) + x * 0.0004 * (i - 2)))
+                    }
+                    WatchItem(ticker, ticker, price, "USD", 1.3 * (i - 2), asOf, line = line)
+                },
         )
         return CacheState(payload = payload, fetchedAt = now, attemptedAt = now, demo = true).withSession()
     }

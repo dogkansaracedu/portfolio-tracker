@@ -28,7 +28,6 @@ class TakipWidget : GlanceAppWidget() {
                 QuoteListContent(
                     state = state,
                     quotes = state.payload?.watchlist.orEmpty().map { it.toQuote() },
-                    label = "Watchlist",
                     emptyText = "Your watchlist is empty. Tap to add.",
                     tap = openPwaAction(WATCHLIST_PATH),
                     pwaPath = WATCHLIST_PATH,
