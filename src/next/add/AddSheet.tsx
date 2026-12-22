@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useRef, useState, type RefObject } from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog"
 import { useTransactionData } from "@/contexts/TransactionDataContext"
@@ -23,24 +23,25 @@ interface Props {
   request?: AddRequest
   /** Gets the focus back on close. */
   opener: Element | null
+  /** True while a save is under way; whoever closes the sheet checks it. */
+  savingRef: RefObject<boolean>
   onClose: () => void
 }
 
 /** Records a buy or a sell: pick an asset, type how much. */
-export default function AddSheet({ open, openId, request, opener, onClose }: Props) {
-  const saving = useRef(false)
+export default function AddSheet({ open, openId, request, opener, savingRef, onClose }: Props) {
   // The full form opens as this sheet closes, and takes the focus.
   const handedOver = useRef(false)
   const popupRef = useRef<HTMLDivElement>(null)
   const setSaving = useCallback((busy: boolean) => {
-    saving.current = busy
-  }, [])
+    savingRef.current = busy
+  }, [savingRef])
   const handOver = useCallback(() => {
     handedOver.current = true
   }, [])
   // A save under way must end on this screen: it may fail.
   const close = () => {
-    if (!saving.current) onClose()
+    if (!savingRef.current) onClose()
   }
   const drag = useDragToClose(close)
 

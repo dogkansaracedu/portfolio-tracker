@@ -1,10 +1,14 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router"
-import { ChevronRight, Eye, EyeOff } from "lucide-react"
+import { ChevronRight, Eye, EyeOff, RefreshCw } from "lucide-react"
 import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePersistedState } from "@/hooks/usePersistedState"
 import { usePnLSummary } from "@/hooks/usePnLSummary"
+import { usePrices } from "@/hooks/usePrices"
+import { formatCompactAge, formatTimeAgo } from "@/lib/age"
+import { getStalenessLevel } from "@/lib/prices"
+import { cn } from "@/lib/utils"
 import { OwnerMenu } from "@/next/components/OwnerMenu"
 import { RangeTabs } from "@/next/components/RangeTabs"
 import { Screen } from "@/next/components/Screen"
@@ -25,12 +29,31 @@ export default function HomePage() {
   return (
     <>
       <TopBar title={<OwnerMenu fallback="Home" />}>
+        <OldPrices />
         <IconButton label="Hide amounts" pressed={obfuscated} onClick={toggleObfuscated}>
           {obfuscated ? <EyeOff /> : <Eye />}
         </IconButton>
       </TopBar>
       <Screen>{() => <HomeContent />}</Screen>
     </>
+  )
+}
+
+/** Old prices must not look live: their age, and a tap to refresh. */
+function OldPrices() {
+  const { lastUpdated, refreshing, refreshPrices } = usePrices()
+  if (!lastUpdated || getStalenessLevel(lastUpdated) !== "stale") return null
+  return (
+    <button
+      type="button"
+      aria-label={`Prices ${formatTimeAgo(lastUpdated)}, refresh`}
+      disabled={refreshing}
+      onClick={refreshPrices}
+      className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-2 text-[15px] font-[550] text-(--nx-warn) tabular-nums active:bg-(--nx-soft)"
+    >
+      <RefreshCw aria-hidden className={cn("size-4", refreshing && "animate-spin motion-reduce:animate-none")} />
+      {formatCompactAge(lastUpdated)}
+    </button>
   )
 }
 
@@ -106,6 +129,7 @@ function Overview() {
           points={points}
           investedUsd={investedUsd}
           color={chartColor(changeUsd ?? 0)}
+          touched={index}
           describe={(i) => `${valueAt(i)}, ${gain(at(i).changeUsd)}`}
           onScrub={setScrubbed}
         />

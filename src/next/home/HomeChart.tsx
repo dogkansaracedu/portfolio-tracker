@@ -24,11 +24,13 @@ interface HomeChartProps {
   /** Net invested at each point. */
   investedUsd: readonly number[]
   color: string
+  /** The point under the finger. */
+  touched: number | null
   describe: (index: number) => string
   onScrub: (index: number | null) => void
 }
 
-export function HomeChart({ range, points, investedUsd, color, describe, onScrub }: HomeChartProps) {
+export function HomeChart({ range, points, investedUsd, color, touched, describe, onScrub }: HomeChartProps) {
   const { currency } = useNextMoney()
 
   const { times, values, invested, baseline } = useMemo(() => {
@@ -54,6 +56,12 @@ export function HomeChart({ range, points, investedUsd, color, describe, onScrub
     ? start.date === "start" ? "" : start.label
     : formatDay(start, START_FORMAT[range])
 
+  const last = points.length - 1
+  const pointLabel = (index: number) =>
+    index === last ? NOW_LABEL
+      : range === "1D" ? points[index].label
+        : formatDay(points[index], { day: "numeric", month: "short", year: "numeric" })
+
   return (
     <ScrubChart
       times={times}
@@ -61,15 +69,9 @@ export function HomeChart({ range, points, investedUsd, color, describe, onScrub
       invested={invested}
       baseline={baseline}
       startLabel={startLabel}
-      endLabel={NOW_LABEL}
+      endLabel={pointLabel(touched ?? last)}
       label="Value over time"
-      describe={(index) => {
-        const point = points[index]
-        const when = range === "1D" || index === points.length - 1
-          ? point.label
-          : formatDay(point, { day: "numeric", month: "short", year: "numeric" })
-        return `${when}, ${describe(index)}`
-      }}
+      describe={(index) => `${pointLabel(index)}, ${describe(index)}`}
       onScrub={onScrub}
     />
   )

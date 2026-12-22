@@ -1,9 +1,10 @@
-import { useCallback, useState, type ReactNode } from "react"
+import { useCallback, useRef, useState, type ReactNode } from "react"
 import { Link, Outlet, useLocation } from "react-router"
 import { ArrowLeftRight, ChartPie, House, Menu, Plus } from "lucide-react"
 import { LazyAddTransactionModal } from "@/components/transactions/LazyAddTransactionModal"
 import { useTransactionModal } from "@/contexts/TransactionContext"
 import { useAssets } from "@/hooks/useAssets"
+import { useCloseOnBack } from "@/hooks/useCloseOnBack"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePlatforms } from "@/hooks/usePlatforms"
 import { useScrollRestore } from "@/hooks/useScrollRestore"
@@ -27,7 +28,7 @@ export default function NextLayout() {
   const { assets } = useAssets()
   const { platforms } = usePlatforms()
   const { refetch: refetchHoldings } = useHoldings()
-  const { openTransactionModal } = useTransactionModal()
+  const { modalState, openTransactionModal, closeTransactionModal } = useTransactionModal()
   const { pathname } = useLocation()
   const mainRef = useScrollRestore()
 
@@ -52,6 +53,15 @@ export default function NextLayout() {
   )
   const closeAdd = useCallback(() => setAdd((last) => ({ ...last, open: false })), [])
 
+  // One entry for both: the sheet can hand over to the full form.
+  const addSaving = useRef(false)
+  useCloseOnBack(add.open || modalState.isOpen, () => {
+    if (addSaving.current) return false
+    closeAdd()
+    closeTransactionModal()
+    return true
+  })
+
   // The asset screen ends in its own Sell | Buy bar.
   const showTabs = !matchesPath(pathname, "/assets")
 
@@ -63,7 +73,7 @@ export default function NextLayout() {
         </main>
         {showTabs && <TabBar active={tabOf(pathname)} onAdd={() => openAdd()} />}
       </div>
-      <LazyAddSheet {...add} onClose={closeAdd} />
+      <LazyAddSheet {...add} savingRef={addSaving} onClose={closeAdd} />
       <LazyAddTransactionModal
         assets={assets}
         platforms={platforms}

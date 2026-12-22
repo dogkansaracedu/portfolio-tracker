@@ -34,6 +34,7 @@ percentage means what the [Glossary](GLOSSARY.md) says it means.
 - Total value; the change over the selected range (1D, 1W, 1M, 1Y, All) as an
   amount and as [MWR](GLOSSARY.md#money-weighted-return-mwr--xirr). 1D is the
   Portfolio page's Today; All is its lifetime MWR and Total P&L.
+- Prices more than two hours old show their age in the top bar; a tap refreshes.
 - **Drivers**: the three assets whose P&L changed most over the range, deposits
   excluded. Before rounding, all assets together add up to the change. Assets
   sharing a ticker count as one; income counts under the asset that received it.
@@ -62,8 +63,8 @@ percentage means what the [Glossary](GLOSSARY.md) says it means.
 
 ## Portfolio, asset and activity
 
-- Portfolio groups by class, largest first; the second line is the total gain
-  after tax or today's change. Search covers every row.
+- Portfolio groups by class, largest first; the second line is the gain on
+  what is still held, after tax ("Gain"), or today's change ("Today"). Search covers every row.
 - An asset shows value, gain, value against paid cost with its trades marked,
   four facts, places and transactions. "Details" holds the rest of the classic
   page.
@@ -73,6 +74,8 @@ percentage means what the [Glossary](GLOSSARY.md) says it means.
 
 ## Adding a trade
 
+- The phone's Back button closes the open form, not the page under it; while a
+  save is under way it does nothing.
 - Pick an asset (the first row repeats the last buy), type a quantity or an
   amount, save. It writes exactly what the classic form writes for the same
   input. Buying by amount rounds the quantity down.
