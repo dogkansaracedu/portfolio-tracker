@@ -359,10 +359,10 @@ export function buildEnrichedAssets(
 
 // ─── Filter / sort ──────────────────────────────────────────────────
 
-export function filterAssetsBySearch(
-  assets: EnrichedAsset[],
+export function filterAssetsBySearch<T extends { name: string; ticker: string }>(
+  assets: T[],
   search: string,
-): EnrichedAsset[] {
+): T[] {
   if (!search.trim()) return assets
   const q = search.toLowerCase()
   return assets.filter(

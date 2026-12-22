@@ -39,21 +39,24 @@ export function thisYearStartISO(): string {
   return `${new Date().getFullYear()}-01-01`
 }
 
-/**
- * Locks the log to one asset (the Asset detail page). The asset comes from the
- * caller, never from the URL; the default window is the whole history; and the
- * trades' auto-generated cash legs are left out, as everywhere on that page.
- */
 export interface TransactionLogScope {
-  assetId: string
+  /**
+   * Locks the log to one asset (the Asset detail page). The asset comes from the
+   * caller, never from the URL; the default window is the whole history; and the
+   * trades' auto-generated cash legs are left out, as everywhere on that page.
+   */
+  assetId?: string
+  /** Start with the whole history instead of the current year. */
+  allTime?: boolean
 }
 
 /**
  * Filters applied on a fresh visit: the current year on the full log, the whole
- * history when scoped to one asset (its list was always complete).
+ * history when the caller asks for it or scopes the log to one asset (its list
+ * was always complete).
  */
-function defaultFilters(scoped = false): TransactionLogFilters {
-  return scoped ? {} : { dateFrom: thisYearStartISO() }
+function defaultFilters(allTime = false): TransactionLogFilters {
+  return allTime ? {} : { dateFrom: thisYearStartISO() }
 }
 
 function filtersFromParams(params: URLSearchParams): TransactionLogFilters {
@@ -82,6 +85,7 @@ function filtersToParams(filters: TransactionLogFilters): URLSearchParams {
 export function useTransactionLog(scope?: TransactionLogScope) {
   const [searchParams, setSearchParams] = useSearchParams()
   const scopedAssetId = scope?.assetId
+  const allTime = Boolean(scope?.allTime || scopedAssetId)
 
   // On the first visit with no filters in the URL, default to the current year
   // so we don't load the entire history (a scoped log defaults to all time). The ref guard ensures this applies
@@ -110,10 +114,10 @@ export function useTransactionLog(scope?: TransactionLogScope) {
     }
     // eslint-disable-next-line react-hooks/refs -- deliberate: state would add the second fetch this avoids
     if (!initialized.current && searchParams.toString() === "") {
-      return { ...fromParams, ...defaultFilters(Boolean(scopedAssetId)) }
+      return { ...fromParams, ...defaultFilters(allTime) }
     }
     return fromParams
-  }, [searchParams, scopedAssetId, isHane, ownerPlatformIds])
+  }, [searchParams, scopedAssetId, allTime, isHane, ownerPlatformIds])
   const setFilters = (next: TransactionLogFilters) =>
     setSearchParams(filtersToParams(next), { replace: true })
   const { rates, transactions: allTransactions } = useTransactionData()
@@ -125,10 +129,10 @@ export function useTransactionLog(scope?: TransactionLogScope) {
   useEffect(() => {
     if (initialized.current) return
     initialized.current = true
-    if (searchParams.toString() === "" && !scopedAssetId) {
+    if (searchParams.toString() === "" && !allTime) {
       setSearchParams(filtersToParams(defaultFilters()), { replace: true })
     }
-  }, [searchParams, setSearchParams, scopedAssetId])
+  }, [searchParams, setSearchParams, allTime])
 
   // Pass date, asset, and platform filters to the server query
   const serverAssetId = scopedAssetId ?? filters.assetId
@@ -237,7 +241,7 @@ export function useTransactionLog(scope?: TransactionLogScope) {
     hiddenInterestCount,
     refetch,
     /** The window a fresh visit starts with — the filter bar doesn't count it. */
-    defaultDatePreset: (scopedAssetId ? "all" : "year") as DatePreset,
+    defaultDatePreset: (allTime ? "all" : "year") as DatePreset,
     /** Whether anything (default window included) narrows the list. */
     filtered: Boolean(
       filters.dateFrom ||

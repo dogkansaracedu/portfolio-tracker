@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { usePersistedState } from "@/hooks/usePersistedState"
 import { bn, homeDayIso } from "@/lib/config"
+import { RETURN_MODE_KEY } from "@/lib/constants/portfolio"
 import { useAssets } from "@/hooks/useAssets"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePrices } from "@/hooks/usePrices"
@@ -120,8 +121,13 @@ interface UsePortfolioReturn {
  * state to the pure transforms in `lib/portfolio/grouping` (enrich → filter →
  * sort → group) and the shared money-weighted totals. The number-crunching
  * lives in those pure functions; this hook just memoizes the pipeline.
+ *
+ * `fixed` pins a view choice for a page that offers no control for it; the
+ * stored choice is then neither used nor changed.
  */
-export function usePortfolio(): UsePortfolioReturn {
+export function usePortfolio(
+  fixed: { groupBy?: GroupBy; sortBy?: SortBy } = {},
+): UsePortfolioReturn {
   const { assets, loading: assetsLoading, error, refetch: refetchAssets } = useAssets()
   const { loading: holdingsLoading, refetch: refetchHoldings } = useHoldings()
   const { prices, rates, loading: pricesLoading } = usePrices()
@@ -152,18 +158,20 @@ export function usePortfolio(): UsePortfolioReturn {
   // the three view choices persist, the way the dashboard hero's do — they are
   // how the owner reads the table, not a transient query.
   const [search, setSearch] = useState("")
-  const [groupBy, setGroupBy] = usePersistedState<GroupBy>(
+  const [storedGroupBy, setGroupBy] = usePersistedState<GroupBy>(
     "portfolio.groupBy",
     "category",
   )
-  const [sortBy, setSortBy] = usePersistedState<SortBy>(
+  const [storedSortBy, setSortBy] = usePersistedState<SortBy>(
     "portfolio.sortBy",
     "value",
   )
   const [returnMode, setReturnMode] = usePersistedState<ReturnMode>(
-    "portfolio.returnMode",
+    RETURN_MODE_KEY,
     "total",
   )
+  const groupBy = fixed.groupBy ?? storedGroupBy
+  const sortBy = fixed.sortBy ?? storedSortBy
 
   const loading =
     assetsLoading || holdingsLoading || pricesLoading || scopeLoading || pnlLoading
