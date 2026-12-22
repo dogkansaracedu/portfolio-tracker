@@ -29,6 +29,7 @@ import { useMapItems } from "@/next/map/useMapItems"
 const DRIVER_COUNT = 3
 /** Leaves the top of the map on the first screen of a small laptop. */
 const DESKTOP_CHART_HEIGHT = 248
+const PHONE_MAP_HEIGHT = 420
 
 export default function HomePage() {
   const { obfuscated, toggleObfuscated } = useDisplayCurrency()
@@ -181,17 +182,21 @@ function Overview() {
       {chart}
       {ranges}
       <HomeNotes />
-      <Breakdown pnl={pnl} />
+      <Breakdown
+        pnl={pnl}
+        map={<HomeMap pnl={pnl} drivers={drivers} range={range} height={PHONE_MAP_HEIGHT} />}
+      />
     </>
   )
 }
 
-function HomeMap({ pnl, drivers, range }: {
+function HomeMap({ pnl, drivers, range, height }: {
   pnl: PnLSummary
   drivers: readonly RangeDriver[]
   range: NextRange
+  height?: number
 }) {
-  return <PortfolioMap items={useMapItems(pnl, drivers)} range={range} />
+  return <PortfolioMap items={useMapItems(pnl, drivers)} range={range} height={height} />
 }
 
 const chartColor = (changeUsd: number) =>

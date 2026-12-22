@@ -24,7 +24,7 @@ const FONT_SIZES = [24, 20, 17, 15, 13, 12]
 /** Widths in ems, on the generous side: a semibold capital, a digit. */
 const CAPITAL = 0.68
 const DIGIT = 0.6
-const PADDING = 5
+const PADDING = 3
 const LINE = 1.25
 /** The percent's size beside the ticker's. */
 export const PCT_SCALE = 0.8

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { useAssets } from "@/hooks/useAssets"
 import { useIndexConstituents } from "@/hooks/useIndexConstituents"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
@@ -21,17 +21,19 @@ const LENSES = [
   { id: "stocks", label: "Stocks" },
 ] as const
 type Lens = (typeof LENSES)[number]["id"]
+const MAP = { id: "map", label: "Map" } as const
 
 /** The longest bar stops just short of the edge. */
 const HEADROOM = 1.04
 
-/** What the portfolio is made of, from the live values behind the total. */
-export function Breakdown({ pnl }: { pnl: PnLSummary }) {
+/** What the portfolio is made of, from the live values behind the total.
+ *  A `map` becomes the last tab; a laptop shows it on its own. */
+export function Breakdown({ pnl, map }: { pnl: PnLSummary; map?: ReactNode }) {
   const { money } = useNextMoney()
   const { assets } = useAssets()
   const { platformLabelById } = useOwnerScope()
   const constituents = useIndexConstituents()
-  const [lens, setLens] = useState<Lens>("class")
+  const [lens, setLens] = useState<Lens | "map">("class")
   const [amounts, setAmounts] = useState(false)
   const [allStocks, setAllStocks] = useState(false)
 
@@ -52,7 +54,7 @@ export function Breakdown({ pnl }: { pnl: PnLSummary }) {
     })),
   }), [holdingPnLs, totalValueUsd, platformLabelById, constituents, assets])
 
-  const all = slices[lens]
+  const all = lens === "map" ? [] : slices[lens]
   const rows = lens === "stocks" && !allStocks ? all.slice(0, EXPOSURE_TOP_N) : all
   const shareOf = (usd: number) =>
     totalValueUsd > 0 ? bn(usd).div(totalValueUsd).times(100).toNumber() : 0
@@ -60,8 +62,8 @@ export function Breakdown({ pnl }: { pnl: PnLSummary }) {
 
   return (
     <section aria-label="Breakdown" className="pb-7">
-      <div role="group" aria-label="Breakdown by" className="mt-6.5 flex gap-5 border-b border-(--nx-line) px-5 lg:mx-5 lg:mt-0 lg:px-0">
-        {LENSES.map(({ id, label }) => (
+      <div role="group" aria-label="Breakdown by" className="mt-6.5 flex gap-4 border-b border-(--nx-line) px-5 lg:mx-5 lg:mt-0 lg:gap-5 lg:px-0">
+        {[...LENSES, ...(map ? [MAP] : [])].map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -76,6 +78,7 @@ export function Breakdown({ pnl }: { pnl: PnLSummary }) {
           </button>
         ))}
       </div>
+      {lens === "map" && <div className="px-5 pt-1.5">{map}</div>}
       <div className="pt-1.5">
         {rows.map((row) => (
           <ShareBar
