@@ -19,7 +19,7 @@ import type { PriceCache, WatchlistRow } from "@/types/database"
 import { watchItemFromAsset } from "@/lib/watchlist"
 import { buildWatchlist } from "../../supabase/functions/_shared/widget.ts"
 
-/** Rows as of now — staleness is age at render time, like `PriceDisplay`. */
+/** Rows as of now — staleness is age at render time. */
 function watchlistEntries(
   items: WatchlistRow[],
   prices: Record<string, PriceCache>,
