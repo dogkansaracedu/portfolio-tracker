@@ -5,6 +5,7 @@ import { usePrices } from "@/hooks/usePrices"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { usePnL, type PnLScopeOptions } from "@/hooks/usePnL"
 import { summarizePnLTotals } from "@/lib/pnl/totals"
+import type { HoldingPnL } from "@/lib/pnl/types"
 
 export interface PnLSummary {
   totalValueUsd: number
@@ -14,6 +15,8 @@ export interface PnLSummary {
   totalIncomeUsd: number
   totalPnlUsd: number
   totalPnlTry: number
+  /** What the totals add up from, per (asset, platform). */
+  holdingPnLs: HoldingPnL[]
   loading: boolean
 }
 
@@ -30,6 +33,7 @@ export function usePnLSummary(options: PnLScopeOptions = {}): PnLSummary {
   const holdings = options.household ? rawHoldings : scopedHoldings
   const { prices, rates, loading: pricesLoading } = usePrices()
   const {
+    holdingPnLs,
     totalCurrentValueUsd,
     totalUnrealizedPnlUsd,
     totalRealizedPnlUsd,
@@ -54,9 +58,11 @@ export function usePnLSummary(options: PnLScopeOptions = {}): PnLSummary {
       totalIncomeUsd: totalIncomeUsd.toNumber(),
       totalPnlUsd: totalPnlUsd.toNumber(),
       totalPnlTry: totalPnlUsd.times(rate).toNumber(),
+      holdingPnLs,
       loading: holdingsLoading || pricesLoading || pnlLoading,
     }
   }, [
+    holdingPnLs,
     totalCurrentValueUsd,
     totalUnrealizedPnlUsd,
     totalRealizedPnlUsd,

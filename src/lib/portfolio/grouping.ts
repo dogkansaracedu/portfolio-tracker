@@ -14,6 +14,7 @@ import type {
   ExchangeRate,
   PriceCache,
   Snapshot,
+  SnapshotBreakdown,
   Transaction,
 } from "@/types/database"
 import type { HoldingWithDetails } from "@/lib/queries/holdings"
@@ -102,11 +103,62 @@ function pickBaselineSnapshot(
 }
 
 /**
+ * Per-asset inputs for a return over any period: what each asset was worth in
+ * the period's opening snapshot (its *frozen* value_usd) and the net cash put
+ * into it since (`computeCurrentInvestedUsd` over `periodTransactions`, which
+ * the caller cuts by its own date rule).
+ */
+export function buildReturnLookups(
+  openingRows: SnapshotBreakdown["by_asset"],
+  periodTransactions: Transaction[],
+  rates: ExchangeRate[],
+): DailyReturnLookups {
+  const prevValueByTicker = new Map<string, number>()
+  const prevValueByTickerPlatform = new Map<string, number>()
+  const investedByAsset = new Map<string, number>()
+  const investedByAssetPlatform = new Map<string, number>()
+
+  for (const e of openingRows) {
+    prevValueByTicker.set(
+      e.ticker,
+      (prevValueByTicker.get(e.ticker) ?? 0) + e.value_usd,
+    )
+    prevValueByTickerPlatform.set(`${e.ticker}|${e.platform}`, e.value_usd)
+  }
+
+  // Bucket once, then sum net invested per asset and per (asset, platform).
+  const txByAsset = new Map<string, Transaction[]>()
+  const txByAssetPlatform = new Map<string, Transaction[]>()
+  for (const tx of periodTransactions) {
+    const a = txByAsset.get(tx.asset_id) ?? []
+    a.push(tx)
+    txByAsset.set(tx.asset_id, a)
+    const k = `${tx.asset_id}|${tx.platform_id}`
+    const ap = txByAssetPlatform.get(k) ?? []
+    ap.push(tx)
+    txByAssetPlatform.set(k, ap)
+  }
+  for (const [id, txs] of txByAsset) {
+    investedByAsset.set(id, computeCurrentInvestedUsd(txs, rates))
+  }
+  for (const [k, txs] of txByAssetPlatform) {
+    investedByAssetPlatform.set(k, computeCurrentInvestedUsd(txs, rates))
+  }
+
+  return {
+    available: true,
+    prevValueByTicker,
+    prevValueByTickerPlatform,
+    investedByAsset,
+    investedByAssetPlatform,
+  }
+}
+
+/**
  * Daily-return inputs derived from the *previous* snapshot. Daily return is
  * ΔP&L over the day = current value − previous-snapshot value − cash deployed
- * since then (`computeCurrentInvestedUsd` over the period's txs) — the canonical
- * money-weighted Total P&L (lib/pnl/totals.ts) applied across one day, so it
- * captures fiat FX too. We read the previous snapshot's *frozen* value_usd: the
+ * since then — the canonical money-weighted Total P&L (lib/pnl/totals.ts)
+ * applied across one day, so it captures fiat FX too. The previous snapshot's
  * frozen value IS "yesterday's close," exactly the baseline we want.
  *
  * `today` is the home-local calendar day (homeDayIso()); both the baseline
@@ -121,52 +173,15 @@ export function buildDailyReturnLookups(
   today: string,
 ): DailyReturnLookups {
   const prev = pickBaselineSnapshot(snapshots, today)
-  const available = !!prev?.breakdown?.by_asset
-  const prevValueByTicker = new Map<string, number>()
-  const prevValueByTickerPlatform = new Map<string, number>()
-  const investedByAsset = new Map<string, number>()
-  const investedByAssetPlatform = new Map<string, number>()
-
-  if (available && prev?.breakdown?.by_asset) {
-    for (const e of prev.breakdown.by_asset) {
-      prevValueByTicker.set(
-        e.ticker,
-        (prevValueByTicker.get(e.ticker) ?? 0) + e.value_usd,
-      )
-      prevValueByTickerPlatform.set(`${e.ticker}|${e.platform}`, e.value_usd)
-    }
-
-    // Net cash deployed strictly AFTER the baseline's day — compared in
-    // home-local dates so the cutoff matches the (home-local) snapshot_date.
-    // Bucket once, then sum net invested per asset and per (asset, platform).
-    const prevDate = prev.snapshot_date
-    const txByAsset = new Map<string, Transaction[]>()
-    const txByAssetPlatform = new Map<string, Transaction[]>()
-    for (const tx of transactions) {
-      if (homeDayIso(new Date(tx.date)) <= prevDate) continue
-      const a = txByAsset.get(tx.asset_id) ?? []
-      a.push(tx)
-      txByAsset.set(tx.asset_id, a)
-      const k = `${tx.asset_id}|${tx.platform_id}`
-      const ap = txByAssetPlatform.get(k) ?? []
-      ap.push(tx)
-      txByAssetPlatform.set(k, ap)
-    }
-    for (const [id, txs] of txByAsset) {
-      investedByAsset.set(id, computeCurrentInvestedUsd(txs, rates))
-    }
-    for (const [k, txs] of txByAssetPlatform) {
-      investedByAssetPlatform.set(k, computeCurrentInvestedUsd(txs, rates))
-    }
+  if (!prev?.breakdown?.by_asset) {
+    return { ...buildReturnLookups([], [], rates), available: false }
   }
-
-  return {
-    available,
-    prevValueByTicker,
-    prevValueByTickerPlatform,
-    investedByAsset,
-    investedByAssetPlatform,
-  }
+  // Strictly AFTER the baseline's day, in home-local dates, so the cutoff
+  // matches the (home-local) snapshot_date.
+  const since = transactions.filter(
+    (tx) => homeDayIso(new Date(tx.date)) > prev.snapshot_date,
+  )
+  return buildReturnLookups(prev.breakdown.by_asset, since, rates)
 }
 
 /**
