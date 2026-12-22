@@ -89,10 +89,10 @@ describe("ratesEqual", () => {
 
 describe("formatAmount", () => {
   it("shows a stablecoin like cash, at most 2 decimals", () => {
-    expect(formatAmount(3201.16483153, "crypto", "USDT")).toBe("3,201.16")
-    expect(formatAmount(1013.39449777, "crypto", "USDC")).toBe("1,013.39")
+    expect(formatAmount(3201.16483153, "crypto", "USDT", "en-US")).toBe("3,201.16")
+    expect(formatAmount(1013.39449777, "crypto", "USDC", "en-US")).toBe("1,013.39")
   })
   it("keeps 8 decimals for other crypto", () => {
-    expect(formatAmount(0.00004349, "crypto", "BTC")).toBe("0.00004349")
+    expect(formatAmount(0.00004349, "crypto", "BTC", "en-US")).toBe("0.00004349")
   })
 })

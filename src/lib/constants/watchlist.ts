@@ -1,5 +1,5 @@
 /**
- * Component 19 — Watchlist (Takip listesi). Route, table and every
+ * Component 19 — Watchlist. Route, table and every
  * string the page renders; the components carry no copy of their own.
  */
 
@@ -7,9 +7,8 @@ export const WATCHLIST_ROUTE = "/watchlist"
 export const WATCHLIST_TABLE = "watchlist_items"
 
 export const WATCHLIST_COPY = {
-  /** The owner's name for it, shared with the home-screen widget ("Takip"). */
-  navLabel: "Takip listesi",
-  pageTitle: "Takip listesi",
+  navLabel: "Watchlist",
+  pageTitle: "Watchlist",
   pageSubtitle: "Assets you follow without holding them.",
 
   add: "Add",
@@ -19,7 +18,7 @@ export const WATCHLIST_COPY = {
   moveDown: "Move down",
   remove: "Remove",
 
-  searchTitle: "Add to Takip listesi",
+  searchTitle: "Add to watchlist",
   searchPlaceholder: "Ticker or name",
   /** The add flow only offers catalog assets; say so when nothing matches. */
   noResults: "No asset in the catalog matches.",
@@ -27,5 +26,5 @@ export const WATCHLIST_COPY = {
   /** Today's change before the symbol's first day rollover — no baseline. */
   noChange: "—",
   noPrice: "—",
-  writeFailed: "Couldn't save the Takip listesi change.",
+  writeFailed: "Couldn't save the watchlist change.",
 } as const

@@ -5,6 +5,7 @@ import { formatNative, HIDDEN } from "@/next/lib/format"
 
 export interface NextMoney {
   currency: DisplayCurrency
+  quantityLocale: string
   hidden: boolean
   /** A USD amount as a plain number in the display currency, today's rate. */
   fromUsd: (usd: number) => number
@@ -21,11 +22,12 @@ export interface NextMoney {
 /** Every amount in the new look goes through here: display currency, hide
  *  toggle and number style in one place. */
 export function useNextMoney(): NextMoney {
-  const { currency, obfuscated, fromUsd } = useDisplayMoney()
+  const { currency, quantityLocale, obfuscated, fromUsd } = useDisplayMoney()
   return useMemo(() => {
     const hide = (text: string) => (obfuscated ? HIDDEN : text)
     return {
       currency,
+      quantityLocale,
       hidden: obfuscated,
       fromUsd,
       money: (usd) => hide(formatNative(fromUsd(usd), currency)),
@@ -33,5 +35,5 @@ export function useNextMoney(): NextMoney {
       native: (value, cur, signed) => hide(formatNative(value, cur, signed)),
       hide,
     }
-  }, [currency, obfuscated, fromUsd])
+  }, [currency, quantityLocale, obfuscated, fromUsd])
 }

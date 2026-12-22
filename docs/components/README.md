@@ -43,7 +43,7 @@ Build in order — each builds on the previous.
 | 16 | Interest Positions | [spec](16-interest.md) | Done |
 | 17 | Vehicle | [spec](17-vehicle.md) | Done |
 | 18 | Foreign-Income Reconciliation | [spec](18-foreign-income-reconciliation.md) | Done |
-| 19 | Watchlist (Takip listesi) | [spec](19-watchlist.md) | Done |
+| 19 | Watchlist | [spec](19-watchlist.md) | Done |
 | 20 | Stock Exposure (ETF look-through) | [spec](20-stock-exposure.md) | Done |
 | 21 | Claude connector (MCP) | [spec](21-claude-connector.md) | Done |
 | 22 | Owners (household views) | [spec](22-owners.md) | In progress — data model, scoping and derived history built; selector and page wiring pending |

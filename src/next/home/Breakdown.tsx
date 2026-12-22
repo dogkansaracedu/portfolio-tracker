@@ -10,13 +10,13 @@ import { EXPOSURE_TOP_N } from "@/lib/constants/exposure"
 import { RULE_KINDS } from "@/lib/constants/rules"
 import { deriveStockExposure } from "@/lib/dashboard/exposure"
 import { deriveExposures, ruleOf } from "@/lib/rules/exposure"
+import { Tabs } from "@/next/components/Tabs"
 import {
   classSlices, currencySlices, limitSlices, placeSlices, type Slice,
 } from "@/next/home/slices"
 import { ShareBar } from "@/next/home/ShareBar"
 import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
-import { cn } from "@/lib/utils"
 
 const LENSES = [
   { id: "class", label: "Class" },
@@ -83,27 +83,23 @@ export function Breakdown({ pnl, map }: { pnl: PnLSummary; map?: ReactNode }) {
 
   return (
     <section aria-label="Breakdown" className="pb-7">
-      <div role="group" aria-label="Breakdown by" className="mt-6.5 flex gap-4 border-b border-(--nx-line) px-5 lg:mx-5 lg:mt-0 lg:gap-5 lg:px-0">
-        {[...LENSES, ...(map ? [MAP] : [])].map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={lens === id}
-            onClick={() => setLens(id)}
-            className={cn(
-              "relative -mb-px h-11 min-w-11 border-b-2 font-[550]",
-              lens === id ? "border-foreground" : "border-transparent text-(--nx-mut) hover:text-foreground",
-            )}
-          >
-            {label}
-            {id === "place" && overLimit && (
+      <Tabs<Lens | "map">
+        label="Breakdown by"
+        tabs={[
+          ...LENSES.map((tab) => ({
+            ...tab,
+            badge: tab.id === "place" && overLimit && (
               <span className="absolute top-2 -right-2 size-1.5 rounded-full bg-(--nx-warn)">
                 <span className="sr-only">over a limit</span>
               </span>
-            )}
-          </button>
-        ))}
-      </div>
+            ),
+          })),
+          ...(map ? [MAP] : []),
+        ]}
+        value={lens}
+        onChange={setLens}
+        className="mt-6.5 lg:mt-0"
+      />
       {lens === "map" && <div className="px-5 pt-1.5">{map}</div>}
       <div className="pt-1.5">
         {rows.map((row, i) => (

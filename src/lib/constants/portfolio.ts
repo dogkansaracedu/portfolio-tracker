@@ -1,4 +1,4 @@
-import type { ReturnMode } from "@/hooks/usePortfolio"
+import type { GroupBy, ReturnMode } from "@/hooks/usePortfolio"
 
 /** Labels for the Portfolio Total | Daily return toggle. */
 export const RETURN_MODE_LABELS: Record<ReturnMode, string> = {
@@ -8,6 +8,10 @@ export const RETURN_MODE_LABELS: Record<ReturnMode, string> = {
 
 /** Where the Total | Daily choice is kept on this device; both looks share it. */
 export const RETURN_MODE_KEY = "portfolio.returnMode"
+
+/** Where the grouping is kept on this device; both looks share it. */
+export const GROUP_BY_KEY = "portfolio.groupBy"
+export const DEFAULT_GROUP_BY: GroupBy = "category"
 
 /** The portfolio's current market value — the same figure the dashboard hero
  *  headlines, so both say this. */

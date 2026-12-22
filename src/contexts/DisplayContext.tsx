@@ -1,3 +1,4 @@
+import { CURRENCY_CONFIG } from "@/lib/config"
 import type { DisplayCurrency } from "@/lib/constants/currencies"
 import {
   createContext,
@@ -10,6 +11,9 @@ import {
 interface DisplayContextValue {
   currency: DisplayCurrency
   toggleCurrency: () => void
+  /** Quantities use the separators of the display currency, so 1.500 shares
+   *  never stand next to ₺1.500 written as "1,500". */
+  quantityLocale: string
   obfuscated: boolean
   toggleObfuscated: () => void
 }
@@ -65,7 +69,13 @@ export function DisplayProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <DisplayContext.Provider value={{ currency, toggleCurrency, obfuscated, toggleObfuscated }}>
+    <DisplayContext.Provider value={{
+      currency,
+      toggleCurrency,
+      quantityLocale: CURRENCY_CONFIG[currency].locale,
+      obfuscated,
+      toggleObfuscated,
+    }}>
       {children}
     </DisplayContext.Provider>
   )

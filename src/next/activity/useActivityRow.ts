@@ -13,7 +13,7 @@ import { useNextMoney } from "@/next/lib/useNextMoney"
 export function useActivityRow(tx: TransactionWithDetails, child: TransactionWithDetails | null) {
   const { currency } = useDisplayCurrency()
   const edit = useEditTransaction()
-  const { native, hide } = useNextMoney()
+  const { native, hide, quantityLocale } = useNextMoney()
   const { route, labelById, display } = useTransactionRowDisplay({
     transaction: tx,
     linkedChild: child,
@@ -34,7 +34,7 @@ export function useActivityRow(tx: TransactionWithDetails, child: TransactionWit
     cash,
     /** Counted in its own currency: quantity and price only repeat the total. */
     plainCash: tx.assets.ticker === nativeCurrency,
-    quantity: hide(formatQuantity(Number(tx.amount), tx.assets.category)),
+    quantity: hide(formatQuantity(Number(tx.amount), tx.assets.category, quantityLocale)),
     price: hide(formatPrice(Number(tx.unit_price), nativeCurrency)),
     total: route
       ? cash ? native(Math.abs(total), nativeCurrency) : MISSING

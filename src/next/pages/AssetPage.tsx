@@ -62,7 +62,7 @@ function AssetScreen({ assetId, detail }: {
   assetId: string | undefined
   detail: AssetDetail
 }) {
-  const { money, gain, hide } = useNextMoney()
+  const { money, gain, hide, quantityLocale } = useNextMoney()
   const desktop = useIsDesktop()
   const { hash } = useLocation()
   const [open, setOpen] = useState(hash === `#${INTEREST_SECTION_ANCHOR}`)
@@ -80,7 +80,7 @@ function AssetScreen({ assetId, detail }: {
         <Row
           key={slice.platformId}
           title={slice.platformLabel}
-          detail={hide(formatAmount(slice.balance, asset.category, asset.ticker))}
+          detail={hide(formatAmount(slice.balance, asset.category, asset.ticker, quantityLocale))}
           value={money(slice.currentValueUsd)}
           note={[
             gain(slice.gainUsd),

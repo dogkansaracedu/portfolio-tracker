@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router"
 import { AssetIcon } from "@/components/common/AssetIcon"
-import { usePortfolio, type EnrichedAsset, type ReturnMode } from "@/hooks/usePortfolio"
+import { usePortfolio, type EnrichedAsset, type GroupBy, type ReturnMode } from "@/hooks/usePortfolio"
 import { bn, BN_ZERO } from "@/lib/config"
 import { rowFigures } from "@/lib/portfolio/row-figures"
 import { ListMessage, NO_RESULTS } from "@/next/components/ListMessage"
@@ -12,14 +12,16 @@ import { tickerLabel } from "@/next/lib/tickerLabel"
 import { useNextMoney } from "@/next/lib/useNextMoney"
 import { groupRows } from "@/next/portfolio/groupRows"
 
-const VIEW = { groupBy: "category", sortBy: "value" } as const
-
-export function PortfolioList({ mode, query }: { mode: ReturnMode; query: string }) {
-  const { groups, loading, dailyReturnAvailable } = usePortfolio(VIEW)
+export function PortfolioList({ mode, query, groupBy }: {
+  mode: ReturnMode
+  query: string
+  groupBy: GroupBy
+}) {
+  const { groups, loading, dailyReturnAvailable } = usePortfolio({ groupBy, sortBy: "value" })
   const { money } = useNextMoney()
 
   if (loading) return <ScreenSkeleton />
-  const shown = groupRows(groups, query)
+  const shown = groupRows(groups, query, groupBy)
   if (shown.length === 0) {
     return <ListMessage>{query.trim() ? NO_RESULTS : "No assets"}</ListMessage>
   }
@@ -54,7 +56,7 @@ function AssetRow({ asset, mode, dailyReturnAvailable }: {
   dailyReturnAvailable: boolean
 }) {
   const navigate = useNavigate()
-  const { currency, money, gain, hide } = useNextMoney()
+  const { currency, money, gain, hide, quantityLocale } = useNextMoney()
   // After tax where tax is due, like the classic row's headline figure.
   const { showReturn, netUsd, netPct } = rowFigures(asset, mode, dailyReturnAvailable, currency)
   const tone = toneClass(netUsd)
@@ -63,7 +65,7 @@ function AssetRow({ asset, mode, dailyReturnAvailable }: {
     <Row
       icon={<AssetIcon asset={asset} size="lg" className="size-9" />}
       title={tickerLabel(asset.ticker)}
-      detail={hide(formatQuantity(asset.totalBalance, asset.category))}
+      detail={hide(formatQuantity(asset.totalBalance, asset.category, quantityLocale))}
       value={money(asset.currentValueUsd)}
       note={
         flat ? MISSING : gain(netUsd) + (netPct === null ? "" : ` · ${formatReturn(netPct)}`)

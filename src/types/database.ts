@@ -173,7 +173,7 @@ export type PriceSourceKind =
   | "yahoo"
   | "tefas";
 
-/** One entry of an asset's ordered price-source list (Fiyat kaynakları).
+/** One entry of an asset's ordered price-source list.
  *  Priority 1 is tried first; the rest are fallbacks. Health columns are
  *  written by fetch-prices. */
 export interface AssetPriceSource {

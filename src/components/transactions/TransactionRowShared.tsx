@@ -21,6 +21,7 @@ import {
 import { AssetIcon } from "@/components/common/AssetIcon"
 import { PlatformDot } from "@/components/common/PlatformDot"
 import { formatCurrency } from "@/lib/prices"
+import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useTransactionModal } from "@/contexts/TransactionContext"
 import { useTransactionMutations } from "@/hooks/useTransactions"
 import { TRANSACTION_TYPES } from "@/lib/constants/transaction-types"
@@ -79,6 +80,7 @@ export function DeleteTransactionDialog({
   onOpenChange: (open: boolean) => void
   onDeleted?: () => void
 }) {
+  const { quantityLocale } = useDisplayCurrency()
   const { removeTransaction } = useTransactionMutations()
   const { labelById } = usePlatformLabels()
   const [deleting, setDeleting] = useState(false)
@@ -106,12 +108,12 @@ export function DeleteTransactionDialog({
           <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
           <AlertDialogDescription>
             {isTransferPair(tx, linkedChild)
-              ? `This permanently removes the transfer of ${formatTxQuantity(tx.amount)} ` +
+              ? `This permanently removes the transfer of ${formatTxQuantity(tx.amount, quantityLocale)} ` +
                 `${tx.assets?.ticker ?? ""} from ${labelById(tx.platform_id)} ` +
                 `to ${labelById(linkedChild?.platform_id)} on ` +
                 `${formatTxDate(tx.date)} — both the outgoing and incoming ` +
                 `rows. Holdings will be recalculated. This cannot be undone.`
-              : `This permanently removes the ${tx.type} of ${formatTxQuantity(tx.amount)} ` +
+              : `This permanently removes the ${tx.type} of ${formatTxQuantity(tx.amount, quantityLocale)} ` +
                 `${tx.assets?.ticker ?? ""} on ${formatTxDate(tx.date)}. ` +
                 `Holdings will be recalculated. This cannot be undone.`}
           </AlertDialogDescription>

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { usePersistedState } from "@/hooks/usePersistedState"
 import { bn, homeDayIso } from "@/lib/config"
-import { RETURN_MODE_KEY } from "@/lib/constants/portfolio"
+import { DEFAULT_GROUP_BY, GROUP_BY_KEY, RETURN_MODE_KEY } from "@/lib/constants/portfolio"
 import { useAssets } from "@/hooks/useAssets"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePrices } from "@/hooks/usePrices"
@@ -159,8 +159,8 @@ export function usePortfolio(
   // how the owner reads the table, not a transient query.
   const [search, setSearch] = useState("")
   const [storedGroupBy, setGroupBy] = usePersistedState<GroupBy>(
-    "portfolio.groupBy",
-    "category",
+    GROUP_BY_KEY,
+    DEFAULT_GROUP_BY,
   )
   const [storedSortBy, setSortBy] = usePersistedState<SortBy>(
     "portfolio.sortBy",

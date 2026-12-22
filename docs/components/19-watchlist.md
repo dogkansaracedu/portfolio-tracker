@@ -1,4 +1,4 @@
-# Component 19: Watchlist (Takip listesi) — Behavioral Spec
+# Component 19: Watchlist — Behavioral Spec
 
 > Layer: behavioral (tech-agnostic).
 >
@@ -55,7 +55,7 @@ reloads from storage.
 
 ## UI contract
 
-- One entry in the secondary navigation ("Takip listesi"; on a phone it lives
+- One entry in the secondary navigation ("Watchlist"; on a phone it lives
   behind the More tab).
 - Page actions: **Edit/Done** (only when the list has items) and **Add**.
 - Add opens the catalog picker: full-height on a phone (filter field on top,

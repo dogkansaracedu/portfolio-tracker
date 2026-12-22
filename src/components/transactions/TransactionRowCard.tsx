@@ -13,6 +13,7 @@ import {
   TransferRoute,
   RealizedPnLLine,
 } from "./TransactionRowShared"
+import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useTransactionRowDisplay } from "@/hooks/useTransactionRowDisplay"
 import {
   SELECT_TRANSACTION_LABEL,
@@ -27,6 +28,7 @@ export function TransactionRowCard(props: SelectableTransactionRowProps) {
     selected,
     onSelectedChange,
   } = props
+  const { quantityLocale } = useDisplayCurrency()
   const { route, labelById, display: d } =
     useTransactionRowDisplay(props)
 
@@ -79,7 +81,7 @@ export function TransactionRowCard(props: SelectableTransactionRowProps) {
           <span className="text-xs text-muted-foreground">Quantity</span>
           <span className="font-medium tabular-nums">
             {d.sign}
-            {formatTxQuantity(tx.amount)}
+            {formatTxQuantity(tx.amount, quantityLocale)}
           </span>
           <span className="text-xs tabular-nums text-muted-foreground">
             @ {formatCurrency(tx.unit_price, d.nativeCurrency)}

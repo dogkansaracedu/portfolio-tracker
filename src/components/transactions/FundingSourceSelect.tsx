@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { PlatformDot } from "@/components/common/PlatformDot"
+import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { formatAmount } from "@/lib/prices"
@@ -61,6 +62,7 @@ export function FundingSourceSelect({
   existingChildPlatformId,
   existingChildAssetId,
 }: Props) {
+  const { quantityLocale } = useDisplayCurrency()
   const { holdings } = useHoldings()
   const { labelById } = usePlatformLabels()
   const balanceFor = (assetId: string, platformId: string): string => {
@@ -134,6 +136,7 @@ export function FundingSourceSelect({
       bn(balanceFor(source.assetId, source.platformId)).toNumber(),
       category,
       ticker,
+      quantityLocale,
     )
     // For the dropdown's display, show the offset so the user can see the
     // existing child's amount that would be freed if they kept editing on

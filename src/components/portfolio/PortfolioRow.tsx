@@ -17,7 +17,6 @@ import {
 } from "@/lib/prices"
 import type { EnrichedAsset, ReturnMode } from "@/hooks/usePortfolio"
 import { assetNativeCurrency, isStablecoin } from "@/lib/constants/assets"
-import { DISPLAY_LOCALE } from "@/lib/constants/app"
 import { ADD_TRANSACTION_LABEL } from "@/lib/constants/transaction-types"
 import { rowFigures } from "@/lib/portfolio/row-figures"
 import { AssetIcon } from "@/components/common/AssetIcon"
@@ -35,16 +34,17 @@ function formatQuantity(
   balance: number,
   category: string,
   ticker: string,
+  locale: string,
 ): string {
   if (isStablecoin({ category, ticker }))
-    return formatAmount(balance, category, ticker)
-  if (category === "crypto") return formatCryptoAmount(balance)
+    return formatAmount(balance, category, ticker, locale)
+  if (category === "crypto") return formatCryptoAmount(balance, locale)
   if (category === "fiat")
-    return new Intl.NumberFormat(DISPLAY_LOCALE, {
+    return new Intl.NumberFormat(locale, {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(balance)
-  return new Intl.NumberFormat(DISPLAY_LOCALE, {
+  return new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(balance)
@@ -86,7 +86,7 @@ export function PortfolioRow({
   dailyReturnAvailable,
   nested = false,
 }: PortfolioRowProps) {
-  const { currency, money, signedMoney, display, obfuscated } = useDisplayMoney()
+  const { currency, money, signedMoney, display, quantityLocale, obfuscated } = useDisplayMoney()
   const { openTransactionModal } = useTransactionModal()
   const { platformLabelByName } = useOwnerScope()
   const o = (v: string) => obfuscate(v, obfuscated)
@@ -161,7 +161,7 @@ export function PortfolioRow({
       </TableCell>
 
       <TableCell className="text-right tabular-nums">
-        {o(formatQuantity(asset.totalBalance, asset.category, asset.ticker))}
+        {o(formatQuantity(asset.totalBalance, asset.category, asset.ticker, quantityLocale))}
       </TableCell>
 
       <TableCell className="text-right tabular-nums text-muted-foreground">
@@ -257,7 +257,7 @@ export function PortfolioRowCard({
   returnMode,
   dailyReturnAvailable,
 }: PortfolioRowProps) {
-  const { currency, signedMoney, display, obfuscated } = useDisplayMoney()
+  const { currency, signedMoney, display, quantityLocale, obfuscated } = useDisplayMoney()
   const { openTransactionModal } = useTransactionModal()
   const { platformLabelByName } = useOwnerScope()
   const o = (v: string) => obfuscate(v, obfuscated)
@@ -307,7 +307,7 @@ export function PortfolioRowCard({
             </span>
             <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
               <span className="tabular-nums">
-                {o(formatQuantity(asset.totalBalance, asset.category, asset.ticker))} @{" "}
+                {o(formatQuantity(asset.totalBalance, asset.category, asset.ticker, quantityLocale))} @{" "}
                 {costUsdPerUnit == null
                   ? "—"
                   : costNativePerUnit != null

@@ -128,7 +128,7 @@ export function AssetPositionSummary({
   mwrAnnualizedPct,
   dailyReturnAvailable,
 }: Props) {
-  const { currency, money, signedMoney, display, obfuscated } = useDisplayMoney()
+  const { currency, money, signedMoney, display, quantityLocale, obfuscated } = useDisplayMoney()
   const o = (v: string) => obfuscate(v, obfuscated)
 
   const realizedStat = (
@@ -248,7 +248,7 @@ export function AssetPositionSummary({
       {realizedStat}
 
       <Stat label="Quantity">
-        {o(formatAmount(enriched.totalBalance, enriched.category, enriched.ticker))}
+        {o(formatAmount(enriched.totalBalance, enriched.category, enriched.ticker, quantityLocale))}
       </Stat>
 
       {/* Per-unit cost stays in the asset's OWN currency (the asset-native

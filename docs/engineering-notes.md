@@ -43,9 +43,10 @@ below.
 
 - **The MCP function runs app code from a bundle.** The edge runtime cannot
   resolve the app's extensionless `@/` imports, so `npm run build:mcp` bundles
-  `src/lib/mcp/index.ts` into `supabase/functions/mcp/_generated/` (gitignored).
-  Run it before serving or deploying `mcp`, or the function serves stale (or no)
-  app logic. Requires Deno 2.9+ locally.
+  `src/lib/mcp/index.ts` into `supabase/functions/mcp/_generated/`. The bundle is
+  committed, because Supabase deploys the functions from the repository on every
+  push to `main`. Run it after changing code it contains; a test fails while the
+  committed bundle is stale. Requires Deno 2.9+ locally.
 - **MCP auth is Supabase Auth's OAuth 2.1 server.** Tokens are ordinary user
   JWTs, so `authorizeRequest` and RLS apply unchanged. The OAuth server must be
   enabled in the dashboard (it is off by default), with the consent path

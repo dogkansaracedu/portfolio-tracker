@@ -19,6 +19,11 @@ percentage means what the [Glossary](GLOSSARY.md) says it means.
   retirement, budget, campaigns, foreign income, vehicle, settings, admin)
   opens in its classic form inside the new frame.
 
+## Numbers
+
+- Quantities take the separators of the display currency: 1.500 next to ₺45.000, 1,500 next
+  to $1,000. The same holds in the classic look. Percentages always use a point.
+
 ## On a laptop
 
 - From 1024 px wide a side menu replaces the tab bar: Add, Search, every page, the owner
@@ -29,8 +34,8 @@ percentage means what the [Glossary](GLOSSARY.md) says it means.
 - Keys, ignored while typing or with something open: `n` adds; `g` then `h`, `p`, `r` or
   `a` goes to Home, Portfolio, Performance or Activity; `/` goes to a list's search field.
 - Portfolio and Activity are tables. Portfolio shows today and gain side by side and sorts
-  by any column; sorted by value it keeps its classes, otherwise it is one list. Total and
-  class rows add up the rows shown, with gain after tax.
+  by any column; sorted by value it keeps its classes, otherwise it is one list. Places are
+  always kept, each sorted on its own. Total and group rows add up the rows shown, with gain after tax.
 - An asset lists all its facts beside the chart, and its transactions as one table.
 
 ## How figures are written
@@ -84,7 +89,9 @@ percentage means what the [Glossary](GLOSSARY.md) says it means.
 
 ## Portfolio, asset and activity
 
-- Portfolio groups by class, largest first; the second line is the gain on
+- Portfolio groups by class or by place, largest first, remembered on the device and shared
+  with the classic look. By place an asset has a row in every place that holds it, with that
+  part's quantity, value and gain. In both, the second line is the gain on
   what is still held, after tax ("Gain"), or today's change ("Today"). Search covers every row and survives
   opening an asset and coming back, here and in Activity.
 - An asset shows value, gain, value against paid cost with its trades marked,

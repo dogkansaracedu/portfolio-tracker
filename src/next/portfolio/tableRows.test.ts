@@ -18,13 +18,23 @@ const groups = [{
 }] as AssetGroup[]
 
 const listed = (sort: Sort, query = "") =>
-  tableGroups(groups, query, sort).map((g) => [g.label, ...g.rows.map((r) => r.ticker)])
+  tableGroups(groups, query, sort, "category").map((g) => [g.label, ...g.rows.map((r) => r.ticker)])
 
 describe("portfolio table", () => {
   it("keeps the classes only while sorted by value", () => {
     expect(listed(DEFAULT_SORT)).toEqual([["Cash", "TP2"], ["Stocks", "AAPL", "VOO"]])
     expect(listed({ key: "value", desc: false })).toEqual([["Stocks", "VOO", "AAPL"], ["Cash", "TP2"]])
     expect(listed({ key: "share", desc: true })).toEqual([[undefined, "TP2", "AAPL", "VOO"]])
+  })
+
+  it("keeps the places whatever it is sorted by", () => {
+    const places = [
+      { key: "a", label: "Bank", assets: [groups[0].assets[1]] },
+      { key: "b", label: "Broker", assets: groups[0].assets.slice(0, 2) },
+    ] as AssetGroup[]
+    expect(tableGroups(places, "", { key: "gain", desc: true }, "platform")
+      .map((g) => [g.label, ...g.rows.map((r) => r.ticker)]),
+    ).toEqual([["Broker", "VOO", "AAPL"], ["Bank", "VOO"]])
   })
 
   it("sorts by the gain it shows, after tax", () => {
@@ -37,7 +47,7 @@ describe("portfolio table", () => {
       asset("OLD", "stock_bist", 1, { ...lira, paidCostNative: 100, paidCostUsd: 5 }),
       asset("NEW", "stock_bist", 1, { ...lira, paidCostNative: 120, paidCostUsd: 3 }),
     ] }] as AssetGroup[]
-    expect(tableGroups(rows, "", { key: "cost", desc: true })[0].rows.map((r) => r.ticker)).toEqual(["NEW", "OLD"])
+    expect(tableGroups(rows, "", { key: "cost", desc: true }, "category")[0].rows.map((r) => r.ticker)).toEqual(["NEW", "OLD"])
   })
 
   it("sorts what the search left", () => {

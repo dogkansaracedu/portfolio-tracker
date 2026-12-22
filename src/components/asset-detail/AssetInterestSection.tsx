@@ -259,7 +259,7 @@ function PositionCard({
   onClose,
   onDelete,
 }: PositionCardProps) {
-  const { obfuscated } = useDisplayCurrency()
+  const { quantityLocale, obfuscated } = useDisplayCurrency()
   const usd = (value: { toNumber: () => number }) =>
     obfuscate(formatCurrency(value.toNumber(), DEFAULT_CURRENCY), obfuscated)
   const status = positionStatus(position, today)
@@ -279,7 +279,7 @@ function PositionCard({
             <div className="text-xs text-muted-foreground">
               {INTEREST_COPY.quantityLabel}{" "}
               <span className="tabular-nums">
-                {obfuscate(formatAmount(position.quantity, asset.category, asset.ticker), obfuscated)}{" "}
+                {obfuscate(formatAmount(position.quantity, asset.category, asset.ticker, quantityLocale), obfuscated)}{" "}
                 {asset.ticker}
               </span>{" "}
               {INTEREST_COPY.platformLabel} {platformName}

@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { Link } from "react-router"
 import { ArrowRight, TriangleAlert } from "lucide-react"
+import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useHoldings } from "@/hooks/useHoldings"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import {
@@ -29,6 +30,7 @@ import { cn } from "@/lib/utils"
  * another owner's platform carries its household label.
  */
 export function NegativeBalanceAlert() {
+  const { quantityLocale } = useDisplayCurrency()
   const { holdings } = useHoldings()
   const { labelById } = usePlatformLabels()
   const rows = useMemo(() => negativeHoldings(holdings), [holdings])
@@ -70,6 +72,7 @@ export function NegativeBalanceAlert() {
                       bn(h.balance).toNumber(),
                       h.assets.category,
                       h.assets.ticker,
+                      quantityLocale,
                     )}
                   </span>
                   <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />

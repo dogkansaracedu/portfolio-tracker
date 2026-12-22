@@ -23,6 +23,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { InterestPositionForm } from "@/components/interest/InterestPositionForm"
 import { useCampaignsContext } from "@/contexts/CampaignsContext"
+import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useHoldingsContext } from "@/contexts/HoldingsContext"
 import { usePlatformsContext } from "@/contexts/PlatformsContext"
 import { usePricesContext } from "@/contexts/PricesContext"
@@ -323,6 +324,7 @@ function CampaignCard({
   position,
   onTrack,
 }: CampaignCardProps) {
+  const { quantityLocale } = useDisplayCurrency()
   const apr = formatApr(campaign.apr, campaign.apr_kind)
   const expired = isExpired(campaign, today)
   const endsSoon = !expired && isDeadlineSoon(campaign, today)
@@ -338,12 +340,12 @@ function CampaignCard({
   ]
   if (campaign.min_amount !== null) {
     terms.push(
-      `${CAMPAIGN_COPY.minLabel} ${formatAmountWithUnit(campaign.min_amount, campaign.amount_currency)}`,
+      `${CAMPAIGN_COPY.minLabel} ${formatAmountWithUnit(campaign.min_amount, campaign.amount_currency, quantityLocale)}`,
     )
   }
   if (campaign.max_amount !== null) {
     terms.push(
-      `${CAMPAIGN_COPY.maxLabel} ${formatAmountWithUnit(campaign.max_amount, campaign.amount_currency)}`,
+      `${CAMPAIGN_COPY.maxLabel} ${formatAmountWithUnit(campaign.max_amount, campaign.amount_currency, quantityLocale)}`,
     )
   }
 
@@ -387,7 +389,7 @@ function CampaignCard({
             </span>{" "}
             <span className="text-xs text-muted-foreground">
               {CAMPAIGN_COPY.estimateBasisPrefix}
-              {formatCryptoAmount(position.qty.toNumber())} {position.ticker}
+              {formatCryptoAmount(position.qty.toNumber(), quantityLocale)} {position.ticker}
             </span>
           </div>
         )}
@@ -452,7 +454,7 @@ function CampaignCard({
 }
 
 /** "100 USDT" — the unit is free text from research, so it may be absent. */
-function formatAmountWithUnit(amount: number, unit: string | null): string {
-  const formatted = formatCryptoAmount(amount)
+function formatAmountWithUnit(amount: number, unit: string | null, locale: string): string {
+  const formatted = formatCryptoAmount(amount, locale)
   return unit ? `${formatted} ${unit}` : formatted
 }

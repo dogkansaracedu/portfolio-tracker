@@ -72,8 +72,9 @@ export function getAmountDecimals(category: string): number {
  *   decimal separators (USD `en-US`, TRY `tr-TR`, EUR `de-DE`). The symbol is
  *   always prefixed and the minus sign always leads, so amounts in different
  *   currencies keep one shape down a column (see `formatCurrency`).
- * - **Quantities and percentages** are always `en-US` — they carry no
- *   currency, so they must not shift separators with the display currency.
+ * - **Quantities** follow the display currency's locale (`quantityLocale` in
+ *   `DisplayContext`): in lira 1.500 shares stand next to ₺45.000.
+ * - **Percentages** are always `en-US`.
  */
 export const CURRENCY_CONFIG = {
   USD: { symbol: "$", locale: "en-US", decimals: DECIMALS.fiat },

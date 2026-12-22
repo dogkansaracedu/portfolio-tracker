@@ -17,6 +17,8 @@ import type { DisplayCurrency } from "@/lib/constants/currencies"
 export interface DisplayMoney {
   /** The toggle's currency, not any fiat — see `DisplayCurrency`. */
   currency: DisplayCurrency
+  /** For quantities, see `DisplayContext`. */
+  quantityLocale: string
   obfuscated: boolean
   /** A USD amount as a plain number in the display currency. */
   fromUsd: (usd: number) => number
@@ -29,7 +31,7 @@ export interface DisplayMoney {
 }
 
 export function useDisplayMoney(): DisplayMoney {
-  const { currency, obfuscated } = useDisplayCurrency()
+  const { currency, quantityLocale, obfuscated } = useDisplayCurrency()
   const { rates } = usePrices()
   const usdTry = rates?.usd_try ?? 0
 
@@ -38,6 +40,7 @@ export function useDisplayMoney(): DisplayMoney {
       currency === "USD" ? usd : bn(usd).times(bn(usdTry)).toNumber()
     return {
       currency,
+      quantityLocale,
       obfuscated,
       fromUsd,
       money: (usd: number) => formatMoney(fromUsd(usd), currency, obfuscated),
@@ -45,5 +48,5 @@ export function useDisplayMoney(): DisplayMoney {
         formatSignedMoney(fromUsd(usd), currency, obfuscated),
       display: (value: number) => formatMoney(value, currency, obfuscated),
     }
-  }, [currency, obfuscated, usdTry])
+  }, [currency, quantityLocale, obfuscated, usdTry])
 }

@@ -10,7 +10,6 @@ import { useHoldings } from "@/hooks/useHoldings"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { usePrices } from "@/hooks/usePrices"
 import { bn, CURRENCY_CONFIG } from "@/lib/config"
-import { DISPLAY_LOCALE } from "@/lib/constants/app"
 import { isSettlementStablecoin } from "@/lib/constants/assets"
 import { holdingName, NEGATIVE_BALANCE_LABEL } from "@/lib/constants/balance"
 import {
@@ -95,7 +94,7 @@ export function AmountStep({ pick, onBack, onBusy, onSaved }: Props) {
   const { transactions } = useTransactionData()
   const { prices } = usePrices()
   const { labelById, options: placeOptions } = usePlatformLabels()
-  const { hide } = useNextMoney()
+  const { hide, quantityLocale } = useNextMoney()
   const { save, saving, failed, clearFailed } = useSaveTrade(onBusy)
 
   // Taken once: a price that moves while typing would move the total too.
@@ -190,7 +189,7 @@ export function AmountStep({ pick, onBack, onBusy, onSaved }: Props) {
   const line = failed
     ? "Couldn't save"
     : tooMuch
-      ? `Held ${hide(exact(held))}`
+      ? `Held ${hide(exact(held, quantityLocale))}`
       : shortfall
         ? `Not enough ${funding ? tickerOf(funding.assetId) : currency}`
         : negative
@@ -208,7 +207,7 @@ export function AmountStep({ pick, onBack, onBusy, onSaved }: Props) {
     price: { text: draft, placeholder: price || "0", decimals: PRICE_DECIMALS, currency },
     fee: { text: draft, placeholder: "0", decimals: MONEY_DECIMALS, currency: feeCurrency },
   }[view === "price" || view === "fee" ? view : "amount"]
-  const locale = figure.currency ? CURRENCY_CONFIG[figure.currency].locale : DISPLAY_LOCALE
+  const locale = figure.currency ? CURRENCY_CONFIG[figure.currency].locale : quantityLocale
   const figureText =
     (figure.currency ? CURRENCY_CONFIG[figure.currency].symbol : "") +
     showTyped(figure.text || figure.placeholder, locale)
@@ -336,7 +335,7 @@ export function AmountStep({ pick, onBack, onBusy, onSaved }: Props) {
               >
                 {unit === "quantity"
                   ? formatPrice(total.toNumber(), currency)
-                  : `${showTyped(quantity, DISPLAY_LOCALE)} ${tickerLabel(asset.ticker)}`}
+                  : `${showTyped(quantity, quantityLocale)} ${tickerLabel(asset.ticker)}`}
                 <ArrowUpDown aria-label="Swap" className="size-4" />
               </button>
             )}
@@ -436,7 +435,7 @@ export function AmountStep({ pick, onBack, onBusy, onSaved }: Props) {
               value={
                 <Choice selected={p.id === placeId}>
                   {bn(balanceAt(asset.id, p.id)).gt(0) &&
-                    hide(exact(balanceAt(asset.id, p.id)))}
+                    hide(exact(balanceAt(asset.id, p.id), quantityLocale))}
                 </Choice>
               }
               onClick={() => {
@@ -456,7 +455,7 @@ export function AmountStep({ pick, onBack, onBusy, onSaved }: Props) {
               title={settlementLabel(id)}
               value={
                 <Choice selected={funding?.assetId === id}>
-                  {hide(cashText(bn(balanceAt(id, placeId)).toNumber(), tickerOf(id)))}
+                  {hide(cashText(bn(balanceAt(id, placeId)).toNumber(), tickerOf(id), quantityLocale))}
                 </Choice>
               }
               onClick={() => {
@@ -525,12 +524,13 @@ function dayLabel(day: Date | null): string {
 }
 
 /** A balance in full: a rounded one could read as more than can be sold. */
-const exact = (balance: number | string) => showTyped(bn(balance).toFixed(), DISPLAY_LOCALE)
+const exact = (balance: number | string, locale: string) =>
+  showTyped(bn(balance).toFixed(), locale)
 
-const cashText = (balance: number, ticker: string) =>
+const cashText = (balance: number, ticker: string, locale: string) =>
   isFiatCurrency(ticker)
     ? formatPrice(balance, ticker)
-    : formatAmount(balance, "crypto", ticker)
+    : formatAmount(balance, "crypto", ticker, locale)
 
 function Chip({ label, warn, onClick, children }: {
   /** Names the chip where its text alone does not. */

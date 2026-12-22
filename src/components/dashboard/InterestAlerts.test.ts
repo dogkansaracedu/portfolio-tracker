@@ -14,6 +14,10 @@ vi.mock("@/contexts/AssetsContext", () => ({
   useAssetsContext: () => ({ assets: context.assets }),
 }))
 
+vi.mock("@/contexts/DisplayContext", () => ({
+  useDisplayCurrency: () => ({ quantityLocale: "en-US" }),
+}))
+
 // The alerts follow the owner view; with no owners that is every position,
 // labelled by platform name.
 vi.mock("@/hooks/useOwnerScope", () => ({

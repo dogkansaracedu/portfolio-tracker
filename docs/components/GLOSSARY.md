@@ -106,7 +106,6 @@ The current/cached unit price of an asset, in USD and TRY, with its `source` and
 [Staleness](#staleness).
 
 ### Price source
-**User-facing name: "Fiyat kaynağı"** (plural "Fiyat kaynakları").
 One place an asset's price can be fetched from: a **source** (`paribu_crypto`,
 `paribu_us`, `paribu_bist`, `yahoo`, `tefas`) plus that source's own
 **symbol** for the asset (`btc`, `brk.b`, `asels`, `BTC-USD`, `TP2`) — separate
@@ -118,8 +117,7 @@ asset's `price_source` field, which names the classic feed (and still drives
 price history).
 
 ### Watchlist
-**User-facing name: "Takip listesi"** (the home-screen widget's short form is
-"Takip"). The [assets](#asset) one user follows **without holding them**, in an
+"Takip" on the home-screen widget. The [assets](#asset) one user follows **without holding them**, in an
 order the user sets. Per-user and private. Each item is a reference to a
 catalog asset — ticker, name, category and price key all come from the asset,
 so only assets in the catalog can be watched (adding one is picking it from

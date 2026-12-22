@@ -81,6 +81,7 @@ import {
 import { toast } from "sonner"
 import type { TransactionType, Asset, Platform } from "@/types/database"
 import { formatSettlementAmount } from "@/components/transactions/settlementAmount"
+import { formatTxQuantity } from "@/components/transactions/transactionRowModel"
 
 /** Sentinel for the proceeds select's default "fiat cash" choice. */
 const CASH_PROCEEDS_VALUE = "__cash__"
@@ -111,7 +112,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess, canDelete }:
   const { user } = useAuth()
   const { modalState, closeTransactionModal } = useTransactionModal()
   const { platforms: scopedPlatforms } = useOwnerScope()
-  const { obfuscated } = useDisplayCurrency()
+  const { quantityLocale, obfuscated } = useDisplayCurrency()
   const { addTransaction, editTransaction } = useTransactionMutations()
   const { holdings, getTotalBalance, getHoldingsForAsset } = useHoldings()
   const { transactions, rates } = useTransactionData()
@@ -653,7 +654,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess, canDelete }:
       const platformName = labelById(n.platformId, "")
       return NEGATIVE_BALANCE_COPY.formItem(
         holdingName(platformName, ticker),
-        formatAmount(n.balance.toNumber(), asset?.category ?? "", ticker),
+        formatAmount(n.balance.toNumber(), asset?.category ?? "", ticker, quantityLocale),
       )
     })
   })()
@@ -773,7 +774,7 @@ export function AddTransactionModal({ assets, platforms, onSuccess, canDelete }:
             />
             {selectedAsset && (
               <p className="text-xs text-muted-foreground">
-                Total balance: {obfuscate(String(totalBalance), obfuscated)} {selectedAsset.ticker}
+                Total balance: {obfuscate(formatTxQuantity(totalBalance, quantityLocale), obfuscated)} {selectedAsset.ticker}
               </p>
             )}
           </div>

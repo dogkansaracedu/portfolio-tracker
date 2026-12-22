@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning is [Semantic Versioning](https://semver.org/spec/v2.0.0.html) — fixes
 and patches move only the third digit.
 
+## [0.43.0] — 2026-12-22
+- **Portfolio by place is back:** Class | Place above the list, on phone and laptop.
+- **Quantities follow the currency:** 1.500 next to ₺45.000, no longer 1,500.
+- **Watchlist and Price sources** have English names, like the rest of the app.
+
 ## [0.42.1] — 2026-12-22
 - **A second address:** every release is also published to GitHub Pages, for connections
   that do not open `vercel.app`.

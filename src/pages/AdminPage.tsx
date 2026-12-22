@@ -6,8 +6,8 @@ import { useAuth } from "@/hooks/useAuth"
 import { ADMIN_COPY, ADMIN_FALLBACK_ROUTE } from "@/lib/constants/admin"
 
 /**
- * Admin page — the asset catalog and each asset's price sources (Fiyat
- * kaynakları). Only the admin gets in; anyone else is sent home once the
+ * Admin page — the asset catalog and each asset's price sources.
+ * Only the admin gets in; anyone else is sent home once the
  * admin check has answered. The database enforces the same rule on writes.
  */
 export default function AdminPage() {

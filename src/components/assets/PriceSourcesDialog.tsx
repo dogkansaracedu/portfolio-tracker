@@ -52,7 +52,7 @@ type Loaded =
   | { assetId: string; status: "failed" }
 
 /**
- * Fiyat kaynakları — one asset's ordered price sources (Admin page). Rows are
+ * Price sources — one asset's ordered price sources (Admin page). Rows are
  * edited as a draft (move, remove, add) and written in one Save; the stored
  * list is untouched until then. The parent keys it by asset id, so each
  * asset opens with a fresh draft.

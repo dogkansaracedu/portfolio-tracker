@@ -191,8 +191,8 @@ export function formatSignedPercent(
  * Format a crypto amount with up to 8 decimal places,
  * trimming trailing zeros.
  */
-export function formatCryptoAmount(value: number): string {
-  return new Intl.NumberFormat(DISPLAY_LOCALE, {
+export function formatCryptoAmount(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: DECIMALS.cryptoAmount,
   }).format(value)
@@ -201,18 +201,20 @@ export function formatCryptoAmount(value: number): string {
 /**
  * Format an asset quantity using the appropriate decimals for its category.
  * Pass the ticker so a stablecoin (a `crypto` asset that is economically cash)
- * reads like cash — at most 2 decimals — instead of 8.
+ * reads like cash — at most 2 decimals — instead of 8. `locale` is the
+ * display context's `quantityLocale`.
  */
 export function formatAmount(
   value: number,
   category: string,
-  ticker?: string,
+  ticker: string | undefined,
+  locale: string,
 ): string {
   const decimals =
     ticker !== undefined && isStablecoin({ category, ticker })
       ? DECIMALS.stablecoinAmount
       : getAmountDecimals(category)
-  return new Intl.NumberFormat(DISPLAY_LOCALE, {
+  return new Intl.NumberFormat(locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: decimals,
   }).format(value)

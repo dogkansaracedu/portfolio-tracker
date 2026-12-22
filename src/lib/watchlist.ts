@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the watchlist (Takip listesi): which catalog assets the
+ * Pure helpers for the watchlist: which catalog assets the
  * add flow offers for a query, and how a watched asset becomes the row the
  * shared `buildWatchlist` formula reads. No IO.
  */

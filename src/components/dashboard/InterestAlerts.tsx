@@ -7,6 +7,7 @@ import {
   formatPositionRate,
 } from "@/components/interest/display"
 import { useAssetsContext } from "@/contexts/AssetsContext"
+import { useDisplayCurrency } from "@/contexts/DisplayContext"
 import { useOwnerScope } from "@/hooks/useOwnerScope"
 import { homeDayIso } from "@/lib/config"
 import {
@@ -115,6 +116,7 @@ function AlertBanner({
   platformOf,
   onDismiss,
 }: AlertBannerProps) {
+  const { quantityLocale } = useDisplayCurrency()
   if (positions.length === 0) return null
 
   const named = positions.slice(0, INTEREST_ALERT_NAMED_LIMIT)
@@ -152,7 +154,7 @@ function AlertBanner({
                   <p className="text-xs opacity-80">
                     {INTEREST_COPY.alertCommittedPrefix}{" "}
                     <span className="tabular-nums">
-                      {formatAmount(position.quantity, asset?.category ?? "", ticker)}{" "}
+                      {formatAmount(position.quantity, asset?.category ?? "", ticker, quantityLocale)}{" "}
                       {ticker}
                     </span>
                     {rate ? ` · ${rate}` : ""}

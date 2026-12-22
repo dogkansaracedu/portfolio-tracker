@@ -18,7 +18,7 @@ export function AssetFacts({ asset, enriched, detail }: {
   enriched: EnrichedAsset
   detail: ReturnType<typeof useAssetDetail>
 }) {
-  const { money, hide } = useNextMoney()
+  const { money, hide, quantityLocale } = useNextMoney()
   const desktop = useIsDesktop()
   const { held, realizedPnlUsd, mwrAnnualizedPct, incomeUsd, taxesUsd, feesUsd } = detail
   return (
@@ -26,7 +26,7 @@ export function AssetFacts({ asset, enriched, detail }: {
       {held && (
         <>
           <Fact label="Quantity">
-            {hide(formatAmount(enriched.totalBalance, enriched.category, enriched.ticker))}
+            {hide(formatAmount(enriched.totalBalance, enriched.category, enriched.ticker, quantityLocale))}
           </Fact>
           <Fact label="Avg cost">{hide(averageCost(asset, enriched))}</Fact>
           <Fact label={DAILY_RETURN_LABEL}>

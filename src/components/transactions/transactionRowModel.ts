@@ -92,14 +92,9 @@ export function hideInterestRows<T extends Pick<TransactionWithDetails, "type">>
   return { rows: visible, hiddenCount: rows.length - visible.length }
 }
 
-const QUANTITY_FORMAT = new Intl.NumberFormat(DISPLAY_LOCALE, {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 8,
-})
-
 /** Quantity as the log rows render it (grouped, up to 8 decimals). */
-export function formatTxQuantity(amount: number): string {
-  return QUANTITY_FORMAT.format(amount)
+export function formatTxQuantity(amount: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 8 }).format(amount)
 }
 
 export function formatTxDate(dateStr: string): string {

@@ -1,4 +1,4 @@
-import type { AssetGroup, EnrichedAsset } from "@/hooks/usePortfolio"
+import type { AssetGroup, EnrichedAsset, GroupBy } from "@/hooks/usePortfolio"
 import { bn, BN_ZERO } from "@/lib/config"
 import { rowFigures } from "@/lib/portfolio/row-figures"
 import { tickerLabel } from "@/next/lib/tickerLabel"
@@ -42,23 +42,28 @@ const SORT_BY: Record<Exclude<SortKey, "asset">, (a: EnrichedAsset) => number> =
 }
 
 /** Sorted by value the rows stay in their classes; by anything else they are
- *  one list, without a label. */
+ *  one list, without a label. Places always stay: without its place, a row of
+ *  an asset held in two would not say which part it is. */
 export function tableGroups(
   groups: AssetGroup[],
   query: string,
   { key, desc }: Sort,
-): (Pick<RowGroup, "rows"> & { label?: string })[] {
-  const byClass = groupRows(groups, query)
+  by: GroupBy,
+): (Omit<RowGroup, "label"> & { label?: string })[] {
+  const grouped = groupRows(groups, query, by)
   if (key === "value") {
     return desc
-      ? byClass
-      : byClass.map((g) => ({ ...g, rows: g.rows.toReversed() })).toReversed()
+      ? grouped
+      : grouped.map((g) => ({ ...g, rows: g.rows.toReversed() })).toReversed()
   }
   const compare = key === "asset"
     ? (a: EnrichedAsset, b: EnrichedAsset) => tickerLabel(a.ticker).localeCompare(tickerLabel(b.ticker))
     : (a: EnrichedAsset, b: EnrichedAsset) => SORT_BY[key](a) - SORT_BY[key](b)
-  const rows = byClass.flatMap((g) => g.rows).sort((a, b) => (desc ? compare(b, a) : compare(a, b)))
-  return rows.length > 0 ? [{ rows }] : []
+  const sorted = (rows: EnrichedAsset[]) =>
+    rows.toSorted((a, b) => (desc ? compare(b, a) : compare(a, b)))
+  if (by === "platform") return grouped.map((g) => ({ ...g, rows: sorted(g.rows) }))
+  const rows = sorted(grouped.flatMap((g) => g.rows))
+  return rows.length > 0 ? [{ key: "all", rows }] : []
 }
 
 /** The columns that add up, over any rows. */

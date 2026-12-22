@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router"
 import { AssetIcon } from "@/components/common/AssetIcon"
 import { useAssets } from "@/hooks/useAssets"
 import { usePersistedState } from "@/hooks/usePersistedState"
-import { usePortfolio, type EnrichedAsset, type ReturnMode } from "@/hooks/usePortfolio"
+import { usePortfolio, type EnrichedAsset, type GroupBy, type ReturnMode } from "@/hooks/usePortfolio"
 import { assetClass } from "@/lib/assetClass"
 import { DAILY_RETURN_LABEL, GAIN_LABEL } from "@/lib/constants/returns"
 import { rowFigures } from "@/lib/portfolio/row-figures"
@@ -24,8 +24,6 @@ import {
 } from "@/next/portfolio/tableRows"
 import { cn } from "@/lib/utils"
 
-const VIEW = { groupBy: "category", sortBy: "value" } as const
-
 /** Dropped first when the window is narrow. */
 const WIDE = "hidden xl:table-cell"
 const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
@@ -39,20 +37,20 @@ const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: "gain", label: GAIN_LABEL },
 ]
 
-export function PortfolioTable({ query }: { query: string }) {
-  const { groups, loading, dailyReturnAvailable } = usePortfolio(VIEW)
+export function PortfolioTable({ query, groupBy }: { query: string; groupBy: GroupBy }) {
+  const { groups, loading, dailyReturnAvailable } = usePortfolio({ groupBy, sortBy: "value" })
   const { assets } = useAssets()
   const assetById = useMemo(() => new Map(assets.map((a) => [a.id, a])), [assets])
   const [sort, setSort] = usePersistedState<Sort>("next.portfolioSort", DEFAULT_SORT)
 
   if (loading) return <ScreenSkeleton />
-  const shown = tableGroups(groups, query, sort)
+  const shown = tableGroups(groups, query, sort, groupBy)
   if (shown.length === 0) {
     return <ListMessage>{query.trim() ? NO_RESULTS : "No assets"}</ListMessage>
   }
   // Of everything held: a search must not stretch the bars.
   const topShare = Math.max(
-    ...groupRows(groups, "").flatMap(({ rows }) => rows).map((a) => a.allocationPct),
+    ...groupRows(groups, "", groupBy).flatMap(({ rows }) => rows).map((a) => a.allocationPct),
   )
 
   return (
@@ -73,8 +71,8 @@ export function PortfolioTable({ query }: { query: string }) {
           </tr>
           <SumRow label="Total" rows={shown.flatMap(({ rows }) => rows)} dailyReturnAvailable={dailyReturnAvailable} total />
         </TableHead>
-        {shown.map(({ label, rows }) => (
-          <tbody key={label ?? "all"}>
+        {shown.map(({ key, label, rows }) => (
+          <tbody key={key}>
             {label && <SumRow label={label} rows={rows} dailyReturnAvailable={dailyReturnAvailable} />}
             {rows.map((asset) => (
               <AssetRow
@@ -92,7 +90,7 @@ export function PortfolioTable({ query }: { query: string }) {
   )
 }
 
-/** The sums of the rows under it: a class, or everything listed. */
+/** The sums of the rows under it: a class, a place, or everything listed. */
 function SumRow({ label, rows, dailyReturnAvailable, total = false }: {
   label: string
   rows: EnrichedAsset[]
@@ -129,7 +127,7 @@ function AssetRow({ asset, source, dailyReturnAvailable, topShare }: {
   topShare: number
 }) {
   const navigate = useNavigate()
-  const { money, hide } = useNextMoney()
+  const { money, hide, quantityLocale } = useNextMoney()
   const quote = source ? quoteCurrency(source) : "USD"
   const to = `/assets/${asset.id}`
   return (
@@ -147,7 +145,7 @@ function AssetRow({ asset, source, dailyReturnAvailable, topShare }: {
           </span>
         </Link>
       </Td>
-      <Td>{hide(formatQuantity(asset.totalBalance, asset.category))}</Td>
+      <Td>{hide(formatQuantity(asset.totalBalance, asset.category, quantityLocale))}</Td>
       <Td className={WIDE}>
         {formatPrice(quote === "TRY" ? asset.currentPriceTry : asset.currentPriceUsd, quote)}
       </Td>

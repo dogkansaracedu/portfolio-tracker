@@ -13,7 +13,7 @@ export interface NavItem {
 
 /** The owner types in Turkish or English. */
 const WORDS: Record<string, string> = {
-  "/watchlist": "watchlist",
+  "/watchlist": "takip listesi",
   "/retirement": "emeklilik",
   "/budget": "bütçe",
   "/campaigns": "kampanyalar",

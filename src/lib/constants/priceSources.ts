@@ -1,7 +1,7 @@
 /**
- * Price sources (Fiyat kaynakları) — the ordered list of places an asset's
+ * Price sources — the ordered list of places an asset's
  * price is fetched from, edited on the Admin page. Terms per GLOSSARY.md
- * ("Fiyat kaynağı"); every string the editor renders lives here.
+ * ("Price source"); every string the editor renders lives here.
  */
 import type { PriceSourceKind } from "@/types/database"
 
@@ -44,9 +44,8 @@ export const PRICE_SOURCE_LIST_ASSET_SOURCES = new Set(["yahoo", "tefas"])
 export const PRICE_SOURCE_SYMBOL_MAX = 32
 
 export const PRICE_SOURCE_COPY = {
-  /** GLOSSARY: Fiyat kaynağı (plural on the editor). */
-  title: "Fiyat kaynakları",
-  menuItem: "Fiyat kaynakları",
+  title: "Price sources",
+  menuItem: "Price sources",
   description:
     "Tried top to bottom. If one fails, the next one is used.",
   noList: (feed: string) =>

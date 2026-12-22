@@ -6,7 +6,6 @@ import { useTransactionData } from "@/contexts/TransactionDataContext"
 import { useAssets } from "@/hooks/useAssets"
 import { usePlatformLabels } from "@/hooks/usePlatformLabels"
 import { bn } from "@/lib/config"
-import { DISPLAY_LOCALE } from "@/lib/constants/app"
 import {
   FILTER_TYPE_DISPLAY,
   TRANSACTION_TYPES,
@@ -56,7 +55,7 @@ export function AssetPicker({ onPick, onOther }: {
   const { assets } = useAssets()
   const { transactions } = useTransactionData()
   const { labelById, options } = usePlatformLabels()
-  const { hide } = useNextMoney()
+  const { hide, quantityLocale } = useNextMoney()
   const [query, setQuery] = useState("")
   const [showOther, setShowOther] = useState(false)
 
@@ -196,7 +195,7 @@ export function AssetPicker({ onPick, onOther }: {
                 title={tickerLabel(lastBuy.asset.ticker)}
                 detail={[
                   FILTER_TYPE_DISPLAY.buy.label,
-                  hide(showTyped(bn(lastBuy.trade.amount).toFixed(), DISPLAY_LOCALE)),
+                  hide(showTyped(bn(lastBuy.trade.amount).toFixed(), quantityLocale)),
                   labelById(lastBuy.trade.platform_id),
                 ].join(" · ")}
                 onClick={repeat}

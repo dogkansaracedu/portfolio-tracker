@@ -12,14 +12,14 @@ import { useNextMoney } from "@/next/lib/useNextMoney"
 export function useTransactionText() {
   const { transactions: all } = useTransactionData()
   const { labelById } = usePlatformLabels()
-  const { native, hide } = useNextMoney()
+  const { native, hide, quantityLocale } = useNextMoney()
 
   return (tx: TransactionWithDetails) => {
     const move = transferRoute(tx, all)
     const currency = isFiatCurrency(tx.price_currency) ? tx.price_currency : DEFAULT_CURRENCY
     return {
       type: (move ? TRANSFER_PAIR_DISPLAY : TRANSACTION_TYPE_DISPLAY[tx.type]).label,
-      quantity: hide(formatTxQuantity(tx.amount)),
+      quantity: hide(formatTxQuantity(tx.amount, quantityLocale)),
       price: move || tx.unit_price <= 0 ? MISSING : hide(formatPrice(tx.unit_price, currency)),
       total: native(isPaid(tx.type) ? -tx.total_cost : tx.total_cost, currency, true),
       place: labelById(tx.platform_id),

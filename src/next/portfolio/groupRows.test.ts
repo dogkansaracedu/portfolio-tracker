@@ -14,7 +14,7 @@ const groups = [
   group("crypto", [asset("XAUT", "crypto", 5)]),
 ]
 const shown = (query: string) =>
-  groupRows(groups, query).map((g) => [g.label, ...g.rows.map((r) => r.ticker)])
+  groupRows(groups, query, "category").map((g) => [g.label, ...g.rows.map((r) => r.ticker)])
 
 describe("groupRows", () => {
   it("groups by the classes Home uses, each row once, largest first", () => {
@@ -27,5 +27,15 @@ describe("groupRows", () => {
   it("finds a nested row and drops emptied classes", () => {
     expect(shown("usdt")).toEqual([["Cash", "USDT"]])
     expect(shown("none")).toEqual([])
+  })
+  it("by place, lists an asset in every place that holds it", () => {
+    const places = [
+      group("Bank", [asset("USD", "fiat", 20), asset("VOO", "stock_us", 30)]),
+      group("Broker", [asset("VOO", "stock_us", 60)]),
+    ]
+    const byPlace = (query: string) =>
+      groupRows(places, query, "platform").map((g) => [g.label, ...g.rows.map((r) => r.ticker)])
+    expect(byPlace("")).toEqual([["Broker", "VOO"], ["Bank", "VOO", "USD"]])
+    expect(byPlace("usd")).toEqual([["Bank", "USD"]])
   })
 })

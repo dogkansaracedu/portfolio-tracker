@@ -27,7 +27,7 @@ interface Props {
 export function AssetPlatformTable({ slices, category, ticker }: Props) {
   // Cost basis, value and P&L are USD-anchored but render in the display
   // currency — a platform row must not mix ₺ and $.
-  const { money, signedMoney, obfuscated } = useDisplayMoney()
+  const { money, signedMoney, quantityLocale, obfuscated } = useDisplayMoney()
   const o = (v: string) => obfuscate(v, obfuscated)
 
   if (slices.length === 0) return null
@@ -53,7 +53,7 @@ export function AssetPlatformTable({ slices, category, ticker }: Props) {
               </div>
               <div className="flex flex-wrap items-baseline gap-x-2 text-xs tabular-nums">
                 <span className="text-muted-foreground">
-                  {o(formatAmount(s.balance, category, ticker))}
+                  {o(formatAmount(s.balance, category, ticker, quantityLocale))}
                 </span>
                 <span className="font-semibold">{money(s.currentValueUsd)}</span>
                 <span className={gainLossToneClass(s.gainUsd)}>
@@ -90,7 +90,7 @@ export function AssetPlatformTable({ slices, category, ticker }: Props) {
                   </div>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {o(formatAmount(s.balance, category, ticker))}
+                  {o(formatAmount(s.balance, category, ticker, quantityLocale))}
                 </TableCell>
                 <TableCell className="text-right tabular-nums text-muted-foreground">
                   {money(s.paidCostUsd)}

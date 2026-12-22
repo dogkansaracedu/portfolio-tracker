@@ -34,7 +34,7 @@ function watchlistEntries(
 }
 
 /**
- * Component 19 — Watchlist (Takip listesi). Catalog assets followed without
+ * Component 19 — Watchlist. Catalog assets followed without
  * holding them: price and today's change per row, in the user's order. The same rows
  * (and the same formula, `buildWatchlist`) feed the home-screen widget.
  *
