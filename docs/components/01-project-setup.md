@@ -40,7 +40,7 @@ None — this component is pre-domain. It defines structure (routes, shell, them
 - **Failure screen.** An error that would leave a blank page shows a short message and a **Reload** button instead. If a screen cannot load because a newer version was deployed, the app first reloads itself once to pick that version up.
 - **Theme.** The app supports a light and a dark theme. The choice is user-toggleable, persists across reloads and sessions, and on first visit defaults to the operating-system preference. The correct theme must be applied before first paint (no flash of the wrong theme).
 - **Lazy screens.** Screens may load on demand the first time they're visited; while a screen's content is loading, a neutral placeholder shows in the content region.
-- **Usage analytics.** The app reports usage events — screen views (including in-place route changes) and interactions — to an external analytics service, so the owner can review which screens and features get used from a dashboard outside the app. Reporting is fire-and-forget: it must not delay first paint, and the app behaves identically if the service is unreachable or blocked.
+- **Usage analytics.** The app reports usage events — screen views (including in-place route changes) and interactions — to an external analytics service, so the owner can review which screens and features get used from a dashboard outside the app. Reporting is fire-and-forget: it must not delay first paint, and the app behaves identically if the service is unreachable or blocked. Only production builds report, sessions are not recorded, and the text and attributes of a tapped element are never sent, since they can hold amounts.
 
 ## Contract (I/O)
 
